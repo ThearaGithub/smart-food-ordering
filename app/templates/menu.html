@@ -27,6 +27,9 @@
   <div class="grid">
     {% for item in items %}
       <article class="card">
+        <a class="card-media" href="/items/{{ item.id }}" tabindex="-1" aria-hidden="true">
+          <img src="{{ item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+        </a>
         <div class="card-head">
           <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
           <span class="cal">{{ item.calories }} kcal</span>

@@ -77,9 +77,20 @@ input[type=number] { width: 5rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 1rem; display: flex; flex-direction: column; gap: .4rem;
+  padding: 1rem; display: flex; flex-direction: column; gap: .4rem; overflow: hidden;
 }
 .card.slim { padding: .8rem; }
+
+/* Dish photos: fixed 4:3 box so cards never jump while images load. */
+.card-media { display: block; margin: -1rem -1rem .2rem; }
+.card.slim .card-media { margin: -.8rem -.8rem .2rem; }
+.card-media img, .detail-media {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover;
+  background: var(--accent-soft);
+}
+.card-media img { transition: transform .25s ease; }
+.card-media:hover img { transform: scale(1.03); }
+.detail-media { border-radius: 8px; margin-bottom: 1rem; max-height: 320px; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .price { font-weight: 700; }

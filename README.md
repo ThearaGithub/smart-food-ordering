@@ -14,10 +14,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-66 passed
+67 passed
 
 $ python -m pytest --cov=app
-TOTAL    349 stmts    2 miss    99%
+TOTAL    355 stmts    3 miss    99%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -68,7 +68,8 @@ python -m pytest --cov=app      # with coverage
 ## What it does
 
 - **Menu** — 16 dishes by category, search by name or tag, calorie badge on every
-  item. Sticky navigation shows the live cart count.
+  item, and a photo per dish (openly licensed, credited in
+  `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
 - **Item page** — description, price, calories, tags, and "goes well with"
   suggestions that state why they were picked.
 - **Cart** — change quantity or remove a line; running money total; calorie total

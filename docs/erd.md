@@ -18,6 +18,7 @@ erDiagram
         integer price_cents
         integer calories
         text    tags
+        text    image
         integer available
     }
     ORDERS {
