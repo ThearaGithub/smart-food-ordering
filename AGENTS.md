@@ -125,16 +125,22 @@ traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook, NFR-
 measurements, SUS instrument and scorer, report Ch. 4, deploy runbook and
 post-deploy acceptance test.
 
+UAT is **deployed and verified**: <https://smart-food-ordering-uat.onrender.com>
+(Render free plan, Singapore, auto-deploy from `main`, `/health` reports
+`env: uat`, `scripts/smoke_uat.py` 10/10). Pushing to `main` redeploys it, and the
+free plan rebuilds and re-seeds the database on every deploy or restart — do not
+promise that a demo order will survive.
+
 Missing and **each one is scored** — never state that these exist:
 
-1. **A deployed UAT URL.** `render.yaml` is committed and its fields are valid, but
-   importing the Blueprint needs the group's Render login.
-2. **A real SUS score.** The kit exists; the score needs eight human participants.
+1. **A real SUS score.** The kit exists; the score needs eight human participants.
    Do not invent responses.
-3. **Report Chapters 1, 2, 3 and 5.** Only `docs/report-ch4.md` exists, so about
+2. **Report Chapters 1, 2, 3 and 5.** Only `docs/report-ch4.md` exists, so about
    70% of the report mark (intro 15, literature 10, methodology 30, discussion 15)
    has no text yet.
-4. Presentation slides and demo script.
+3. Presentation slides and demo script.
+4. A live webhook alert: the probe and its failure path are tested, but no real
+   outage has been alerted to a real chat.
 
 ## Reviewing others
 

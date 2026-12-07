@@ -46,7 +46,10 @@ The webhook body is `{"text": "..."}` — the shape both Telegram and Discord's
 `/slack`-style endpoints accept. `.github/workflows/monitor.yml` runs the same
 script every 30 minutes against the URL in the repository variable
 `UAT_URL`; the job skips itself while that variable is unset, and turns red (and
-emails the group) when the probe fails.
+emails the group) when the probe fails. `UAT_URL` is set to
+`https://smart-food-ordering-uat.onrender.com`, and the first scheduled-equivalent
+run against it logged
+`{"ok": true, "status": 200, "latency_ms": 212.7, "attempts": 1}` (run 47759632983).
 
 ### Sleeping instances are not outages
 

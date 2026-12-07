@@ -16,7 +16,13 @@ itself. This is the runbook, in order.
 | Post-deploy check | `scripts/smoke_uat.py`: one real customer journey against the URL |
 | Ongoing check | `.github/workflows/monitor.yml` probes `/health` every 30 minutes |
 
-## 1. Import the blueprint (needs your Render login)
+## 1. Import the blueprint — **done 2026-12-07**
+
+Blueprint `smart-food-ordering` → service `smart-food-ordering-uat`
+(`srv-dcb4h72vcj2c73c1ia30`), live at <https://smart-food-ordering-uat.onrender.com>.
+The steps below stay for re-creating it or deploying a second stage.
+
+Needs the group's Render login:
 
 1. Sign in at <https://dashboard.render.com> (GitHub sign-in is fine).
 2. **New → Blueprint**, connect `ThearaGithub/smart-food-ordering`, branch `main`.
@@ -31,8 +37,12 @@ blueprint asks for `plan: free` and a free instance is enough for UAT.
 ## 2. Verify the deploy
 
 ```bash
-python scripts/smoke_uat.py --url https://<your-service>.onrender.com
+python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 ```
+
+Result on 2026-12-07: **10/10 checks passed**, `/health`
+`{"status":"ok","env":"uat","items":16}`, menu p50 1.7 ms / p95 2.0 ms server
+side at 50 requests, 0 failures.
 
 Ten checks print `PASS` and the script exits 0: health, stage is `uat`, menu
 seeded, menu page, dish page, add to cart, cart, checkout, order page, order

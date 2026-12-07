@@ -20,9 +20,12 @@ $ python -m pytest --cov=app
 TOTAL    349 stmts    2 miss    99%
 ```
 
-Not built yet: accounts and login, payments, delivery tracking, and the deployed
-UAT service (the blueprint is committed, the account is not). The admin screen has
-**no authentication** and is a demo screen only.
+**UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
+auto-deploys from `main`, `GET /health` reports `env: uat`). Accept it with
+`python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com`.
+
+Not built yet: accounts and login, payments, delivery tracking. The admin screen
+has **no authentication** and is a demo screen only.
 
 ## Stages
 
@@ -88,7 +91,7 @@ python -m pytest --cov=app      # with coverage
 | Session | Starlette signed-cookie session (cart and customer identity) |
 | Tests | pytest + httpx TestClient, 66 tests, 99% line coverage |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
-| Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, Render blueprint |
+| Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
 Chosen for one language end to end, no build step for the grader to reproduce,
 and no database server to install. Reasoning is in `docs/requirements.md`.
@@ -151,9 +154,8 @@ factor" of three or more people able to cover each task.
 
 ## Next
 
-- Import `render.yaml` to bring the UAT URL up (`docs/deploy.md`), then
-  `python scripts/smoke_uat.py --url <url>` and set the `UAT_URL` repo variable
-- Run the SUS test with eight participants (`docs/usability/`)
+- Run the SUS test with eight participants (`docs/usability/`) — the one scored
+  item still missing evidence
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column
 
