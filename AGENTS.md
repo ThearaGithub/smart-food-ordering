@@ -15,7 +15,7 @@ run.bat                              # Windows: setup + serve + open browser
 source .venv/Scripts/activate        # venv already created; .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
-python -m pytest                     # 60 tests, must stay green
+python -m pytest                     # 63 tests, must stay green
 python -m pytest --cov=app           # 99% now; CI fails below 80%
 python scripts/monitor.py --url http://127.0.0.1:8000/health
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
@@ -42,6 +42,8 @@ Each stage has its own database file: `data/food-dev.db`, `food-uat.db`, `food-p
 - **Session data must be JSON-serialisable** and cart keys are strings; `main.py` converts to `int` at the edges.
 - Cart quantity is clamped to 1–20 and the calorie target to 500–6000; tests assert both.
 - Recommendation results are `[(item_row, reason)]`; the UI shows the reason — do not drop it, it is graded.
+- **The category list is cached** in `db.categories()`; any new write to `items` must call `db.invalidate_menu_cache()` or the nav goes stale. A test (`test_menu.py::test_hiding_the_last_item_of_a_category_refreshes_the_nav`) fails when this is forgotten.
+- **Latency is measured from `X-Response-Time-ms`**, set by the logging middleware. Never quote a client-side wall clock as the app's response time — that mistake is documented in `docs/performance.md`.
 - **`SECRET_KEY` and `FOOD_ENV` are read at import time** (`app/main.py` builds the middleware on import). Tests set them in `tests/conftest.py` before importing the app; anything that changes them must monkeypatch before that import.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a fallback to make it start.
 

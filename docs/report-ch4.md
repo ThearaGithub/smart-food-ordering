@@ -11,8 +11,8 @@ counter** — plus the surrounding ordering flow they need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | 153 statements | 12 routes: menu, item, cart, checkout, orders, admin, `/health` |
-| `app/db.py` | 94 | schema, seed (16 dishes, 5 customers, 12 historical orders), queries |
+| `app/main.py` | 154 statements | 13 routes: menu, item, cart, checkout, orders, admin, `/health` |
+| `app/db.py` | 106 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
 | `app/templates/` + `style.css` | 7 templates | mobile-first layout, one stylesheet |
@@ -37,18 +37,19 @@ Evidence that the requirements hold, not that the pages render:
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
-| NFR-01 response time | menu page < 200 ms | p50 **69.5 ms**, p95 182.4 ms | met at the median, exceeded at p95 |
-| NFR-02 CI + coverage | ≥ 80 % | **99.4 %** of `app/` (336 statements, 2 missed) | met |
+| NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
+| NFR-02 CI + coverage | ≥ 80 % | **99.4 %** of `app/` (349 statements, 2 missed) | met |
 | NFR-03 mobile | usable below 560 px | responsive single column | met by inspection, not by device test |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **60 tests, 60 passed** (`python -m pytest`), 9.4 s. CI runs the same
+Test suite: **63 tests, 63 passed** (`python -m pytest`), under 8 s. CI runs the same
 suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
-Measured on a laptop with `scripts/bench.py`, 200 requests per endpoint at
-concurrency 20 — 1000 requests, 0 failures.
+Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 — 3000
+requests, 0 failures — using the app's own `X-Response-Time-ms` header rather than
+the client's wall clock.
 
 ## 4.4 Usability (SUS)
 
@@ -86,11 +87,14 @@ Three gaps are real and are reported as gaps:
 
 1. **Perceived usability is unmeasured.** Automated tests prove the flows work,
    not that a first-time user finds them. The SUS run is the missing evidence.
-2. **The performance tail is not met.** At concurrency 20, one request in twenty
-   exceeded 200 ms. The menu page does its work per request: no cache, no
-   pagination. A cache of the item list, or stripping the category query from
-   each render, would remove most of it — deliberately deferred so the report can
-   measure the effect instead of assuming it.
+2. **The first measurement was wrong, and the fix it prompted was small.** The
+   benchmark originally reported wall-clock time, which at concurrency 20 mostly
+   measured the benchmark client; the menu "took" 182 ms at p95. Measuring the
+   app's own time showed ~4 ms of work. Two real defects surfaced on the way: a
+   database connection was opened and never closed on every page, and the
+   category query ran on every render. Caching the category list removed 0.7 ms
+   per page (704.5 µs → 0.1 µs, `timeit`, 2000 calls) and the leak. The lesson is
+   recorded in `docs/performance.md`: measure the server, not the harness.
 3. **The branch, not the server, is the source of truth for UAT.** Using SQLite
    on a free host means an ephemeral database; that is acceptable for a demo
    environment and unacceptable for Prod, where a managed database would be a
@@ -98,6 +102,7 @@ Three gaps are real and are reported as gaps:
 
 ## 4.7 Conclusion
 
-The required features are delivered, automated, and measured. What remains is
-evidence rather than construction: a deployed UAT service, eight usability
-participants, and a performance improvement to move the p95 inside the target.
+The required features are delivered, automated, and measured, and the performance
+target is met with the measurement method stated alongside the number. What
+remains is evidence rather than construction: a deployed UAT service and eight
+usability participants.

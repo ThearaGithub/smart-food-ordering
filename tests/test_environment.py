@@ -63,6 +63,15 @@ def test_session_cookie_is_secure_only_in_prod_by_default(monkeypatch):
     assert config.https_only() is False
 
 
+def test_categories_can_reuse_an_open_connection(conn):
+    db.invalidate_menu_cache()
+    categories = db.categories(conn)
+    assert "Drinks" in categories
+    # A copy, so a caller cannot corrupt the cached list.
+    categories.append("Not a category")
+    assert "Not a category" not in db.categories(conn)
+
+
 def test_health_reports_the_environment_and_seeded_menu(client):
     response = client.get("/health")
     assert response.status_code == 200
@@ -72,6 +81,11 @@ def test_health_reports_the_environment_and_seeded_menu(client):
         "database": "ok",
         "items": 16,
     }
+
+
+def test_every_response_reports_its_server_side_time(client):
+    response = client.get("/")
+    assert float(response.headers["X-Response-Time-ms"]) >= 0
 
 
 def test_health_returns_503_when_the_database_fails(client, monkeypatch):

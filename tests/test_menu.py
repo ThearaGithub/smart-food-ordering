@@ -29,6 +29,16 @@ def test_category_filter(client):
     assert "Fish Amok" not in page.text
 
 
+def test_hiding_the_last_item_of_a_category_refreshes_the_nav(client, conn, ids):
+    assert "Drinks" in client.get("/").text
+    for name in ("Cambodian Iced Coffee", "Iced Green Tea", "Coconut Water"):
+        client.post(f"/admin/items/{ids(name)}/availability", data={"available": 0})
+    page = client.get("/")
+    assert "Iced Green Tea" not in page.text
+    # The cached category list must be dropped, or the nav keeps an empty link.
+    assert 'category=Drinks' not in page.text
+
+
 def test_item_detail_shows_calories(client, ids):
     page = client.get(f"/items/{ids('Fish Amok')}")
     assert page.status_code == 200
