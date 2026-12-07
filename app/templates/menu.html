@@ -16,22 +16,27 @@
     <div class="chips">
       <a class="chip {% if not active_category %}active{% endif %}" href="/{% if q %}?q={{ q }}{% endif %}">All</a>
       {% for c in categories %}
-        <a class="chip {% if active_category == c %}active{% endif %}"
+        <a class="chip cat-{{ c|lower }} {% if active_category == c %}active{% endif %}"
            href="/?category={{ c }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
       {% endfor %}
     </div>
   </div>
 
-  {# Decoration: the photo is what a browser without WebGL (or the CDN) shows. #}
+  {# The photo is the real dish and stays visible on its own; the 3D beside it is
+     decoration, so a browser without WebGL or the CDN still gets a photo banner. #}
   <div class="hero3d" data-hero3d>
-    <div class="hero3d-stage">
-      <img class="hero3d-fallback" src="/static/img/dishes/grilled-chicken-rice.jpg"
-           alt="" width="800" height="600" fetchpriority="high">
+    <figure class="hero3d-photo">
+      <img data-hero3d-photo src="/static/img/dishes/grilled-chicken-rice.jpg"
+           alt="Grilled chicken rice" width="800" height="600" fetchpriority="high">
+      <figcaption data-hero3d-caption>Grilled chicken rice</figcaption>
+    </figure>
+    <div class="hero3d-stage" aria-hidden="true">
+      <span class="hero3d-void" data-hero3d-void>3D preview</span>
     </div>
     <div class="hero3d-bar">
       <span class="hero3d-hint" data-hero3d-hint>Drag to spin</span>
       <div class="hero3d-dots" role="group" aria-label="Dish shown in 3D">
-        {% for key, label in [("mains", "Grilled mains"), ("soup", "Noodle soup"), ("snacks", "Spring rolls"), ("dessert", "Dessert"), ("drink", "Iced drink")] %}
+        {% for key, label in [("mains", "Grilled chicken rice"), ("soup", "Kuy Teav noodle soup"), ("snacks", "Fried spring rolls"), ("dessert", "Mango sticky rice"), ("drink", "Cambodian iced coffee")] %}
           <button type="button" class="{% if loop.first %}on{% endif %}"
                   data-hero3d-preset="{{ key }}" aria-label="Show {{ label }}"></button>
         {% endfor %}
@@ -45,10 +50,11 @@
 {% else %}
   <div class="grid">
     {% for item in items %}
-      <article class="card">
+      <article class="card cat-{{ item.category|lower }}">
         <a class="card-media" href="/items/{{ item.id }}" tabindex="-1" aria-hidden="true">
           <img src="{{ item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
         </a>
+        <span class="cat-badge">{{ item.category }}</span>
         <div class="card-head">
           <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
           <span class="cal">{{ item.calories }} kcal</span>

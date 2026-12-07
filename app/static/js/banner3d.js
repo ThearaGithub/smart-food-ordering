@@ -15,19 +15,25 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const host = document.querySelector("[data-hero3d]");
 
+// Each preset carries the real photo of the dish it models, so the banner always
+// shows a photograph next to the 3D version.
 const PRESETS = [
-  { key: "mains", label: "Grilled mains" },
-  { key: "soup", label: "Noodle soup" },
-  { key: "snacks", label: "Spring rolls" },
-  { key: "dessert", label: "Dessert" },
-  { key: "drink", label: "Iced drink" },
+  { key: "mains", dish: "Grilled chicken rice", photo: "/static/img/dishes/grilled-chicken-rice.jpg" },
+  { key: "soup", dish: "Kuy Teav", photo: "/static/img/dishes/kuy-teav.jpg" },
+  { key: "snacks", dish: "Fried spring rolls", photo: "/static/img/dishes/fried-spring-rolls.jpg" },
+  { key: "dessert", dish: "Mango sticky rice", photo: "/static/img/dishes/mango-sticky-rice.jpg" },
+  { key: "drink", dish: "Cambodian iced coffee", photo: "/static/img/dishes/cambodian-iced-coffee.jpg" },
 ];
+
+const CYCLE_MS = 5500;
 
 if (host) boot(host);
 
 function boot(host) {
   const stage = host.querySelector(".hero3d-stage");
   const hint = host.querySelector("[data-hero3d-hint]");
+  const photo = host.querySelector("[data-hero3d-photo]");
+  const caption = host.querySelector("[data-hero3d-caption]");
   const dots = [...host.querySelectorAll("[data-hero3d-preset]")];
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -98,8 +104,15 @@ function boot(host) {
     scene.add(current);
     grow = 0;                                  // animated back up to 1
     dots.forEach((dot, n) => dot.classList.toggle("on", n === index));
-    hint.textContent = `${PRESETS[index].label} · drag to spin`;
-    swapAt = performance.now() + 7000;
+
+    const preset = PRESETS[index];
+    if (photo) {
+      photo.src = preset.photo;
+      photo.alt = preset.dish;
+    }
+    if (caption) caption.textContent = preset.dish;
+    hint.textContent = `${preset.dish} · drag to spin`;
+    swapAt = performance.now() + CYCLE_MS;
   };
   let grow = 1;
 
@@ -135,12 +148,13 @@ function boot(host) {
   let visible = true;
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible && current) swapAt = performance.now() + 7000;   // don't burn CPU off-screen
+    if (!visible && current) swapAt = performance.now() + CYCLE_MS;   // don't burn CPU off-screen
   }).observe(stage);
 
+  // Auto-advance keeps going under the cursor; only a drag or keyboard focus pauses it.
   let paused = false;
-  host.addEventListener("pointerenter", () => { paused = true; });
-  host.addEventListener("pointerleave", () => { paused = false; });
+  stage.addEventListener("pointerdown", () => { paused = true; });
+  window.addEventListener("pointerup", () => { paused = false; });
   host.addEventListener("focusin", () => { paused = true; });
   host.addEventListener("focusout", () => { paused = false; });
   dots.forEach((dot, n) => {

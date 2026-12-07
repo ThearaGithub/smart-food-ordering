@@ -4,7 +4,7 @@
 {% block content %}
 <p class="back"><a href="/">&larr; Back to menu</a></p>
 
-<section class="detail">
+<section class="detail cat-{{ item.category|lower }}">
   <img class="detail-media" src="{{ item.image }}" alt="{{ item.name }}" width="800" height="600">
   <h1>{{ item.name }}</h1>
   <p class="desc">{{ item.description }}</p>
@@ -33,7 +33,7 @@
     <h2>Goes well with</h2>
     <div class="grid">
       {% for s, reason in suggestions %}
-        <article class="card slim">
+        <article class="card slim cat-{{ s.category|lower }}">
           <a class="card-media" href="/items/{{ s.id }}" tabindex="-1" aria-hidden="true">
             <img src="{{ s.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
           </a>
