@@ -13,18 +13,37 @@ popularity fallback) and the **food calorie counter** (per item, per order, and
 against a daily target).
 
 ```
-$ python -m pytest -q
-40 passed
+$ python -m pytest
+60 passed
 
 $ python -m pytest --cov=app
-TOTAL    286 stmts    2 miss    99%
+TOTAL    336 stmts    2 miss    99%
 ```
 
-Not built yet: accounts and login, payments, delivery tracking, the Dev/UAT/PROD
-environment split, and monitoring. The admin screen has **no authentication** and
-is a demo screen only.
+Not built yet: accounts and login, payments, delivery tracking, and the deployed
+UAT service (the blueprint is committed, the account is not). The admin screen has
+**no authentication** and is a demo screen only.
+
+## Stages
+
+One codebase, three stages, chosen with `FOOD_ENV` — separate database file each,
+`SECRET_KEY` required in `prod`, Secure cookies in `prod`. See
+`docs/environments.md`.
+
+```bash
+run.bat                                              # dev, port 8000
+FOOD_ENV=uat SECRET_KEY=local-uat-key python -m uvicorn app.main:app --port 8001
+```
+
+`GET /health` reports the stage and database state; `scripts/monitor.py` probes it
+and alerts a webhook (`docs/monitoring.md`).
 
 ## Run it
+
+Windows: double-click **`run.bat`** — it creates `.venv` on first run, installs
+the dependencies, serves on http://127.0.0.1:8000 and opens your browser.
+
+Or by hand:
 
 ```bash
 python -m venv .venv
@@ -67,8 +86,9 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart and customer identity) |
-| Tests | pytest + httpx TestClient, 40 tests, 99% line coverage |
+| Tests | pytest + httpx TestClient, 60 tests, 99% line coverage |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
+| Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, Render blueprint |
 
 Chosen for one language end to end, no build step for the grader to reproduce,
 and no database server to install. Reasoning is in `docs/requirements.md`.
@@ -77,17 +97,28 @@ and no database server to install. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: menu, item, cart, checkout, orders, admin
+  main.py            routes: menu, item, cart, checkout, orders, admin, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
+  config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, order, orders, admin
   static/style.css   one stylesheet, responsive below 560px
-tests/               40 tests over routes and the recommender
+scripts/
+  monitor.py         probe /health, JSON log, webhook alert
+  bench.py           response-time measurements for NFR-01
+  sus_score.py       SUS scoring from a responses CSV
+tests/               60 tests over routes, config and the scripts
 docs/
-  requirements.md    19 functional, 8 non-functional requirements, MoSCoW
+  requirements.md    19 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
   erd.md             ERD plus the 1NF/2NF/3NF argument
-.github/workflows/ci.yml
+  environments.md    dev / uat / prod, Render blueprint, promotion
+  monitoring.md      health endpoint, access log, probe and alerts
+  performance.md     measured response times (NFR-01)
+  usability/         SUS protocol, statements, responses CSV
+  report-ch4.md      results chapter, every number from a real run
+.github/workflows/   ci.yml, monitor.yml
+render.yaml          UAT web service blueprint
 ```
 
 ## Scope (as registered)
@@ -118,11 +149,11 @@ factor" of three or more people able to cover each task.
 
 ## Next
 
-- Dev/UAT/PROD split with a deployed UAT environment
-- Branching workflow and review on pull requests
+- Import `render.yaml` to bring the UAT URL up, then set the `UAT_URL` repo variable
+- Run the SUS test with eight participants (`docs/usability/`)
+- Close the performance tail: cache the category list, paginate past 16 dishes
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column
-- Usability test for the SUS score the rubric asks for
 
 ## Team
 

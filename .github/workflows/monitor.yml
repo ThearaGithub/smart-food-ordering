@@ -1,0 +1,39 @@
+name: Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Probe the UAT /health endpoint
+        env:
+          UAT_URL: ${{ vars.UAT_URL }}
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+        run: |
+          if [ -z "$UAT_URL" ]; then
+            echo "UAT_URL repository variable is not set; nothing deployed to watch."
+            exit 0
+          fi
+          args=(--url "${UAT_URL%/}/health")
+          if [ -n "$ALERT_WEBHOOK" ]; then
+            args+=(--webhook "$ALERT_WEBHOOK")
+          fi
+          python scripts/monitor.py "${args[@]}"
+
+      - name: Keep the probe log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-log
+          path: logs/monitor.jsonl
+          if-no-files-found: ignore

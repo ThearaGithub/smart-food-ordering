@@ -1,0 +1,57 @@
+"""Deployment environment settings: dev, uat and prod.
+
+One variable, ``FOOD_ENV``, selects the stage; everything that differs between
+stages lives here so the routes never branch on the environment themselves.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+ENVIRONMENTS = ("dev", "uat", "prod")
+
+#: Used only where a missing key is not a security problem. prod has none, so a
+#: forgotten SECRET_KEY fails at startup instead of shipping a public key.
+FALLBACK_SECRETS = {
+    "dev": "dev-secret-change-me",
+    "uat": "uat-secret-change-me",
+    "prod": None,
+}
+
+
+def environment() -> str:
+    value = os.environ.get("FOOD_ENV", "dev").strip().lower()
+    if value not in ENVIRONMENTS:
+        raise RuntimeError(f"FOOD_ENV must be one of {ENVIRONMENTS}, got {value!r}")
+    return value
+
+
+def db_path() -> Path:
+    """One database file per stage, unless FOOD_DB names a file directly."""
+    override = os.environ.get("FOOD_DB")
+    if override:
+        return Path(override)
+    return DATA_DIR / f"food-{environment()}.db"
+
+
+def secret_key() -> str:
+    key = os.environ.get("SECRET_KEY", "").strip()
+    if key:
+        return key
+    fallback = FALLBACK_SECRETS[environment()]
+    if fallback is None:
+        raise RuntimeError("SECRET_KEY must be set when FOOD_ENV=prod")
+    return fallback
+
+
+def https_only() -> bool:
+    """Mark the session cookie Secure; on by default in prod, overridable."""
+    default = "1" if environment() == "prod" else "0"
+    return os.environ.get("SESSION_HTTPS_ONLY", default).strip() == "1"
+
+
+def debug() -> bool:
+    return environment() == "dev"

@@ -27,14 +27,18 @@ Run `python -m pytest -q --cov=app` to check the last column.
 
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|
-| NFR-01 | Fast pages | SQLite, indexed `order_items.item_id`, no N+1 in the recommendation queries | Done |
+| NFR-01 | Fast pages | measured: menu p50 69.5 ms, p95 182.4 ms (`docs/performance.md`) | Done at p50, missed at p95 |
 | NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`) | Done |
 | NFR-03 | Responsive | `static/style.css`, single column below 560 px | Done, not measured on devices |
 | NFR-04 | Usable without training | three-step path menu → cart → order | Done, no user test yet |
 | NFR-05 | 3NF | `docs/erd.md` | Done |
 | NFR-06 | Integer money and calories | `price_cents`, `calories` columns | Done |
 | NFR-07 | No secrets in the repo | `SECRET_KEY` env var, `.env` ignored | Done |
-| NFR-08 | One-command start | `lifespan` creates and seeds the schema | Done |
+| NFR-08 | One-command start | `lifespan` creates and seeds the schema, `run.bat` | Done |
+| NFR-09 | Health check and alerting | `app/main.py::health`, `scripts/monitor.py`, `.github/workflows/monitor.yml` | Done, webhook not fired live |
+| NFR-10 | Three environments | `app/config.py`, `docs/environments.md`, `render.yaml` | Done, UAT not deployed yet |
 
 Gaps to be honest about in the report: usability has not been tested with real
-users (SUS score), and NFR-01's 200 ms target is not measured on the demo laptop.
+users (SUS score), the p95 for the menu page exceeds the 200 ms target under
+concurrency 20, and the UAT blueprint is committed but not yet imported into a
+hosting account.
