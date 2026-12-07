@@ -23,6 +23,11 @@ def test_menu_has_the_3d_banner_beside_a_real_photo(client):
     assert "data-hero3d-next" in page.text
 
 
+def test_scroll_reveal_loads_on_the_menu_only(client):
+    assert "/static/js/reveal.js" in client.get("/").text
+    assert "reveal.js" not in client.get("/items/1").text
+
+
 def test_three_js_is_only_loaded_on_the_menu(client):
     for path in ("/items/1", "/cart", "/orders"):
         assert "banner3d.js" not in client.get(path).text, path

@@ -32,6 +32,9 @@ Where things live (entrypoints, not a full tree):
   a pinned CDN ES-module import declared in `menu.html`, and the menu is the only
   template with JavaScript. Keep the photo fallback: the banner is decoration, so a
   WebGL, CDN or JS failure must leave the dish photo visible and the menu usable.
+- `app/static/js/reveal.js` — scroll reveal for the menu cards. Progressive
+  enhancement only: cards are visible without it, it returns early under
+  `prefers-reduced-motion`, and it must never be the thing that shows content.
 
 ## Commands
 

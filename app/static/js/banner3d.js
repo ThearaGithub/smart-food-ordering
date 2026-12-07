@@ -116,6 +116,18 @@ function boot(host) {
     }
     if (caption) caption.textContent = preset.dish;
     hint.textContent = `${preset.dish} · drag to spin`;
+
+    // Slide the photo in as the dish changes, so the carousel reads as movement
+    // rather than a jump cut.
+    if (!reduced && photo && photo.animate) {
+      photo.animate(
+        [
+          { opacity: 0.2, transform: "scale(1.06)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 480, easing: "cubic-bezier(.2, .8, .2, 1)" },
+      );
+    }
     swapAt = performance.now() + CYCLE_MS;
   };
   let grow = 1;
