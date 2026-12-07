@@ -35,9 +35,9 @@ Run `python -m pytest -q --cov=app` to check the last column.
 | NFR-06 | Integer money and calories | `price_cents`, `calories` columns | Done |
 | NFR-07 | No secrets in the repo | `SECRET_KEY` env var, `.env` ignored | Done |
 | NFR-08 | One-command start | `lifespan` creates and seeds the schema, `run.bat` | Done |
-| NFR-09 | Health check and alerting | `app/main.py::health`, `scripts/monitor.py`, `.github/workflows/monitor.yml` | Done, webhook not fired live |
-| NFR-10 | Three environments | `app/config.py`, `docs/environments.md`, `render.yaml` | Done, UAT not deployed yet |
+| NFR-09 | Health check and alerting | `app/main.py::health`, `scripts/monitor.py`, `.github/workflows/monitor.yml` | Done: probe green against the deployed URL (run 47759632983); a live webhook alert has not been fired |
+| NFR-10 | Three environments | `app/config.py`, `docs/environments.md`, `render.yaml` | Done: UAT live at `https://smart-food-ordering-uat.onrender.com`, `/health` reports `env: uat` |
 
-Gaps to be honest about in the report: usability has not been tested with real
-users (SUS score), and the UAT blueprint is committed but not yet imported into a
-hosting account.
+Remaining gap, to be honest about in the report: usability has not been tested
+with real users, so there is no SUS score. The UAT service is deployed and its
+acceptance test passes (`docs/deploy.md`).

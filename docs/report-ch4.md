@@ -91,10 +91,28 @@ an open question and is reported as open.
   alert; that path is covered by tests, not by a live Telegram alert.
 - Dev / UAT / Prod are one codebase and one variable (`FOOD_ENV`): separate
   databases, required secret in Prod, Secure cookies in Prod
-  (`docs/environments.md`). UAT is declared in `render.yaml`.
-- **The deployed UAT environment is not live yet.** The blueprint is committed;
-  importing it needs the group's Render account. Until then, UAT is a local
-  process on port 8001 with `FOOD_ENV=uat`. No URL is claimed that does not answer.
+  (`docs/environments.md`).
+- **UAT is deployed and answering: <https://smart-food-ordering-uat.onrender.com>**
+  (Render free plan, Singapore, auto-deploy from `main`, commit `5dd4d5c`).
+  `GET /health` returns `{"status":"ok","env":"uat","database":"ok","items":16}`,
+  which is how the environment is proven rather than assumed.
+- The deployment is accepted from the outside by `scripts/smoke_uat.py`, which
+  walks one real order through health → menu → dish → cart → checkout → order
+  page: **10/10 checks passed** against the URL above. The **UAT smoke** GitHub
+  workflow ran the same test again in CI (green, run 47759637798).
+- The scheduled probe pointed at the deployed URL returned
+  `{"ok": true, "status": 200, "latency_ms": 212.7, "attempts": 1}` (run
+  47759632983, green), so monitoring now watches a real host rather than a local
+  process.
+- Deployed response times, `scripts/bench.py` at 50 requests and concurrency 1
+  over the public internet (server time from `X-Response-Time-ms`): menu p50
+  **1.7 ms** / p95 **2.0 ms**, item page 1.9 / 2.3 ms, cart 1.6 / 1.9 ms, 0 failed
+  requests. The round trip is ~140 ms from Phnom Penh to Singapore, which is
+  network, not the application.
+- One limitation is unchanged and stated: the free plan's disk is ephemeral, so
+  the UAT database is rebuilt and re-seeded on each deploy or restart. Every
+  test order placed above will be gone after the next deploy — acceptable for a
+  demo environment, not acceptable for Prod.
 
 ## 4.6 Discussion — what the numbers do and do not show
 
@@ -118,10 +136,15 @@ Three gaps are real and are reported as gaps:
    on a free host means an ephemeral database; that is acceptable for a demo
    environment and unacceptable for Prod, where a managed database would be a
    prerequisite. Saying so is cheaper than discovering it during a demo.
+4. **The deploy is proven by an acceptance test, not by a screenshot.** "Live" in
+   a dashboard only means the process started. The evidence is the URL answering
+   `/health` with `env: uat`, `scripts/smoke_uat.py` completing an order against
+   it, and two CI runs recording both checks.
 
 ## 4.7 Conclusion
 
 The required features are delivered, automated, and measured, and the performance
-target is met with the measurement method stated alongside the number. What
-remains is evidence rather than construction: a deployed UAT service and eight
-usability participants.
+target is met with the measurement method stated alongside the number. The UAT
+service is deployed and accepted from the outside, so the pipeline is described
+by what it does rather than by intent. What remains is one piece of evidence
+rather than construction: eight usability participants for the SUS score.

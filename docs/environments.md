@@ -12,7 +12,7 @@ that differs lives in `app/config.py`; routes never check the environment.
 | `SECRET_KEY` | fallback key is allowed | fallback key is allowed | **required** — startup fails without it |
 | Session cookie `Secure` | off | off (plain HTTP on the laptop) | on (`SESSION_HTTPS_ONLY=1`) |
 | `--reload` | on | off | off |
-| Where it runs | `localhost:8000` | Render web service, free plan | Render standard plan |
+| Where it runs | `localhost:8000` | Render web service, free plan — <https://smart-food-ordering-uat.onrender.com> | Render standard plan |
 
 A database file per stage means a UAT test order can never appear in the data you
 demo, and rebuilding one stage (`python -c "from app import db; db.init_db(force=True)"`)
@@ -36,9 +36,13 @@ which stage a URL is.
 
 ## Deploying UAT (Render)
 
+**Done on 2026-12-07.** The Blueprint `smart-food-ordering` was imported from
+`ThearaGithub/smart-food-ordering` (branch `main`) and created the service
+`smart-food-ordering-uat` (id `srv-dcb4h72vcj2c73c1ia30`), live at
+<https://smart-food-ordering-uat.onrender.com>.
+
 `docs/deploy.md` is the step-by-step runbook; this is the summary. `render.yaml`
-in the repository root defines the service. Import the repository once in Render
-(New → Blueprint), which creates:
+in the repository root defines the service, and the import creates:
 
 - `smart-food-ordering-uat`, branch `main`, start command
   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
