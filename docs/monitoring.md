@@ -1,0 +1,56 @@
+# Monitoring and alerts
+
+Three cheap layers, all runnable without an account.
+
+## 1. Health endpoint
+
+`GET /health` checks the process *and* the database:
+
+```json
+{"status": "ok", "env": "uat", "database": "ok", "items": 16}
+```
+
+A database error answers **503** with `"status":"degraded"`, which is what Render's
+health check and the probe scripts key on. Covered by
+`tests/test_environment.py::test_health_reports_the_environment_and_seeded_menu`
+and `::test_health_returns_503_when_the_database_fails`.
+
+## 2. Access log
+
+Every request logs one line to stdout:
+
+```
+2026-12-07 11:16:26,037 INFO smartfood GET /health 200 11.8ms
+```
+
+The host keeps stdout, so a slow page or a burst of 5xx is visible in the Render
+log stream without adding a logging service.
+
+## 3. Probe and alert
+
+`scripts/monitor.py` probes `/health`, appends one JSON line per check to
+`logs/monitor.jsonl`, and posts an alert when the probe fails.
+
+```bash
+# one shot — exits 1 if the app is down, so CI can gate on it
+python scripts/monitor.py --url https://smart-food-ordering-uat.onrender.com/health
+
+# watch every 60 s and alert a Telegram chat
+python scripts/monitor.py \
+  --url https://smart-food-ordering-uat.onrender.com/health \
+  --interval 60 \
+  --webhook "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>"
+```
+
+The webhook body is `{"text": "..."}` — the shape both Telegram and Discord's
+`/slack`-style endpoints accept. `.github/workflows/monitor.yml` runs the same
+script every 30 minutes against the URL in the repository variable
+`UAT_URL`; the job skips itself while that variable is unset, and turns red (and
+emails the group) when the probe fails.
+
+### What is not monitored
+
+- No metrics dashboard or tracing: three people maintain this, and an
+  unreviewed Grafana stack is worse than a probe that someone reads.
+- No alert on slow-but-successful responses. `scripts/bench.py` covers that on
+  demand; see `performance.md`.

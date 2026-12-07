@@ -40,6 +40,8 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | NFR-06 | Money and calories are never floating point | integers: cents and kcal |
 | NFR-07 | No secret in the repository | `SECRET_KEY` from the environment, `.env` ignored |
 | NFR-08 | The app starts with one command and no manual database setup | `uvicorn app.main:app`, schema and seed created on startup |
+| NFR-09 | A failing deployment is noticed without a user reporting it | `GET /health` plus `scripts/monitor.py`, every 30 min in CI, webhook alert |
+| NFR-10 | Dev, UAT and Prod run the same code with different settings | `FOOD_ENV` selects database, secret and cookie policy in `app/config.py` |
 
 ## Out of scope for this version
 

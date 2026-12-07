@@ -11,19 +11,27 @@ Stack (decided, justified in `docs/requirements.md`): **FastAPI + Jinja2 templat
 ## Commands
 
 ```bash
+run.bat                              # Windows: setup + serve + open browser
 source .venv/Scripts/activate        # venv already created; .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
-python -m pytest                     # 40 tests, must stay green
+FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
+python -m pytest                     # 60 tests, must stay green
 python -m pytest --cov=app           # 99% now; CI fails below 80%
+python scripts/monitor.py --url http://127.0.0.1:8000/health
+python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
+python scripts/sus_score.py docs/usability/responses.csv
 ```
 
-A test run rewrites `data/food.db` (ignored by git, re-seeded on startup). Never commit the database, `SECRET_KEY`, or `.env`.
+Each stage has its own database file: `data/food-dev.db`, `food-uat.db`, `food-prod.db` (ignored by git, re-seeded on startup). Never commit the database, `SECRET_KEY`, or `.env`.
 
 ## Single sources of truth
 
 - **Requirements:** `docs/requirements.md` — FR-01…FR-19, NFR-01…NFR-08. Add a new requirement there **first**, then code, then a row in `docs/rtm.md`.
 - **Traceability:** `docs/rtm.md` — every FR points at code and a test. A feature without a test row is not done.
 - **Schema:** `docs/erd.md` — the ERD and the 1NF/2NF/3NF argument must be updated with any schema change. `items.tags` is the one documented deviation.
+- **Environments:** `docs/environments.md` and `app/config.py` — a new setting that differs between stages goes there, never inline in a route.
+- **Operations:** `docs/monitoring.md` (health, probe, alerts) and `docs/performance.md` (NFR-01 numbers). Re-measure rather than editing a number by hand.
+- **Results:** `docs/report-ch4.md` — every figure in it must come from a command that was actually run.
 - If code and docs disagree, fix the docs in the same commit or the change is not finished.
 
 ## Conventions that bite
@@ -34,6 +42,8 @@ A test run rewrites `data/food.db` (ignored by git, re-seeded on startup). Never
 - **Session data must be JSON-serialisable** and cart keys are strings; `main.py` converts to `int` at the edges.
 - Cart quantity is clamped to 1–20 and the calorie target to 500–6000; tests assert both.
 - Recommendation results are `[(item_row, reason)]`; the UI shows the reason — do not drop it, it is graded.
+- **`SECRET_KEY` and `FOOD_ENV` are read at import time** (`app/main.py` builds the middleware on import). Tests set them in `tests/conftest.py` before importing the app; anything that changes them must monkeypatch before that import.
+- `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a fallback to make it start.
 
 ## Git
 
@@ -41,13 +51,15 @@ A test run rewrites `data/food.db` (ignored by git, re-seeded on startup). Never
 - **No AI attribution in commit messages:** no `Co-Authored-By`, no "Generated with ..." line, no emoji signature.
 - Commit in small, explained steps. The assessment scores "proof of work: commits and docs match roles", so the history should show the group's work, not one burst.
 - CI (`.github/workflows/ci.yml`) runs the tests, a coverage gate at 80%, then starts the app and curls `/`. Keep it green.
+- `.github/workflows/monitor.yml` probes the deployed UAT `/health` every 30 minutes and stays quiet until the `UAT_URL` repository variable exists.
 
 ## What gets graded (and what teams skip)
 
-Done: functional requirements, automated tests, coverage, ERD, traceability, CI.
-Still missing, and each one is scored: **Dev/UAT/PROD split and a deployed UAT environment**, **branching with pull-request review**, **monitoring and alerts**, **usability test for the SUS score**, **performance numbers** for NFR-01, and report Ch. 4 results taken from the running app.
+Done: functional requirements, automated tests, coverage, ERD, traceability, CI, Dev/UAT/PROD configuration, `/health` with a probe and webhook alert, NFR-01 measurements, a SUS test kit, report Ch. 4, and pull requests into `main`.
 
-Do not claim any of the missing items exist. Do not describe the admin screen as secure — it has no authentication by design and the README says so.
+Still missing, and each one is scored: **a deployed UAT URL** (`render.yaml` waits for the group's Render account), **real SUS participants**, and a fix for the menu page's p95 above 200 ms.
+
+Do not claim any of the missing items exist. Do not describe the admin screen as secure — it has no authentication by design and the README says so. Branching now: work on a branch, open a PR into `main`, merge after CI is green.
 
 ## Reviewing others
 
