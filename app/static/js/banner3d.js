@@ -5,8 +5,10 @@
  * banner is decoration: if WebGL, the CDN or JS is missing, the dish photo
  * underneath stays put and the menu works exactly as before.
  *
- * Controls: drag to spin (orbit), click a dot or wait for the auto-cycle to swap
- * the dish. `prefers-reduced-motion` stops both the spin and the cycle.
+ * Controls: drag to spin (orbit), dot, or the ‹ › buttons; the dish also advances
+ * on its own every CYCLE_MS. `prefers-reduced-motion` stops the spin and the fade
+ * but not the advance — a Windows "animations off" setting should not freeze the
+ * banner.
  */
 
 import * as THREE from "three";
@@ -35,6 +37,8 @@ function boot(host) {
   const photo = host.querySelector("[data-hero3d-photo]");
   const caption = host.querySelector("[data-hero3d-caption]");
   const dots = [...host.querySelectorAll("[data-hero3d-preset]")];
+  const prev = host.querySelector("[data-hero3d-prev]");
+  const next = host.querySelector("[data-hero3d-next]");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let renderer;
@@ -100,9 +104,9 @@ function boot(host) {
       dispose(current);
     }
     current = build(PRESETS[index].key);
-    current.scale.setScalar(0.86);
+    current.scale.setScalar(reduced ? 1 : 0.86);
     scene.add(current);
-    grow = 0;                                  // animated back up to 1
+    grow = reduced ? 1 : 0;                    // animated back up to 1 unless motion is off
     dots.forEach((dot, n) => dot.classList.toggle("on", n === index));
 
     const preset = PRESETS[index];
@@ -157,12 +161,31 @@ function boot(host) {
   window.addEventListener("pointerup", () => { paused = false; });
   host.addEventListener("focusin", () => { paused = true; });
   host.addEventListener("focusout", () => { paused = false; });
-  dots.forEach((dot, n) => {
-    dot.addEventListener("click", () => show(n));
-    dot.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowRight") show(index + 1);
-      if (event.key === "ArrowLeft") show(index - 1);
+      dots.forEach((dot, n) => {
+      dot.addEventListener("click", () => show(n));
     });
+
+    if (prev) prev.addEventListener("click", () => show(index - 1));
+    if (next) next.addEventListener("click", () => show(index + 1));
+
+  // Left/right arrows step the banner while it or its buttons have focus.
+  host.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      show(index + 1);
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      show(index - 1);
+    }
+  });
+
+  // Clicking a dot or arrow restarts the dwell time instead of jumping again a
+  // moment later.
+  host.addEventListener("click", (event) => {
+    if (event.target.closest("[data-hero3d-preset], [data-hero3d-prev], [data-hero3d-next]")) {
+      swapAt = performance.now() + CYCLE_MS;
+    }
   });
 
   renderer.setAnimationLoop(() => {
@@ -171,7 +194,7 @@ function boot(host) {
       grow = Math.min(1, grow + 0.045);
       current.scale.setScalar(0.86 + 0.14 * easeOut(grow));
     }
-    if (!reduced && !paused && performance.now() > swapAt) show(index + 1);
+    if (!paused && performance.now() > swapAt) show(index + 1);
     controls.update();
     renderer.render(scene, camera);
   });

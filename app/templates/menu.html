@@ -35,11 +35,19 @@
     </div>
     <div class="hero3d-bar">
       <span class="hero3d-hint" data-hero3d-hint>Drag to spin</span>
-      <div class="hero3d-dots" role="group" aria-label="Dish shown in 3D">
-        {% for key, label in [("mains", "Grilled chicken rice"), ("soup", "Kuy Teav noodle soup"), ("snacks", "Fried spring rolls"), ("dessert", "Mango sticky rice"), ("drink", "Cambodian iced coffee")] %}
-          <button type="button" class="{% if loop.first %}on{% endif %}"
-                  data-hero3d-preset="{{ key }}" aria-label="Show {{ label }}"></button>
-        {% endfor %}
+      <div class="hero3d-nav">
+        <button type="button" class="hero3d-arrow" data-hero3d-prev aria-label="Previous dish">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="hero3d-dots" role="group" aria-label="Dish shown in 3D">
+          {% for key, label in [("mains", "Grilled chicken rice"), ("soup", "Kuy Teav noodle soup"), ("snacks", "Fried spring rolls"), ("dessert", "Mango sticky rice"), ("drink", "Cambodian iced coffee")] %}
+            <button type="button" class="{% if loop.first %}on{% endif %}"
+                    data-hero3d-preset="{{ key }}" aria-label="Show {{ label }}"></button>
+          {% endfor %}
+        </div>
+        <button type="button" class="hero3d-arrow" data-hero3d-next aria-label="Next dish">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
       </div>
     </div>
   </div>
