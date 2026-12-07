@@ -158,16 +158,6 @@ def item_detail(request: Request, item_id: int):
     return page(request, "item.html", item=item, suggestions=suggestions)
 
 
-@app.get("/items/{item_id}/3d")
-def item_3d(request: Request, item_id: int):
-    """Optional 3D viewer. Ordering does not need it, so it stays off the main flow."""
-    with db.session() as conn:
-        item = db.get_item(conn, item_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return page(request, "dish3d.html", item=item)
-
-
 # --- cart ------------------------------------------------------------------
 
 
