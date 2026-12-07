@@ -18,6 +18,9 @@ def test_menu_has_the_3d_banner_beside_a_real_photo(client):
     assert 'class="hero3d-photo"' in page.text
     assert "data-hero3d-photo" in page.text
     assert "/static/img/dishes/grilled-chicken-rice.jpg" in page.text
+    # Left/right controls for the carousel, not just the dots.
+    assert "data-hero3d-prev" in page.text
+    assert "data-hero3d-next" in page.text
 
 
 def test_three_js_is_only_loaded_on_the_menu(client):

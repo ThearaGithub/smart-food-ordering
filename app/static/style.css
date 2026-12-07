@@ -236,7 +236,16 @@ footer {
 .hero3d-stage.is-ready .hero3d-void { opacity: 0; }
 .hero3d-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .hero3d-hint { font-size: .78rem; color: var(--muted); }
+.hero3d-nav { display: flex; align-items: center; gap: .5rem; }
 .hero3d-dots { display: flex; gap: .35rem; }
+.hero3d-arrow {
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border-radius: 50%; border: 1px solid #dcc0a3; background: rgba(255, 253, 250, .85);
+  color: var(--accent-dark); cursor: pointer;
+}
+.hero3d-arrow svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hero3d-arrow:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hero3d-arrow:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
 .hero3d-dots button {
   width: 9px; height: 9px; padding: 0; border-radius: 50%;
   border: 1px solid #c9a98a; background: transparent; cursor: pointer;
