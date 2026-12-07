@@ -82,9 +82,10 @@ python -m pytest --cov=app      # with coverage
   database, so a tampered cart cannot change the price or the calories.
 - **Orders** — history for this browser, per order detail with lines and totals.
 - **Admin** — recent orders across customers and a hide/show toggle per dish.
-- **3D dish view** (extra, not a course requirement) — `/items/{id}/3d` builds the
-  dish from primitives and lets you drag to rotate it. Three.js loads from a pinned
-  CDN **only on that page**; without WebGL or connectivity the photo shows instead.
+- **3D hero banner** (extra, not a course requirement) — the menu opens with a plate,
+  bowl or glass built from primitives: drag to spin, or let it cycle through five dish
+  styles. Three.js loads from a pinned CDN **on the menu page only**; without WebGL or
+  connectivity the dish photo shows instead.
 
 ## Stack
 
@@ -93,8 +94,8 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart and customer identity) |
-| Tests | pytest + httpx TestClient, 72 tests, 99% line coverage |
-| 3D | Three.js 0.169 (ES module, CDN, pinned) on one optional page, no build step |
+| Tests | pytest + httpx TestClient, 69 tests, 99% line coverage |
+| 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 

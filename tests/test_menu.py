@@ -8,6 +8,21 @@ def test_menu_lists_seeded_items(client):
     assert "kcal" in page.text
 
 
+def test_menu_has_the_3d_banner_with_a_photo_fallback(client):
+    page = client.get("/")
+    assert "data-hero3d" in page.text
+    assert "/static/js/banner3d.js" in page.text
+    assert "three.module.min.js" in page.text
+    # The fallback image ships in the HTML, so the banner is never an empty box.
+    assert 'class="hero3d-fallback"' in page.text
+    assert "/static/img/dishes/" in page.text
+
+
+def test_three_js_is_only_loaded_on_the_menu(client):
+    for path in ("/items/1", "/cart", "/orders"):
+        assert "banner3d.js" not in client.get(path).text, path
+
+
 def test_every_seeded_item_has_a_dish_photo(client):
     page = client.get("/")
     photos = set(re.findall(r'src="(/static/img/dishes/[^"]+\.jpg)"', page.text))

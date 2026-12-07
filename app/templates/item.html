@@ -15,8 +15,6 @@
     <div><dt>Tags</dt><dd>{{ item.tags }}</dd></div>
   </dl>
 
-  <p class="view3d"><a href="/items/{{ item.id }}/3d">View this dish in 3D &rarr;</a></p>
-
   {% if item.available %}
     <form class="add" method="post" action="/cart/add">
       <input type="hidden" name="item_id" value="{{ item.id }}">

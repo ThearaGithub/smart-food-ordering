@@ -3,21 +3,40 @@
 
 {% block content %}
 <section class="hero">
-  <h1>Today&rsquo;s menu</h1>
-  <p>Order food, track the calories, get suggestions from what you ordered before.</p>
+  <div class="hero-copy">
+    <h1>Today&rsquo;s menu</h1>
+    <p>Order food, track the calories, get suggestions from what you ordered before.</p>
 
-  <form class="search" method="get" action="/">
-    <input type="search" name="q" value="{{ q }}" placeholder="Search dishes or tags (chicken, spicy, cold)">
-    {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
-    <button type="submit">Search</button>
-  </form>
+    <form class="search" method="get" action="/">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search dishes or tags (chicken, spicy, cold)">
+      {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+      <button type="submit">Search</button>
+    </form>
 
-  <div class="chips">
-    <a class="chip {% if not active_category %}active{% endif %}" href="/{% if q %}?q={{ q }}{% endif %}">All</a>
-    {% for c in categories %}
-      <a class="chip {% if active_category == c %}active{% endif %}"
-         href="/?category={{ c }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
-    {% endfor %}
+    <div class="chips">
+      <a class="chip {% if not active_category %}active{% endif %}" href="/{% if q %}?q={{ q }}{% endif %}">All</a>
+      {% for c in categories %}
+        <a class="chip {% if active_category == c %}active{% endif %}"
+           href="/?category={{ c }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# Decoration: the photo is what a browser without WebGL (or the CDN) shows. #}
+  <div class="hero3d" data-hero3d>
+    <div class="hero3d-stage">
+      <img class="hero3d-fallback" src="/static/img/dishes/grilled-chicken-rice.jpg"
+           alt="" width="800" height="600" fetchpriority="high">
+    </div>
+    <div class="hero3d-bar">
+      <span class="hero3d-hint" data-hero3d-hint>Drag to spin</span>
+      <div class="hero3d-dots" role="group" aria-label="Dish shown in 3D">
+        {% for key, label in [("mains", "Grilled mains"), ("soup", "Noodle soup"), ("snacks", "Spring rolls"), ("dessert", "Dessert"), ("drink", "Iced drink")] %}
+          <button type="button" class="{% if loop.first %}on{% endif %}"
+                  data-hero3d-preset="{{ key }}" aria-label="Show {{ label }}"></button>
+        {% endfor %}
+      </div>
+    </div>
   </div>
 </section>
 
@@ -46,4 +65,16 @@
     {% endfor %}
   </div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="{{ url_for('static', path='js/banner3d.js') }}"></script>
 {% endblock %}

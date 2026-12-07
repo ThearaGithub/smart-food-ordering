@@ -48,7 +48,11 @@ h3 { font-size: 1rem; margin: 0; }
 .empty { color: var(--muted); padding: 1.5rem 0; }
 .back { margin: 0 0 .8rem; }
 
-.hero { margin-bottom: 1.2rem; }
+.hero {
+  margin-bottom: 1.6rem; display: grid; align-items: center; gap: 1.8rem;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+}
+.hero-copy h1 { margin-top: 0; }
 .search { display: flex; gap: .5rem; margin: 1rem 0 .8rem; }
 .search input { flex: 1; }
 
@@ -131,27 +135,41 @@ input[type=number] { width: 5rem; }
 
 footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 2rem 1rem; }
 
-/* --- 3D dish viewer (optional page, three.js loaded there only) --- */
-.dish3d { margin-bottom: 1rem; }
-.dish3d-stage {
-  position: relative; height: 420px; border-radius: var(--radius); overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 15%, #fdfaf4 0%, #efe6d8 55%, #e2d6c4 100%);
-  touch-action: pan-y; cursor: grab;
+/* --- hero banner (3D dish, menu page only) --- */
+.hero3d { position: relative; }
+.hero3d-stage {
+  position: relative; height: 340px; border-radius: 18px; overflow: hidden; cursor: grab;
+  background: radial-gradient(120% 105% at 50% 10%, #fffdf7 0%, #f1e5d2 55%, #d8c3a4 100%);
+  box-shadow: inset 0 0 0 1px rgba(120, 96, 60, .12), 0 18px 40px -26px rgba(60, 40, 20, .55);
 }
-.dish3d-stage:active { cursor: grabbing; }
-.dish3d-stage canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; }
-.dish3d-fallback {
+.hero3d-stage:active { cursor: grabbing; }
+.hero3d-stage canvas {
+  position: absolute; inset: 0; display: block;
+  width: 100% !important; height: 100% !important; touch-action: none;
+}
+.hero3d-fallback {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  transition: opacity .4s ease;
+  transition: opacity .35s ease;
 }
-.dish3d-stage.is-ready .dish3d-fallback { opacity: 0; }
-.dish3d-status { margin: .5rem 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
-.view3d { margin: .8rem 0 .2rem; font-size: .9rem; }
-.view3d a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.view3d a:hover { text-decoration: underline; }
+.hero3d-stage.is-ready .hero3d-fallback { opacity: 0; }
+.hero3d-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .55rem; }
+.hero3d-hint { font-size: .78rem; color: var(--muted); }
+.hero3d-dots { display: flex; gap: .35rem; }
+.hero3d-dots button {
+  width: 9px; height: 9px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; cursor: pointer;
+}
+.hero3d-dots button.on { background: var(--accent); border-color: var(--accent); }
+.hero3d-dots button:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; gap: 1rem; }
+  .hero3d { order: -1; }
+  .hero3d-stage { height: 250px; }
+}
 
 @media (max-width: 560px) {
-  .dish3d-stage { height: 300px; }
+  .hero3d-stage { height: 210px; }
   main { padding: 1rem; }
   .grid { grid-template-columns: 1fr; }
   .table th:nth-child(2), .table td:nth-child(2) { display: none; }

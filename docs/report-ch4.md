@@ -58,13 +58,13 @@ files fetched and cropped by `scripts/fetch_dish_photos.py`; attribution for all
 sixteen is in `app/static/img/dishes/CREDITS.md` and the images are lazy-loaded so
 the first menu render does not wait for them.
 
-Beyond the course sheet, each dish also has an optional 3D view at
-`/items/{id}/3d` (`docs/screenshots/dish3d.png`): the plate, rice, food pieces or
-bowl are generated from Three.js primitives, so no model files are shipped, and
-the viewer can be dragged to rotate. Three.js is a pinned CDN import loaded from
-that page only — the menu, cart and checkout stay JavaScript-free. If WebGL or the
-CDN is unavailable the page falls back to the photo, which is why this cannot
-block a customer from ordering.
+Beyond the course sheet, the menu page carries a 3D hero banner
+(`docs/screenshots/hero-banner.png`): a plate, bowl or glass assembled from
+Three.js primitives, drag-to-spin, cycling through five dish styles on its own or
+by dot. No model files are shipped. Three.js is a pinned CDN import that the menu
+page loads and nothing else does; the dish photo stays underneath until a frame
+renders, so a browser without WebGL, or a blocked CDN, still gets a working menu
+with a photo banner. The 3D is decoration — no ordering path depends on it.
 
 ## 4.3 Non-functional results
 
