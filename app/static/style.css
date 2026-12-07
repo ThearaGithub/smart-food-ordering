@@ -131,7 +131,27 @@ input[type=number] { width: 5rem; }
 
 footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 2rem 1rem; }
 
+/* --- 3D dish viewer (optional page, three.js loaded there only) --- */
+.dish3d { margin-bottom: 1rem; }
+.dish3d-stage {
+  position: relative; height: 420px; border-radius: var(--radius); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 15%, #fdfaf4 0%, #efe6d8 55%, #e2d6c4 100%);
+  touch-action: pan-y; cursor: grab;
+}
+.dish3d-stage:active { cursor: grabbing; }
+.dish3d-stage canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; }
+.dish3d-fallback {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: opacity .4s ease;
+}
+.dish3d-stage.is-ready .dish3d-fallback { opacity: 0; }
+.dish3d-status { margin: .5rem 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
+.view3d { margin: .8rem 0 .2rem; font-size: .9rem; }
+.view3d a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.view3d a:hover { text-decoration: underline; }
+
 @media (max-width: 560px) {
+  .dish3d-stage { height: 300px; }
   main { padding: 1rem; }
   .grid { grid-template-columns: 1fr; }
   .table th:nth-child(2), .table td:nth-child(2) { display: none; }
