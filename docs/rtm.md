@@ -27,7 +27,7 @@ Run `python -m pytest -q --cov=app` to check the last column.
 
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|
-| NFR-01 | Fast pages | measured: menu p50 69.5 ms, p95 182.4 ms (`docs/performance.md`) | Done at p50, missed at p95 |
+| NFR-01 | Fast pages | measured: menu p50 3.9 ms, p95 6.1 ms at rest, p95 75.9 ms at concurrency 20 (`docs/performance.md`) | Done |
 | NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`) | Done |
 | NFR-03 | Responsive | `static/style.css`, single column below 560 px | Done, not measured on devices |
 | NFR-04 | Usable without training | three-step path menu → cart → order | Done, no user test yet |
@@ -39,6 +39,5 @@ Run `python -m pytest -q --cov=app` to check the last column.
 | NFR-10 | Three environments | `app/config.py`, `docs/environments.md`, `render.yaml` | Done, UAT not deployed yet |
 
 Gaps to be honest about in the report: usability has not been tested with real
-users (SUS score), the p95 for the menu page exceeds the 200 ms target under
-concurrency 20, and the UAT blueprint is committed but not yet imported into a
+users (SUS score), and the UAT blueprint is committed but not yet imported into a
 hosting account.

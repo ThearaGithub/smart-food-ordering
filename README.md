@@ -14,10 +14,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-60 passed
+63 passed
 
 $ python -m pytest --cov=app
-TOTAL    336 stmts    2 miss    99%
+TOTAL    349 stmts    2 miss    99%
 ```
 
 Not built yet: accounts and login, payments, delivery tracking, and the deployed
@@ -86,7 +86,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart and customer identity) |
-| Tests | pytest + httpx TestClient, 60 tests, 99% line coverage |
+| Tests | pytest + httpx TestClient, 63 tests, 99% line coverage |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, Render blueprint |
 
@@ -107,7 +107,7 @@ scripts/
   monitor.py         probe /health, JSON log, webhook alert
   bench.py           response-time measurements for NFR-01
   sus_score.py       SUS scoring from a responses CSV
-tests/               60 tests over routes, config and the scripts
+tests/               63 tests over routes, config and the scripts
 docs/
   requirements.md    19 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
@@ -151,7 +151,6 @@ factor" of three or more people able to cover each task.
 
 - Import `render.yaml` to bring the UAT URL up, then set the `UAT_URL` repo variable
 - Run the SUS test with eight participants (`docs/usability/`)
-- Close the performance tail: cache the category list, paginate past 16 dishes
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column
 

@@ -112,6 +112,7 @@ def session() -> Iterator[sqlite3.Connection]:
 
 def init_db(force: bool = False) -> None:
     """Create the schema and seed the menu once (or rebuild everything)."""
+    invalidate_menu_cache()
     with connect() as conn:
         if force:
             conn.executescript(
@@ -178,7 +179,33 @@ def get_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
 
 
-def categories(conn: sqlite3.Connection) -> list[str]:
+_categories: list[str] | None = None
+
+
+def invalidate_menu_cache() -> None:
+    """Drop the cached category list; call it after any change to the menu."""
+    global _categories
+    _categories = None
+
+
+def categories(conn: sqlite3.Connection | None = None) -> list[str]:
+    """Menu categories, cached: they only change when an item is hidden or shown.
+
+    Rendering the menu needs them on every request, and the table is tiny but the
+    query is not free at 20 concurrent requests. `set_availability` and
+    `init_db` invalidate the cache, so an admin toggle is visible immediately.
+    """
+    global _categories
+    if _categories is None:
+        if conn is not None:
+            _categories = _read_categories(conn)
+        else:
+            with session() as own:
+                _categories = _read_categories(own)
+    return list(_categories)
+
+
+def _read_categories(conn: sqlite3.Connection) -> list[str]:
     rows = conn.execute(
         "SELECT DISTINCT category FROM items WHERE available = 1 ORDER BY category"
     )
@@ -250,3 +277,4 @@ def recent_orders(conn: sqlite3.Connection, limit: int = 20) -> list[sqlite3.Row
 
 def set_availability(conn: sqlite3.Connection, item_id: int, available: bool) -> None:
     conn.execute("UPDATE items SET available = ? WHERE id = ?", (1 if available else 0, item_id))
+    invalidate_menu_cache()

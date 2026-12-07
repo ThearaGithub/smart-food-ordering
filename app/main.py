@@ -61,6 +61,8 @@ async def log_requests(request: Request, call_next):
         response.status_code,
         elapsed_ms,
     )
+    # Server-side time, so a benchmark measures the app and not its own client.
+    response.headers["X-Response-Time-ms"] = f"{elapsed_ms:.1f}"
     return response
 
 
@@ -125,7 +127,7 @@ def page(request: Request, template: str, **extra):
     cart = get_cart(request)
     context = {
         "cart_count": sum(cart.values()),
-        "categories": db.categories(db.connect()),
+        "categories": db.categories(),
         **extra,
     }
     return templates.TemplateResponse(request, template, context)
