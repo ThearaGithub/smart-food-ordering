@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from scripts import monitor, sus_score
+from scripts import monitor, smoke_uat, sus_score
 
 
 def answers(value: int) -> dict[str, int]:
@@ -110,3 +110,69 @@ def test_monitor_fails_when_nothing_listens(tmp_path):
     record = json.loads(log.read_text(encoding="utf-8").strip())
     assert record["ok"] is False
     assert record["status"] is None
+
+
+class _FlakyHandler(BaseHTTPRequestHandler):
+    """A host that fails a few requests, then answers like a woken instance."""
+
+    failures_left = 0
+
+    def do_GET(self):  # noqa: N802 - stdlib naming
+        healthy = _FlakyHandler.failures_left <= 0
+        if not healthy:
+            _FlakyHandler.failures_left -= 1
+        body = json.dumps({"status": "ok" if healthy else "degraded"}).encode()
+        self.send_response(200 if healthy else 503)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture()
+def flaky_health_url():
+    _FlakyHandler.failures_left = 0
+    server = HTTPServer(("127.0.0.1", 0), _FlakyHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}/health", _FlakyHandler
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_cold_instance_is_not_an_outage(flaky_health_url, tmp_path):
+    # Render's free plan sleeps: the first request during the wake-up fails.
+    url, handler = flaky_health_url
+    handler.failures_left = 1
+    log = tmp_path / "monitor.jsonl"
+    code = monitor.main(
+        ["--url", url, "--log", str(log), "--retries", "1", "--retry-delay", "0"]
+    )
+    assert code == 0
+    lines = log.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1, "only the final attempt is logged"
+    record = json.loads(lines[0])
+    assert record["ok"] is True
+    assert record["attempts"] == 2
+
+
+def test_retries_run_out_and_the_probe_still_fails(flaky_health_url, tmp_path):
+    url, handler = flaky_health_url
+    handler.failures_left = 5
+    log = tmp_path / "monitor.jsonl"
+    code = monitor.main(
+        ["--url", url, "--log", str(log), "--retries", "1", "--retry-delay", "0"]
+    )
+    assert code == 1
+    record = json.loads(log.read_text(encoding="utf-8").strip().splitlines()[-1])
+    assert record["ok"] is False
+    assert record["attempts"] == 2
+
+
+def test_smoke_test_needs_a_url(monkeypatch, capsys):
+    monkeypatch.delenv("UAT_URL", raising=False)
+    assert smoke_uat.main([]) == 2
+    assert "no URL" in capsys.readouterr().err

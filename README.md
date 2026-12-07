@@ -14,7 +14,7 @@ against a daily target).
 
 ```
 $ python -m pytest
-63 passed
+66 passed
 
 $ python -m pytest --cov=app
 TOTAL    349 stmts    2 miss    99%
@@ -86,7 +86,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart and customer identity) |
-| Tests | pytest + httpx TestClient, 63 tests, 99% line coverage |
+| Tests | pytest + httpx TestClient, 66 tests, 99% line coverage |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, Render blueprint |
 
@@ -104,20 +104,22 @@ app/
   templates/         base, menu, item, cart, order, orders, admin
   static/style.css   one stylesheet, responsive below 560px
 scripts/
-  monitor.py         probe /health, JSON log, webhook alert
+  monitor.py         probe /health, JSON log, webhook alert, cold-start retries
+  smoke_uat.py       acceptance test: one order against a deployed URL
   bench.py           response-time measurements for NFR-01
   sus_score.py       SUS scoring from a responses CSV
-tests/               63 tests over routes, config and the scripts
+tests/               66 tests over routes, config and the scripts
 docs/
   requirements.md    19 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
   erd.md             ERD plus the 1NF/2NF/3NF argument
+  deploy.md          Render runbook: import, verify, monitor, troubleshooting
   environments.md    dev / uat / prod, Render blueprint, promotion
   monitoring.md      health endpoint, access log, probe and alerts
   performance.md     measured response times (NFR-01)
   usability/         SUS protocol, statements, responses CSV
   report-ch4.md      results chapter, every number from a real run
-.github/workflows/   ci.yml, monitor.yml
+.github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
 ```
 
@@ -149,7 +151,8 @@ factor" of three or more people able to cover each task.
 
 ## Next
 
-- Import `render.yaml` to bring the UAT URL up, then set the `UAT_URL` repo variable
+- Import `render.yaml` to bring the UAT URL up (`docs/deploy.md`), then
+  `python scripts/smoke_uat.py --url <url>` and set the `UAT_URL` repo variable
 - Run the SUS test with eight participants (`docs/usability/`)
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column

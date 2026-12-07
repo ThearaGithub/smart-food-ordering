@@ -9,6 +9,10 @@ One shot for CI, or a loop for watching a deployed stage:
 Every result is written as one JSON line to stdout and to --log (default
 logs/monitor.jsonl). A failed check also posts an alert to --webhook when given,
 and sets the exit status to 1 so a scheduled job turns red.
+
+--retries covers a sleeping host: Render's free plan stops an idle instance, and
+the first request after that waits for it to boot (~60 s). Only a run where every
+attempt failed counts as an outage, and only the last attempt is logged.
 """
 
 from __future__ import annotations
@@ -75,11 +79,32 @@ def alert(webhook: str, record: dict, timeout: float) -> bool:
         return False
 
 
+def probe(url: str, timeout: float, retries: int, retry_delay: float) -> dict:
+    """One check, retried while the host may still be waking up.
+
+    Only the last attempt is returned: a cool-off on a free instance is not an
+    outage, and one record per check keeps the log readable.
+    """
+    for attempt in range(retries + 1):
+        record = check(url, timeout)
+        if record["ok"] or attempt == retries:
+            record["attempts"] = attempt + 1
+            return record
+        print(f"attempt {attempt + 1} failed ({record['detail'] or record['status']}); retrying",
+              file=sys.stderr, flush=True)
+        time.sleep(retry_delay)
+    raise AssertionError("unreachable")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://127.0.0.1:8000/health")
     parser.add_argument("--interval", type=float, default=0, help="seconds; 0 = one shot")
     parser.add_argument("--timeout", type=float, default=5)
+    parser.add_argument("--retries", type=int, default=0,
+                        help="extra attempts before a check counts as failed")
+    parser.add_argument("--retry-delay", type=float, default=20.0,
+                        help="seconds between attempts (a free instance needs ~60)")
     parser.add_argument("--log", type=Path, default=Path("logs/monitor.jsonl"))
     parser.add_argument("--webhook", default="", help="alert URL (Telegram/Discord style)")
     args = parser.parse_args(argv)
@@ -87,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     args.log.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
     while True:
-        record = check(args.url, args.timeout)
+        record = probe(args.url, args.timeout, max(0, args.retries), args.retry_delay)
         line = json.dumps(record)
         print(line, flush=True)
         with args.log.open("a", encoding="utf-8") as handle:
