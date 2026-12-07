@@ -29,7 +29,7 @@ Run `python -m pytest -q --cov=app` to check the last column.
 |---|---|---|---|
 | NFR-01 | Fast pages | measured: menu p50 3.9 ms, p95 6.1 ms at rest, p95 75.9 ms at concurrency 20 (`docs/performance.md`) | Done |
 | NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`) | Done |
-| NFR-03 | Responsive | `static/style.css`, single column below 560 px | Done, not measured on devices |
+| NFR-03 | Responsive | `static/style.css`, single column below 560 px; checked at 390×844 in Chrome (`docs/screenshots/menu-mobile.png`) | Done, not on a physical phone |
 | NFR-04 | Usable without training | three-step path menu → cart → order | Done, no user test yet |
 | NFR-05 | 3NF | `docs/erd.md` | Done |
 | NFR-06 | Integer money and calories | `price_cents`, `calories` columns | Done |

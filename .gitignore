@@ -18,6 +18,11 @@ logs/
 .idea/
 *.swp
 
+# Local agent tooling (not part of the deliverable)
+.agents/
+.claude/
+skills-lock.json
+
 # OS
 Thumbs.db
 desktop.ini
