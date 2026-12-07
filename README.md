@@ -82,10 +82,10 @@ python -m pytest --cov=app      # with coverage
   database, so a tampered cart cannot change the price or the calories.
 - **Orders** — history for this browser, per order detail with lines and totals.
 - **Admin** — recent orders across customers and a hide/show toggle per dish.
-- **3D hero banner** (extra, not a course requirement) — the menu opens with a plate,
-  bowl or glass built from primitives: drag to spin, or let it cycle through five dish
-  styles. Three.js loads from a pinned CDN **on the menu page only**; without WebGL or
-  connectivity the dish photo shows instead.
+- **3D hero banner** (extra, not a course requirement) — the menu opens with a real
+  dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
+  or let it auto-advance through five dishes. Three.js loads from a pinned CDN **on the
+  menu page only**, and the photo does not depend on it at all.
 
 ## Stack
 
