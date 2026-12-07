@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Menu &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Today&rsquo;s menu</h1>
+  <p>Order food, track the calories, get suggestions from what you ordered before.</p>
+
+  <form class="search" method="get" action="/">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search dishes or tags (chicken, spicy, cold)">
+    {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+    <button type="submit">Search</button>
+  </form>
+
+  <div class="chips">
+    <a class="chip {% if not active_category %}active{% endif %}" href="/{% if q %}?q={{ q }}{% endif %}">All</a>
+    {% for c in categories %}
+      <a class="chip {% if active_category == c %}active{% endif %}"
+         href="/?category={{ c }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if not items %}
+  <p class="empty">Nothing matches that search.</p>
+{% else %}
+  <div class="grid">
+    {% for item in items %}
+      <article class="card">
+        <div class="card-head">
+          <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
+          <span class="cal">{{ item.calories }} kcal</span>
+        </div>
+        <p class="desc">{{ item.description }}</p>
+        <div class="card-foot">
+          <span class="price">{{ item.price_cents | money }}</span>
+          <form method="post" action="/cart/add">
+            <input type="hidden" name="item_id" value="{{ item.id }}">
+            <button type="submit">Add</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

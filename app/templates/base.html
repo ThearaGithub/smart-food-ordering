@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Smart Food Ordering{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Smart <span>Food</span></a>
+    <nav>
+      <a href="/">Menu</a>
+      <a href="/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
+      <a href="/orders">Orders</a>
+      <a href="/admin">Admin</a>
+    </nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    Group 06 &middot; Project Practicum I &middot; FastAPI + SQLite
+  </footer>
+</body>
+</html>

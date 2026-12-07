@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ order.id }} &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>Order #{{ order.id }} placed</h1>
+<p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status }}</span></p>
+
+<table class="table">
+  <thead>
+    <tr><th>Item</th><th>Qty</th><th>Calories</th><th>Price</th></tr>
+  </thead>
+  <tbody>
+    {% for line in lines %}
+      <tr>
+        <td>{{ line.name }}</td>
+        <td>{{ line.quantity }}</td>
+        <td>{{ line.unit_calories * line.quantity }} kcal</td>
+        <td>{{ (line.unit_price_cents * line.quantity) | money }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="sum"><span>Total</span><strong>{{ order.total_cents | money }} &middot; {{ order.total_calories }} kcal</strong></div>
+
+<p><a href="/orders">All orders</a> &middot; <a href="/">Back to menu</a></p>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Admin &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>Admin</h1>
+<p class="warn">Demo screen, no authentication. Hides on the PROD checklist.</p>
+
+<h2>Recent orders</h2>
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>Customer</th><th>Placed</th><th>Calories</th><th>Total</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    {% for order in orders %}
+      <tr>
+        <td><a href="/orders/{{ order.id }}">#{{ order.id }}</a></td>
+        <td>{{ order.customer_name }}</td>
+        <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
+        <td>{{ order.total_calories }} kcal</td>
+        <td>{{ order.total_cents | money }}</td>
+        <td><span class="status">{{ order.status }}</span></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Menu availability</h2>
+<table class="table">
+  <thead>
+    <tr><th>Item</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th></tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.calories }} kcal</td>
+        <td>{{ item.price_cents | money }}</td>
+        <td>
+          <form class="inline" method="post" action="/admin/items/{{ item.id }}/availability">
+            <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
+            <button type="submit" class="ghost {% if not item.available %}danger{% endif %}">
+              {% if item.available %}Hide{% else %}Show{% endif %}
+            </button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

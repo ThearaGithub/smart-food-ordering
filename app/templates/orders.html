@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Orders &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>Your orders</h1>
+
+{% if not orders %}
+  <p class="empty">No orders yet under this browser. <a href="/">Start an order</a>.</p>
+{% else %}
+  <table class="table">
+    <thead>
+      <tr><th>Order</th><th>Placed</th><th>Calories</th><th>Total</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for order in orders %}
+        <tr>
+          <td><a href="/orders/{{ order.id }}">#{{ order.id }}</a></td>
+          <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
+          <td>{{ order.total_calories }} kcal</td>
+          <td>{{ order.total_cents | money }}</td>
+          <td><span class="status">{{ order.status }}</span></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+{% endblock %}

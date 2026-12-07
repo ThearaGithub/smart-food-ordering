@@ -1,0 +1,68 @@
+# Entity-relationship diagram
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : places
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    ITEMS ||--o{ ORDER_ITEMS : "appears in"
+
+    CUSTOMERS {
+        integer id PK
+        text    name UK
+    }
+    ITEMS {
+        integer id PK
+        text    name
+        text    description
+        text    category
+        integer price_cents
+        integer calories
+        text    tags
+        integer available
+    }
+    ORDERS {
+        integer id PK
+        integer customer_id FK
+        text    created_at
+        integer total_cents
+        integer total_calories
+        text    status
+    }
+    ORDER_ITEMS {
+        integer order_id FK
+        integer item_id FK
+        integer quantity
+        integer unit_price_cents
+        integer unit_calories
+    }
+```
+
+`ORDER_ITEMS` has the composite primary key `(order_id, item_id)`: one row per
+item per order, with the quantity on that row. That is what makes an item appear
+once in an order and keeps the line-level price auditable.
+
+## Normalisation
+
+**1NF** — no repeating groups. An order is not a list of items in a column; each
+line is its own row in `ORDER_ITEMS`. Every column holds a single atomic value
+(the comma-separated `items.tags` is the one deliberate exception, treated as a
+search hint, not as data the app reasons over — see "Known deviation").
+
+**2NF** — every non-key column depends on the whole key. In `ORDER_ITEMS` the
+key is `(order_id, item_id)`, and `quantity`, `unit_price_cents` and
+`unit_calories` each describe that pair, not part of it.
+
+**3NF** — no transitive dependencies. The price and calories of an item live in
+`items`; the copies in `ORDER_ITEMS` are the historical snapshot taken at
+checkout, which is required so that a later price change does not rewrite past
+orders. `ORDERS.total_cents` and `total_calories` are likewise derived at
+checkout and stored for the order history, which is the standard exception for
+immutable financial records.
+
+## Known deviation
+
+`items.tags` is a comma-separated string. A fully normalised design would have
+`tags(id, name)` and `item_tags(item_id, tag_id)`. It is kept flat because tags
+are only used for search and for tag overlap in the recommender, and the
+prototype is small; moving to `item_tags` is the first schema change on the
+roadmap, and it is noted in the report's limitations.

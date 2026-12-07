@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<p class="back"><a href="/">&larr; Back to menu</a></p>
+
+<section class="detail">
+  <h1>{{ item.name }}</h1>
+  <p class="desc">{{ item.description }}</p>
+  <dl class="facts">
+    <div><dt>Category</dt><dd>{{ item.category }}</dd></div>
+    <div><dt>Price</dt><dd>{{ item.price_cents | money }}</dd></div>
+    <div><dt>Calories</dt><dd>{{ item.calories }} kcal</dd></div>
+    <div><dt>Tags</dt><dd>{{ item.tags }}</dd></div>
+  </dl>
+
+  {% if item.available %}
+    <form class="add" method="post" action="/cart/add">
+      <input type="hidden" name="item_id" value="{{ item.id }}">
+      <label>Quantity
+        <input type="number" name="quantity" value="1" min="1" max="20">
+      </label>
+      <button type="submit">Add to cart</button>
+    </form>
+  {% else %}
+    <p class="empty">Currently unavailable.</p>
+  {% endif %}
+</section>
+
+{% if suggestions %}
+  <section class="suggest">
+    <h2>Goes well with</h2>
+    <div class="grid">
+      {% for s, reason in suggestions %}
+        <article class="card slim">
+          <div class="card-head">
+            <h3><a href="/items/{{ s.id }}">{{ s.name }}</a></h3>
+            <span class="cal">{{ s.calories }} kcal</span>
+          </div>
+          <p class="reason">{{ reason }}</p>
+          <div class="card-foot">
+            <span class="price">{{ s.price_cents | money }}</span>
+            <form method="post" action="/cart/add">
+              <input type="hidden" name="item_id" value="{{ s.id }}">
+              <button type="submit">Add</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

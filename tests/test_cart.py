@@ -1,0 +1,88 @@
+def add(client, item_id, quantity=1, follow=True):
+    return client.post(
+        "/cart/add", data={"item_id": item_id, "quantity": quantity}, follow_redirects=follow
+    )
+
+
+def test_add_to_cart_shows_count_and_totals(client, ids):
+    add(client, ids("Lok Lak Beef"), 2)
+    page = client.get("/cart")
+    assert page.status_code == 200
+    assert "Lok Lak Beef" in page.text
+    assert "1400 kcal" in page.text  # 700 kcal x 2
+    assert "$11.00" in page.text  # $5.50 x 2
+
+
+def test_add_same_item_twice_accumulates(client, ids):
+    tea = ids("Iced Green Tea")
+    add(client, tea)
+    add(client, tea, 2)
+    page = client.get("/cart")
+    assert "3 items" in page.text
+    assert "180 kcal" in page.text
+
+
+def test_update_quantity(client, ids):
+    tea = ids("Iced Green Tea")
+    add(client, tea)
+    client.post("/cart/update", data={"item_id": tea, "quantity": 4}, follow_redirects=True)
+    assert "240 kcal" in client.get("/cart").text
+
+
+def test_update_to_zero_removes_item(client, ids):
+    tea = ids("Iced Green Tea")
+    add(client, tea)
+    client.post("/cart/update", data={"item_id": tea, "quantity": 0}, follow_redirects=True)
+    assert "Your cart is empty" in client.get("/cart").text
+
+
+def test_remove_item(client, ids):
+    tea = ids("Iced Green Tea")
+    add(client, tea)
+    client.post("/cart/remove", data={"item_id": tea}, follow_redirects=True)
+    assert "Your cart is empty" in client.get("/cart").text
+
+
+def test_quantity_is_capped(client, ids):
+    tea = ids("Iced Green Tea")
+    add(client, tea, 99)
+    client.post("/cart/update", data={"item_id": tea, "quantity": 99}, follow_redirects=True)
+    assert "1200 kcal" in client.get("/cart").text  # capped at 20 x 60 kcal
+
+
+def test_calorie_target_can_be_changed(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    client.post("/cart/target", data={"target": 1500}, follow_redirects=True)
+    page = client.get("/cart")
+    assert "800 kcal left of your 1500 kcal target" in page.text
+
+
+def test_target_is_clamped(client, ids):
+    add(client, ids("Iced Green Tea"))
+    client.post("/cart/target", data={"target": 50}, follow_redirects=True)
+    assert "of your 500 kcal target" in client.get("/cart").text
+
+
+def test_over_target_is_reported(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    add(client, ids("Grilled Chicken Rice"))
+    client.post("/cart/target", data={"target": 1000}, follow_redirects=True)
+    assert "350 kcal over your 1000 kcal target" in client.get("/cart").text
+
+
+def test_cart_suggests_items_from_the_cart(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    page = client.get("/cart")
+    assert "Suggested for this order" in page.text
+    assert "ordered with your cart" in page.text
+
+
+def test_unavailable_item_cannot_be_added(client, ids, conn):
+    item = ids("Fish Amok")
+    conn.execute("UPDATE items SET available = 0 WHERE id = ?", (item,))
+    conn.commit()
+    assert add(client, item, follow=False).status_code == 404
+
+
+def test_empty_cart_page(client):
+    assert "Your cart is empty" in client.get("/cart").text

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Cart &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>Your cart</h1>
+
+{% if not lines %}
+  <p class="empty">Your cart is empty. <a href="/">Browse the menu</a>.</p>
+{% else %}
+  <table class="table">
+    <thead>
+      <tr><th>Item</th><th>Calories</th><th>Price</th><th>Qty</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+        <tr>
+          <td><a href="/items/{{ line.item.id }}">{{ line.item.name }}</a></td>
+          <td>{{ line.line_calories }} kcal</td>
+          <td>{{ line.line_cents | money }}</td>
+          <td>
+            <form class="inline" method="post" action="/cart/update">
+              <input type="hidden" name="item_id" value="{{ line.item.id }}">
+              <input type="number" name="quantity" value="{{ line.quantity }}" min="0" max="20">
+              <button type="submit" class="ghost">Update</button>
+            </form>
+          </td>
+          <td>
+            <form class="inline" method="post" action="/cart/remove">
+              <input type="hidden" name="item_id" value="{{ line.item.id }}">
+              <button type="submit" class="ghost danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <section class="calories">
+    <h2>Calorie counter</h2>
+    <div class="bar"><span style="width: {{ percent }}%"></span></div>
+    <p>
+      <strong>{{ total_calories }} kcal</strong> in this order
+      &middot; {{ count }} item{% if count != 1 %}s{% endif %}
+      {% if remaining >= 0 %}
+        &middot; {{ remaining }} kcal left of your {{ target }} kcal target
+      {% else %}
+        &middot; {{ -remaining }} kcal over your {{ target }} kcal target
+      {% endif %}
+    </p>
+    <form class="inline" method="post" action="/cart/target">
+      <label>Daily target
+        <input type="number" name="target" value="{{ target }}" min="500" max="6000" step="50">
+      </label>
+      <button type="submit" class="ghost">Save</button>
+    </form>
+  </section>
+
+  <section class="checkout">
+    <div class="sum"><span>Total</span><strong>{{ total_cents | money }}</strong></div>
+    <form method="post" action="/checkout">
+      <label>Your name
+        <input type="text" name="name" placeholder="So orders appear under your name" required>
+      </label>
+      <button type="submit" class="primary">Place order</button>
+    </form>
+  </section>
+{% endif %}
+
+{% if suggestions %}
+  <section class="suggest">
+    <h2>Suggested for this order</h2>
+    <div class="grid">
+      {% for s, reason in suggestions %}
+        <article class="card slim">
+          <div class="card-head">
+            <h3><a href="/items/{{ s.id }}">{{ s.name }}</a></h3>
+            <span class="cal">{{ s.calories }} kcal</span>
+          </div>
+          <p class="reason">{{ reason }}</p>
+          <div class="card-foot">
+            <span class="price">{{ s.price_cents | money }}</span>
+            <form method="post" action="/cart/add">
+              <input type="hidden" name="item_id" value="{{ s.id }}">
+              <button type="submit">Add</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

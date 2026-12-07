@@ -21,3 +21,9 @@ node_modules/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Testing
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
