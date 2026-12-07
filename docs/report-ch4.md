@@ -33,13 +33,32 @@ Evidence that the requirements hold, not that the pages render:
 - **Calorie counter** — order total compared against a 500–6000 kcal target,
   clamped and tested at both bounds (`test_cart.py`).
 
+### 4.2.1 Manual pass in a real browser
+
+One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
+path a first-time user takes, driving the actual forms rather than the test
+client: open the menu → **Add** Fish Amok → cart shows `Cart 1` → set the daily
+target to 1500 → the counter reads `450 kcal in this order · 1050 kcal left of
+your 1500 kcal target` → name `Sokha` → **Place order** → `/orders/13` with
+`Total $5.00 · 450 kcal` → history lists the order → `/admin` lists it for the
+staff view. Cart emptied on checkout, as designed.
+
+Two cosmetic defects were found and one is fixed: the admin banner read "Hides on
+the PROD checklist", which is not a sentence, and now says the screen is not part
+of the PROD release. Noted but not changed: the order page shows `status placed`
+next to `Placed …`, which is redundant (FR-14 wording, cosmetic).
+
+Screenshots from that pass: `docs/screenshots/menu-desktop.png`,
+`menu-mobile.png`, `cart-mobile.png`. Mobile layout holds at 390 px: one column,
+the calorie badge stays on the item line, the nav fits without a hamburger.
+
 ## 4.3 Non-functional results
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
 | NFR-02 CI + coverage | ≥ 80 % | **99.4 %** of `app/` (349 statements, 2 missed) | met |
-| NFR-03 mobile | usable below 560 px | responsive single column | met by inspection, not by device test |
+| NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
 Test suite: **63 tests, 63 passed** (`python -m pytest`), under 8 s. CI runs the same
