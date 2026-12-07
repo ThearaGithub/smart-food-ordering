@@ -27,6 +27,11 @@ Where things live (entrypoints, not a full tree):
   `scripts/fetch_dish_photos.py` (needs `pip install Pillow`, which is not a runtime
   dependency); licences are listed in `CREDITS.md` in the same folder. Use real
   photos only — no generated images — and update `CREDITS.md` with the script.
+- `app/static/js/dish3d.js` — the optional `/items/{item_id}/3d` viewer. Geometry is
+  built from Three.js primitives at runtime (no `.glb` to load); Three.js itself is a
+  pinned CDN ES-module import declared in `dish3d.html`, so that page is the only one
+  with JavaScript. Keep the photo fallback: the module must never be required to
+  order, and a WebGL or CDN failure has to leave the image visible.
 
 ## Commands
 
