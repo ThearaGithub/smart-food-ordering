@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
-DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "food.db"
+from . import config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS customers (
@@ -87,8 +86,8 @@ HISTORY = [
 
 
 def db_path() -> Path:
-    """Resolve the database file, honouring FOOD_DB (used by the tests)."""
-    return Path(os.environ.get("FOOD_DB", DEFAULT_DB))
+    """Resolve the database file for the current environment (see app/config.py)."""
+    return config.db_path()
 
 
 def connect() -> sqlite3.Connection:

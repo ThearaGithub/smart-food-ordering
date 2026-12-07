@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
-import os
+import logging
+import sqlite3
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import db, recommend
+from . import config, db, recommend
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TARGET = 2000
+
+logger = logging.getLogger("smartfood")
+if not logging.getLogger().handlers:
+    logging.basicConfig(level="INFO", format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
 @asynccontextmanager
@@ -27,9 +33,9 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.environ.get("SECRET_KEY", "dev-secret-change-me"),
+    secret_key=config.secret_key(),
     same_site="lax",
-    https_only=False,
+    https_only=config.https_only(),
 )
 app.mount("/static", StaticFiles(directory=str(ROOT / "app" / "static")), name="static")
 templates = Jinja2Templates(directory=str(ROOT / "app" / "templates"))
@@ -40,6 +46,42 @@ def money(cents: int) -> str:
 
 
 templates.env.filters["money"] = money
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """One access-log line per request; the deploy platform collects stdout."""
+    started = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    logger.info(
+        "%s %s %s %.1fms",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
+
+
+@app.get("/health")
+def health():
+    """Liveness and readiness probe used by the host and by scripts/monitor.py."""
+    try:
+        with db.session() as conn:
+            items = conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"]
+    except sqlite3.Error as exc:
+        logger.error("health check failed: %s", exc)
+        return JSONResponse(
+            {"status": "degraded", "env": config.environment(), "database": "error"},
+            status_code=503,
+        )
+    return {
+        "status": "ok",
+        "env": config.environment(),
+        "database": "ok",
+        "items": items,
+    }
 
 
 # --- cart helpers ----------------------------------------------------------
