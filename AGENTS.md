@@ -18,23 +18,22 @@ Where things live (entrypoints, not a full tree):
 
 - `app/main.py` — every route, the logging/`X-Response-Time-ms` middleware, and the
   `lifespan` hook that runs `db.init_db()` (schema + seed, created on first start).
-- `app/db.py` — schema, seed data, all SQL, the category cache.
+- `app/db.py` — schema, seed data, all SQL, the category cache, `_migrate()`.
 - `app/recommend.py` — co-occurrence, history tags, popularity fallback.
 - `app/config.py` — the only place environment settings are read.
 - `app/templates/`, `app/static/style.css` — server-rendered pages, one stylesheet.
-- `app/static/img/dishes/` — one 800×600 JPEG per seeded dish, path stored in
-  `items.image`. They come from Wikimedia Commons and were fetched/cropped by
-  `scripts/fetch_dish_photos.py` (needs `pip install Pillow`, which is not a runtime
-  dependency); licences are listed in `CREDITS.md` in the same folder. Use real
-  photos only — no generated images — and update `CREDITS.md` with the script.
+- `app/static/img/dishes/` — one 800×600 JPEG per seeded dish (~1.2 MB total),
+  path stored in `items.image`. They come from Wikimedia Commons and were
+  fetched/cropped by `scripts/fetch_dish_photos.py` (needs `pip install Pillow`,
+  which is not a runtime dependency); licences are in `CREDITS.md` in that folder.
+  Use real photos only — no generated images — and let the script write credits.
 - `app/static/js/banner3d.js` — the 3D hero banner on the menu page. Geometry is
-  built from Three.js primitives at runtime (there is no `.glb` to load); Three.js is
-  a pinned CDN ES-module import declared in `menu.html`, and the menu is the only
-  template with JavaScript. Keep the photo fallback: the banner is decoration, so a
-  WebGL, CDN or JS failure must leave the dish photo visible and the menu usable.
+  built from Three.js primitives at runtime (there is no `.glb` to load); Three.js
+  is a pinned CDN ES-module import declared in `menu.html`'s import map, and the
+  menu is the only template that loads JavaScript.
 - `app/static/js/reveal.js` — scroll reveal for the menu cards. Progressive
-  enhancement only: cards are visible without it, it returns early under
-  `prefers-reduced-motion`, and it must never be the thing that shows content.
+  enhancement only: cards are visible without it, and it returns early under
+  `prefers-reduced-motion`.
 
 ## Commands
 
@@ -43,12 +42,13 @@ run.bat                              # Windows: create .venv, install, serve, op
 source .venv/Scripts/activate        # .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
-python -m pytest                     # 66 tests, must stay green
-python -m pytest --cov=app           # 99% now; CI fails below 80%
+python -m pytest                     # 70 tests, must stay green
+python -m pytest --cov=app           # 355 statements, 3 missed, 99%; CI fails below 80%
 python scripts/monitor.py --url http://127.0.0.1:8000/health
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/smoke_uat.py --url https://<uat-host>            # needs a running server
 python scripts/sus_score.py docs/usability/responses.csv
+python scripts/fetch_dish_photos.py  # one-off asset fetch; needs Pillow, skips existing files
 ```
 
 - `pytest.ini` sets `addopts = -q`, which hides the "N passed" line. Use
@@ -63,6 +63,8 @@ python scripts/sus_score.py docs/usability/responses.csv
   `netstat -ano | grep ":8000 .*LISTENING"` then `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F`
   (the `//PID` form fails). Start a long-lived `uvicorn` as a background process —
   running it inside a waiting foreground call hangs the call on the open pipe.
+  A stale listener on the port keeps answering with the *old* code, which looks
+  like "my new route 404s"; check `netstat` before debugging the app.
 - `run.bat` must stay ASCII with CRLF endings; `.sh` files stay LF.
 
 ## Single sources of truth
@@ -72,13 +74,16 @@ python scripts/sus_score.py docs/usability/responses.csv
 - **Traceability:** `docs/rtm.md` — every FR names its code and its test. A feature
   without a test row is not done.
 - **Schema:** `docs/erd.md` — ERD and the 1NF/2NF/3NF argument move with any schema
-  change. `items.tags` is the one documented deviation.
+  change. `items.tags` is the one documented deviation; `items.image` is in the
+  data dictionary.
 - **Environments:** `docs/environments.md` + `app/config.py` — a setting that
   differs between stages goes there, never inline in a route.
 - **Operations:** `docs/monitoring.md` (health, probe, alerts),
   `docs/performance.md` (NFR-01 numbers), `docs/deploy.md` (Render runbook).
 - **Results:** `docs/report-ch4.md` — every figure must come from a command that
   was actually run. Re-measure with `scripts/bench.py`; do not edit a number.
+- `docs/screenshots/*.png` are cited by Ch. 4 and the RTM as evidence. After a UI
+  change, re-capture them from the deployed site, not from memory.
 - If code and docs disagree, fix the docs in the same commit.
 
 ## Conventions that bite
@@ -97,6 +102,10 @@ python scripts/sus_score.py docs/usability/responses.csv
 - **The category list is cached** in `db.categories()`: any new write to `items`
   must call `db.invalidate_menu_cache()` or the nav goes stale
   (`test_menu.py::test_hiding_the_last_item_of_a_category_refreshes_the_nav`).
+- **Schema changes must be additive in `db._migrate()`.** `CREATE TABLE IF NOT
+  EXISTS` does not alter an existing `data/*.db`, so a new column has to be added
+  with `ALTER TABLE` plus a backfill (that is how `items.image` shipped). A fresh
+  seed hides the bug; an existing dev database does not.
 - **Latency comes from `X-Response-Time-ms`** (set by the middleware). Never quote
   a client-side wall clock as the app's response time — that mistake is documented
   in `docs/performance.md`.
@@ -105,6 +114,12 @@ python scripts/sus_score.py docs/usability/responses.csv
   directory *before* importing `app`, and each fixture re-seeds with
   `db.init_db(force=True)` — tests never touch `data/*.db`. Anything that changes
   these variables must monkeypatch before that import.
+- **`prefers-reduced-motion` is true on this machine.** Headless Chrome, and any
+  Windows box with "show animations" off, report `reduce`, so the banner does not
+  spin or auto-advance and never reveals its fade in a screenshot. That is correct
+  behaviour, not a bug: do not "fix" it by hard-coding motion on. The carousel
+  advance is deliberately *not* gated on the media query for this reason; only the
+  spin and the fades are.
 - **The local `.venv` is Python 3.14 but CI and `render.yaml` pin 3.13.** Anything
   3.14-only passes here and fails the build; keep syntax and stdlib calls
   3.13-compatible.
