@@ -61,7 +61,7 @@ the calorie badge stays on the item line, the nav fits without a hamburger.
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **63 tests, 63 passed** (`python -m pytest`), under 8 s. CI runs the same
+Test suite: **66 tests, 66 passed** (`python -m pytest`), under 8 s. CI runs the same
 suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 

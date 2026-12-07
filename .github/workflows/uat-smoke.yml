@@ -1,0 +1,32 @@
+name: UAT smoke
+
+# Run this after a deploy: it places one order against the deployed UAT service
+# and fails if the customer journey is broken. Not scheduled — each run writes an
+# order, so it is something you trigger, not something that piles up.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Base URL to test (blank = the UAT_URL repository variable)"
+        required: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Acceptance smoke test
+        env:
+          UAT_URL: ${{ inputs.url || vars.UAT_URL }}
+        run: |
+          if [ -z "$UAT_URL" ]; then
+            echo "UAT_URL repository variable is not set and no url was given." >&2
+            exit 1
+          fi
+          python scripts/smoke_uat.py --url "$UAT_URL" --expect-env uat

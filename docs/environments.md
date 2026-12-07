@@ -36,13 +36,24 @@ which stage a URL is.
 
 ## Deploying UAT (Render)
 
-`render.yaml` in the repository root defines the service. Import the repository
-once in Render (New → Blueprint), which creates:
+`docs/deploy.md` is the step-by-step runbook; this is the summary. `render.yaml`
+in the repository root defines the service. Import the repository once in Render
+(New → Blueprint), which creates:
 
 - `smart-food-ordering-uat`, branch `main`, start command
   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - `FOOD_ENV=uat`, `SECRET_KEY` generated and stored by Render
 - health check path `/health`, so a broken build is not promoted
+
+Then verify it from the outside instead of trusting the dashboard:
+
+```bash
+python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
+```
+
+That walks one order through health → menu → cart → checkout → order page and
+exits non-zero if any step is broken. `gh variable set UAT_URL --body <url>` turns
+on the 30-minute probe so the same URL is watched afterwards.
 
 Note the free plan's filesystem is ephemeral: the SQLite file is rebuilt and
 re-seeded on each deploy or restart. That is acceptable for UAT (a demo

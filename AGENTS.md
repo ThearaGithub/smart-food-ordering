@@ -15,7 +15,7 @@ run.bat                              # Windows: setup + serve + open browser
 source .venv/Scripts/activate        # venv already created; .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
-python -m pytest                     # 63 tests, must stay green
+python -m pytest                     # 66 tests, must stay green
 python -m pytest --cov=app           # 99% now; CI fails below 80%
 python scripts/monitor.py --url http://127.0.0.1:8000/health
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
@@ -53,13 +53,14 @@ Each stage has its own database file: `data/food-dev.db`, `food-uat.db`, `food-p
 - **No AI attribution in commit messages:** no `Co-Authored-By`, no "Generated with ..." line, no emoji signature.
 - Commit in small, explained steps. The assessment scores "proof of work: commits and docs match roles", so the history should show the group's work, not one burst.
 - CI (`.github/workflows/ci.yml`) runs the tests, a coverage gate at 80%, then starts the app and curls `/`. Keep it green.
-- `.github/workflows/monitor.yml` probes the deployed UAT `/health` every 30 minutes and stays quiet until the `UAT_URL` repository variable exists.
+- `.github/workflows/monitor.yml` probes the deployed UAT `/health` every 30 minutes and stays quiet until the `UAT_URL` repository variable exists. It passes `--timeout 90 --retries 2 --retry-delay 20` because a free Render instance sleeps: never raise an alert on a single failed attempt.
+- `.github/workflows/uat-smoke.yml` runs `scripts/smoke_uat.py` on demand. Each run writes one order, so it is manual and must never be put on a schedule.
 
 ## What gets graded (and what teams skip)
 
-Done: functional requirements, automated tests, coverage, ERD, traceability, CI, Dev/UAT/PROD configuration, `/health` with a probe and webhook alert, NFR-01 measurements, a SUS test kit, report Ch. 4, and pull requests into `main`.
+Done: functional requirements, automated tests, coverage, ERD, traceability, CI, Dev/UAT/PROD configuration, `/health` with a probe and webhook alert, NFR-01 measurements, a SUS test kit, report Ch. 4, pull requests into `main`, and the deploy runbook plus post-deploy acceptance test (`docs/deploy.md`, `scripts/smoke_uat.py`).
 
-Still missing, and each one is scored: **a deployed UAT URL** (`render.yaml` waits for the group's Render account), **real SUS participants**, and a fix for the menu page's p95 above 200 ms.
+Still missing, and each one is scored: **a deployed UAT URL** (`render.yaml` is validated and committed, but the Blueprint import needs the group's Render login), **real SUS participants**, and a fix for the menu page's p95 above 200 ms.
 
 Do not claim any of the missing items exist. Do not describe the admin screen as secure — it has no authentication by design and the README says so. Branching now: work on a branch, open a PR into `main`, merge after CI is green.
 

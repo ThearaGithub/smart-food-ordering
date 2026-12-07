@@ -8,6 +8,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +25,9 @@ jobs:
             echo "UAT_URL repository variable is not set; nothing deployed to watch."
             exit 0
           fi
-          args=(--url "${UAT_URL%/}/health")
+          # A free Render instance sleeps when idle and takes ~60 s to wake, so
+          # allow a long timeout and three attempts before calling it an outage.
+          args=(--url "${UAT_URL%/}/health" --timeout 90 --retries 2 --retry-delay 20)
           if [ -n "$ALERT_WEBHOOK" ]; then
             args+=(--webhook "$ALERT_WEBHOOK")
           fi
