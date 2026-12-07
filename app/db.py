@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS items (
     price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
     calories    INTEGER NOT NULL CHECK (calories >= 0),
     tags        TEXT NOT NULL DEFAULT '',
+    image       TEXT NOT NULL DEFAULT '',
     available   INTEGER NOT NULL DEFAULT 1
 );
 
@@ -48,24 +49,24 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE INDEX IF NOT EXISTS idx_order_items_item ON order_items(item_id);
 """
 
-# name, description, category, price_cents, calories, tags
+# name, description, category, price_cents, calories, tags, image
 MENU = [
-    ("Lok Lak Chicken", "Stir-fried chicken, pepper-lime dip, rice", "Mains", 450, 620, "grilled,rice,chicken"),
-    ("Lok Lak Beef", "Stir-fried beef, pepper-lime dip, rice", "Mains", 550, 700, "grilled,rice,beef"),
-    ("Fish Amok", "Steamed fish curry in coconut custard", "Mains", 500, 450, "curry,fish,coconut"),
-    ("Khmer Red Curry", "Red curry with pork, pumpkin and rice", "Mains", 480, 520, "curry,pork,rice"),
-    ("Kuy Teav", "Rice noodle soup with pork and herbs", "Soups", 350, 400, "soup,noodle,pork"),
-    ("Vegetable Fried Rice", "Wok-fried rice with egg and seasonal vegetables", "Mains", 380, 550, "rice,vegetarian,egg"),
-    ("Grilled Chicken Rice", "Grilled chicken thigh with rice and pickles", "Mains", 420, 650, "grilled,rice,chicken"),
-    ("Beef Skewers", "Two grilled beef skewers with dipping sauce", "Snacks", 300, 380, "grilled,beef,spicy"),
-    ("Fresh Spring Rolls", "Rice-paper rolls with prawn and herbs", "Snacks", 280, 200, "cold,prawn,healthy"),
-    ("Fried Spring Rolls", "Crispy pork spring rolls, four pieces", "Snacks", 260, 260, "fried,pork"),
-    ("Papaya Salad", "Green papaya salad with lime and peanuts", "Snacks", 250, 150, "cold,spicy,healthy"),
-    ("Mango Sticky Rice", "Sweet coconut sticky rice with ripe mango", "Desserts", 300, 420, "dessert,sweet,coconut"),
-    ("Coconut Ice Cream", "Coconut ice cream with peanuts", "Desserts", 220, 300, "dessert,cold,sweet"),
-    ("Cambodian Iced Coffee", "Strong coffee with condensed milk over ice", "Drinks", 180, 180, "drink,cold,coffee"),
-    ("Iced Green Tea", "Unsweetened green tea with lime", "Drinks", 120, 60, "drink,cold,healthy"),
-    ("Coconut Water", "Fresh coconut, served cold", "Drinks", 150, 90, "drink,cold,healthy"),
+    ("Lok Lak Chicken", "Stir-fried chicken, pepper-lime dip, rice", "Mains", 450, 620, "grilled,rice,chicken", "/static/img/dishes/lok-lak-chicken.jpg"),
+    ("Lok Lak Beef", "Stir-fried beef, pepper-lime dip, rice", "Mains", 550, 700, "grilled,rice,beef", "/static/img/dishes/lok-lak-beef.jpg"),
+    ("Fish Amok", "Steamed fish curry in coconut custard", "Mains", 500, 450, "curry,fish,coconut", "/static/img/dishes/fish-amok.jpg"),
+    ("Khmer Red Curry", "Red curry with pork, pumpkin and rice", "Mains", 480, 520, "curry,pork,rice", "/static/img/dishes/khmer-red-curry.jpg"),
+    ("Kuy Teav", "Rice noodle soup with pork and herbs", "Soups", 350, 400, "soup,noodle,pork", "/static/img/dishes/kuy-teav.jpg"),
+    ("Vegetable Fried Rice", "Wok-fried rice with egg and seasonal vegetables", "Mains", 380, 550, "rice,vegetarian,egg", "/static/img/dishes/vegetable-fried-rice.jpg"),
+    ("Grilled Chicken Rice", "Grilled chicken thigh with rice and pickles", "Mains", 420, 650, "grilled,rice,chicken", "/static/img/dishes/grilled-chicken-rice.jpg"),
+    ("Beef Skewers", "Two grilled beef skewers with dipping sauce", "Snacks", 300, 380, "grilled,beef,spicy", "/static/img/dishes/beef-skewers.jpg"),
+    ("Fresh Spring Rolls", "Rice-paper rolls with prawn and herbs", "Snacks", 280, 200, "cold,prawn,healthy", "/static/img/dishes/fresh-spring-rolls.jpg"),
+    ("Fried Spring Rolls", "Crispy pork spring rolls, four pieces", "Snacks", 260, 260, "fried,pork", "/static/img/dishes/fried-spring-rolls.jpg"),
+    ("Papaya Salad", "Green papaya salad with lime and peanuts", "Snacks", 250, 150, "cold,spicy,healthy", "/static/img/dishes/papaya-salad.jpg"),
+    ("Mango Sticky Rice", "Sweet coconut sticky rice with ripe mango", "Desserts", 300, 420, "dessert,sweet,coconut", "/static/img/dishes/mango-sticky-rice.jpg"),
+    ("Coconut Ice Cream", "Coconut ice cream with peanuts", "Desserts", 220, 300, "dessert,cold,sweet", "/static/img/dishes/coconut-ice-cream.jpg"),
+    ("Cambodian Iced Coffee", "Strong coffee with condensed milk over ice", "Drinks", 180, 180, "drink,cold,coffee", "/static/img/dishes/cambodian-iced-coffee.jpg"),
+    ("Iced Green Tea", "Unsweetened green tea with lime", "Drinks", 120, 60, "drink,cold,healthy", "/static/img/dishes/iced-green-tea.jpg"),
+    ("Coconut Water", "Fresh coconut, served cold", "Drinks", 150, 90, "drink,cold,healthy", "/static/img/dishes/coconut-water.jpg"),
 ]
 
 # name, days ago, [(item name, quantity), ...]
@@ -122,14 +123,26 @@ def init_db(force: bool = False) -> None:
                 "DROP TABLE IF EXISTS customers;"
             )
         conn.executescript(SCHEMA)
+        _migrate(conn)
         if conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"] == 0:
             _seed(conn)
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Bring a database created by an older schema up to date (additive only)."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(items)")}
+    if "image" not in columns:
+        conn.execute("ALTER TABLE items ADD COLUMN image TEXT NOT NULL DEFAULT ''")
+    conn.executemany(
+        "UPDATE items SET image = ? WHERE name = ? AND (image IS NULL OR image = '')",
+        [(row[6], row[0]) for row in MENU],
+    )
+
+
 def _seed(conn: sqlite3.Connection) -> None:
     conn.executemany(
-        "INSERT INTO items (name, description, category, price_cents, calories, tags)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO items (name, description, category, price_cents, calories, tags, image)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
         MENU,
     )
     names = sorted({order[0] for order in HISTORY})

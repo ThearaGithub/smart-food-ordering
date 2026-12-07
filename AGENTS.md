@@ -22,6 +22,11 @@ Where things live (entrypoints, not a full tree):
 - `app/recommend.py` — co-occurrence, history tags, popularity fallback.
 - `app/config.py` — the only place environment settings are read.
 - `app/templates/`, `app/static/style.css` — server-rendered pages, one stylesheet.
+- `app/static/img/dishes/` — one 800×600 JPEG per seeded dish, path stored in
+  `items.image`. They come from Wikimedia Commons and were fetched/cropped by
+  `scripts/fetch_dish_photos.py` (needs `pip install Pillow`, which is not a runtime
+  dependency); licences are listed in `CREDITS.md` in the same folder. Use real
+  photos only — no generated images — and update `CREDITS.md` with the script.
 
 ## Commands
 

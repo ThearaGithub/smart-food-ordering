@@ -1,9 +1,19 @@
+import re
+
 def test_menu_lists_seeded_items(client):
     page = client.get("/")
     assert page.status_code == 200
     assert "Lok Lak Beef" in page.text
     assert "Fish Amok" in page.text
     assert "kcal" in page.text
+
+
+def test_every_seeded_item_has_a_dish_photo(client):
+    page = client.get("/")
+    photos = set(re.findall(r'src="(/static/img/dishes/[^"]+\.jpg)"', page.text))
+    assert len(photos) == 16, "one photo per seeded dish"
+    for src in sorted(photos):
+        assert client.get(src).status_code == 200, src
 
 
 def test_search_filters_by_name(client):

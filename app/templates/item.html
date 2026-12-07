@@ -5,6 +5,7 @@
 <p class="back"><a href="/">&larr; Back to menu</a></p>
 
 <section class="detail">
+  <img class="detail-media" src="{{ item.image }}" alt="{{ item.name }}" width="800" height="600">
   <h1>{{ item.name }}</h1>
   <p class="desc">{{ item.description }}</p>
   <dl class="facts">
@@ -33,6 +34,9 @@
     <div class="grid">
       {% for s, reason in suggestions %}
         <article class="card slim">
+          <a class="card-media" href="/items/{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <img src="{{ s.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+          </a>
           <div class="card-head">
             <h3><a href="/items/{{ s.id }}">{{ s.name }}</a></h3>
             <span class="cal">{{ s.calories }} kcal</span>

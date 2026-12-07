@@ -52,6 +52,12 @@ Screenshots from that pass: `docs/screenshots/menu-desktop.png`,
 `menu-mobile.png`, `cart-mobile.png`. Mobile layout holds at 390 px: one column,
 the calorie badge stays on the item line, the nav fits without a hamburger.
 
+Each dish card carries a photo (`items.image`, a 4:3 JPEG under
+`app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons
+files fetched and cropped by `scripts/fetch_dish_photos.py`; attribution for all
+sixteen is in `app/static/img/dishes/CREDITS.md` and the images are lazy-loaded so
+the first menu render does not wait for them.
+
 ## 4.3 Non-functional results
 
 | Requirement | Target | Measured | Verdict |
