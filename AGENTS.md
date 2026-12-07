@@ -92,6 +92,9 @@ python scripts/sus_score.py docs/usability/responses.csv
   directory *before* importing `app`, and each fixture re-seeds with
   `db.init_db(force=True)` — tests never touch `data/*.db`. Anything that changes
   these variables must monkeypatch before that import.
+- **The local `.venv` is Python 3.14 but CI and `render.yaml` pin 3.13.** Anything
+  3.14-only passes here and fails the build; keep syntax and stdlib calls
+  3.13-compatible.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback to make it start.
 - The admin screen has **no authentication** by design (FR-18, documented). Never
