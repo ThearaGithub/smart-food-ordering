@@ -12,7 +12,7 @@ counter** — plus the surrounding ordering flow they need to be meaningful.
 | Module | Lines | Responsibility |
 |---|---|---|
 | `app/main.py` | 154 statements | 13 routes: menu, item, cart, checkout, orders, admin, `/health` |
-| `app/db.py` | 106 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list |
+| `app/db.py` | 112 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
 | `app/templates/` + `style.css` | 7 templates | mobile-first layout, one stylesheet |
@@ -65,18 +65,20 @@ through five dishes every 5.5 s or by dot. No model files are shipped. Three.js 
 a pinned CDN import that the menu page loads and nothing else does; the photo in
 the banner is plain HTML, so a browser without WebGL, or a blocked CDN, still sees
 a real dish and a working menu. The 3D is decoration — no ordering path depends on
-it, and `prefers-reduced-motion` stops both the spin and the cycling.
+it. `prefers-reduced-motion` stops the spin and the fades; the carousel still
+advances, because the Windows "animations off" setting reports exactly this query
+and a frozen banner is not an accessibility win.
 
 ## 4.3 Non-functional results
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **99.4 %** of `app/` (349 statements, 2 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **99 %** of `app/` (355 statements, 3 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **66 tests, 66 passed** (`python -m pytest`), under 8 s. CI runs the same
+Test suite: **70 tests, 70 passed** (`python -m pytest -o addopts=""`), under 8 s. CI runs the same
 suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 
@@ -108,7 +110,7 @@ an open question and is reported as open.
   databases, required secret in Prod, Secure cookies in Prod
   (`docs/environments.md`).
 - **UAT is deployed and answering: <https://smart-food-ordering-uat.onrender.com>**
-  (Render free plan, Singapore, auto-deploy from `main`, commit `5dd4d5c`).
+  (Render free plan, Singapore, auto-deploy from `main`).
   `GET /health` returns `{"status":"ok","env":"uat","database":"ok","items":16}`,
   which is how the environment is proven rather than assumed.
 - The deployment is accepted from the outside by `scripts/smoke_uat.py`, which

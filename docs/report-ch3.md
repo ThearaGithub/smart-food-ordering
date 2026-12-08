@@ -1,0 +1,354 @@
+# Chapter 3 — Methodology
+
+This chapter describes how the system was specified, designed, built, tested,
+measured and deployed. The order follows the work: requirements first, then
+architecture and data, then the two graded algorithms, then the verification and
+measurement methods, then deployment and the usability protocol. Everything
+described here exists in the repository; file names are given so each claim can be
+checked.
+
+## 3.1 Research design
+
+The project is an instance of **design science**: the artefact is a working
+software system, and the contribution is the design plus the evidence that it
+meets its requirements. The process was **incremental**, with each slice ending in
+tests and a merge rather than a single implementation phase:
+
+| Slice | Delivered | Ended with |
+|---|---|---|
+| 1 | Menu, item pages, database and seed | requirement tests for browse/search |
+| 2 | Session cart, money and calorie totals, target | cart and boundary tests |
+| 3 | Recommendation component | reason and fallback tests |
+| 4 | Checkout, order history, admin | tamper and traceability tests |
+| 5 | Dev/UAT/Prod configuration, `/health`, probe | environment tests |
+| 6 | Performance measurement, deployment, acceptance test | benchmark run and smoke pass |
+
+The reason for incremental delivery is not ceremony: the two graded features
+depend on the ordering flow, and the flow's details were not fixed by the course
+sheet. Building the flow first made the requirements for the features concrete.
+
+## 3.2 Requirements engineering
+
+Requirements were derived from three inputs: the course sheet (the two graded
+features), the ordering domain (what a customer has to do to place an order) and
+the deployment requirement (the system must be demonstrable by someone else).
+
+The output is `docs/requirements.md`: **19 functional** requirements, FR-01 … FR-19,
+and **10 non-functional** requirements, NFR-01 … NFR-10. Each has an identifier, a
+testable statement and a MoSCoW priority. The two graded features are visible in
+the numbering: FR-07 … FR-09 are the calorie counter, FR-10 … FR-13 and FR-19 are
+recommendation.
+
+Three conventions were applied throughout:
+
+1. **Every requirement is traceable.** `docs/rtm.md` maps each FR and NFR to the
+   code that implements it and the test that checks it. A feature without a test
+   row is treated as unfinished.
+2. **Non-functional requirements have a number and a method.** NFR-01 is "menu page
+   under 200 ms", measured with a named script; NFR-02 is a coverage gate in CI,
+   not a wish.
+3. **Scope is negotiable in writing.** Requirements marked *Should* or *Could*
+   (FR-11, FR-12, FR-13, FR-17, FR-18, FR-19) were implemented where the effort was
+   small and are still traced, rather than silently dropped.
+
+## 3.3 Architecture
+
+### 3.3.1 Shape
+
+The system is a single Python process serving server-rendered HTML:
+
+```
+browser ──HTTP──► uvicorn ──► FastAPI app
+                                ├── routes (app/main.py)
+                                ├── templates (Jinja2) ──► HTML
+                                ├── recommendation (app/recommend.py)
+                                ├── SQLite via sqlite3 (app/db.py)
+                                └── config from environment (app/config.py)
+```
+
+There is no frontend build step, no ORM, no message queue and no second service.
+This is a deliberate trade-off, stated in §2.4: it maximises reproducibility for
+whoever assesses the project and keeps every mechanism inside the report's scope.
+
+### 3.3.2 Modules and responsibilities
+
+| Module | Responsibility | Size |
+|---|---|---|
+| `app/main.py` | 13 routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 154 statements |
+| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 112 statements |
+| `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
+| `app/config.py` | stage selection, database path, secret key, cookie policy | 30 statements |
+| `app/templates/` | 7 Jinja templates, one shared base | — |
+| `app/static/` | one stylesheet, dish photos, two optional scripts | — |
+
+The route table is the interface: `GET /` (menu with search and category),
+`GET /items/{id}`, `POST /cart/add`, `GET /cart`, `POST /cart/update`,
+`POST /cart/remove`, `POST /cart/target`, `POST /checkout`, `GET /orders`,
+`GET /orders/{id}`, `GET /admin`, `POST /admin/items/{id}/availability`,
+`GET /health`.
+
+### 3.3.3 Request flow for the menu page
+
+1. The route asks `db.list_items()` for the filtered menu inside a
+   `db.session()` context manager, which commits and closes the connection.
+2. `db.categories()` supplies the category navigation from an in-process cache.
+3. `main.page()` renders `menu.html` through `TemplateResponse`, injecting the cart
+   count from the session.
+4. The middleware records handler time into `X-Response-Time-ms`, which is what
+   the benchmark reads (§3.9).
+
+The category cache exists because the first measurement found a connection leak and
+a per-render `SELECT DISTINCT` (§4.6). Invalidation is explicit: writes to `items`
+call `db.invalidate_menu_cache()`, and a test covers the resulting stale-navigation
+bug.
+
+### 3.3.4 JavaScript as decoration only
+
+Two scripts exist: a hero banner that renders a 3D dish with Three.js, and a scroll
+reveal for the menu cards. Both are enhancements with no ordering responsibility,
+and both fail safely:
+
+- the 3D geometry is generated from primitives at runtime, so no model file is
+  fetched; Three.js is a pinned CDN import declared in `menu.html` alone;
+- if WebGL, the CDN or JavaScript itself is unavailable, the real dish photo in the
+  banner remains, because it is plain HTML;
+- the reveal returns early under `prefers-reduced-motion` and is not required for
+  content to be visible.
+
+This keeps the graded flows free of client-side dependencies, which matters for
+NFR-04 (usable without training) and for demonstrability: the system works on a
+machine that has never seen the CDN.
+
+## 3.4 Data model
+
+Four tables (`docs/erd.md`):
+
+| Table | Purpose | Key |
+|---|---|---|
+| `customers` | one row per ordering identity (a name, no authentication) | `id` |
+| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, availability | `id` |
+| `orders` | one row per placed order, with totals and status | `id` |
+| `order_items` | the lines of an order | `(order_id, item_id)` |
+
+Design decisions that follow from the requirements:
+
+- **Money and calories are integers** (`price_cents`, `calories`), which satisfies
+  NFR-06 and removes a whole class of rounding disagreement between page and
+  database.
+- **`order_items` stores unit price and unit calories as a snapshot**, so a later
+  price change does not rewrite history. `orders.total_cents` and
+  `orders.total_calories` are derived at checkout and stored for the same reason.
+- **The schema enforces its invariants**: `CHECK (price_cents >= 0)`,
+  `CHECK (quantity > 0)`, `ON DELETE CASCADE` for order lines, `PRAGMA
+  foreign_keys = ON` on every connection.
+- **Migrations are additive.** `CREATE TABLE IF NOT EXISTS` does not alter an
+  existing database, so `db._migrate()` adds missing columns with `ALTER TABLE` and
+  backfills them (this is how `items.image` arrived). A fresh seed would have hidden
+  the bug; an existing development database did not.
+- **Seed data is realistic**: 16 Cambodian dishes across 5 categories, 5 customers
+  and 12 historical orders, which is what makes co-occurrence demonstrable on first
+  run (NFR-08: no manual setup).
+
+The cart itself is **not** stored in the database. It lives in Starlette's signed
+cookie session as `{item_id: quantity}` with string keys, and is converted to
+integers at the edges. This satisfies the requirements without an accounts feature,
+at the cost that the history follows the browser rather than the person — a
+limitation recorded in §5.4.
+
+## 3.5 Recommendation algorithm
+
+### 3.5.1 Signals
+
+`app/recommend.py` computes three scores for candidate items and combines them
+with fixed weights:
+
+| Signal | Source | Weight | Reason string |
+|---|---|---|---|
+| Co-occurrence | other orders that contained one of the cart's items | 3 | "ordered with your cart" |
+| History tags | tag overlap with this customer's past orders | 2 | "from your history" |
+| Popularity | `SUM(quantity)` over all orders | 1 | "popular right now" |
+
+Formally, for candidate *j* and cart *C*:
+
+```
+co(j)   = |{ o : o ∋ some i ∈ C  ∧  o ∋ j,  j ∉ C }|          (count of distinct orders)
+hist(j) = |tags(orders of customer) ∩ tags(j)|                 (only items never ordered)
+pop(j)  = Σ quantity(j) / 100
+score(j) = max( 3·co(j), 2·hist(j), 1·pop(j) )                 (best signal wins, not a sum)
+```
+
+Taking the maximum rather than a sum means a strong co-occurrence match is not
+drowned out by popularity, and that each suggestion can name the single reason
+that produced it — which satisfies FR-19 and makes the demo honest.
+
+### 3.5.2 Fallbacks
+
+The three "nothing to go on" cases are handled explicitly:
+
+1. **Empty cart, no history** → popularity fills the strip (FR-13).
+2. **Cart present, no co-occurrence** → history tags for a known customer, then
+   popularity for the rest.
+3. **Every candidate excluded** (the cart already contains the popular items) → the
+   result is shorter, never empty-looking with filler.
+
+Items unavailable (`available = 0`) and items already in the cart are excluded from
+every signal. The function returns `[(item_row, reason)]`, and the templates render
+the reason as a badge under each suggestion.
+
+### 3.5.3 Cost
+
+All three signals are single SQL queries over the order tables; there is no model,
+no training step and no background job. On the seeded database the item page — the
+heaviest page, because it also recommends — costs 5.2 ms p50 locally
+(`docs/performance.md`). A learned ranker would add a fitting pipeline for accuracy
+that a sixteen-dish catalogue cannot use; that is stated as future work in §5.5.
+
+## 3.6 Calorie counter
+
+The counter is not a separate component; it is a property of the cart and order
+data:
+
+- every dish stores `calories` and shows it on the menu, the item page and the cart
+  line (FR-07);
+- the cart sums `quantity × calories` for the order total (FR-08);
+- the customer sets a daily target, clamped to **500–6000 kcal**, and the page
+  states the difference in both directions: "1050 kcal left of your 1500 kcal
+  target", or how far over the order goes (FR-09);
+- at checkout the totals are **recomputed from item rows**, so a tampered session
+  cannot change what was paid or eaten (FR-16).
+
+The clamp is tested at both bounds, because an unclamped target is the easiest way
+for a demo to show a nonsense number.
+
+## 3.7 Configuration and security
+
+Three stages share one codebase and differ only in configuration
+(`docs/environments.md`, NFR-10):
+
+| Setting | dev | uat | prod |
+|---|---|---|---|
+| Database | `data/food-dev.db` | `data/food-uat.db` | `data/food-prod.db` |
+| `SECRET_KEY` | fallback is allowed | fallback is allowed | **required, else the app refuses to start** |
+| Session cookie | not Secure | not Secure | Secure + HTTPS redirect |
+
+- The secret is never in the repository (NFR-07): `config.secret_key()` reads the
+  environment and raises for `prod` without one. There is no `.env` loader by
+  design, so a deployment cannot silently pick up a developer's file.
+- The cart session is a signed cookie (`itsdangerous`), so the client cannot forge
+  quantities, and totals are recomputed anyway.
+- The admin screen has **no authentication**. This is a documented scope decision
+  (FR-18, *Could*), stated in the UI and in the report, rather than an oversight
+  hidden behind a fake login.
+
+## 3.8 Verification
+
+Testing is layered, and each layer answers a different question:
+
+| Layer | Question | Where |
+|---|---|---|
+| Route tests | does each requirement hold end to end? | `tests/test_menu.py`, `test_cart.py`, `test_checkout.py` |
+| Algorithm tests | does each signal fire, and in the right order? | `tests/test_recommend.py` |
+| Configuration tests | do the three stages differ correctly? | `tests/test_environment.py` |
+| Script tests | do the probe and the acceptance test behave? | `tests/test_scripts.py` |
+| Acceptance test | does the *deployed* instance work? | `scripts/smoke_uat.py` |
+
+Practical details that make the suite trustworthy:
+
+- `tests/conftest.py` points `FOOD_DB` and `SECRET_KEY` at a temporary directory
+  **before importing the application**, because `main.py` reads those at import
+  time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
+  `data/*.db` and never depend on each other's leftovers.
+- 70 tests run in under eight seconds, which is fast enough to run on every save.
+- Coverage of `app/` is **99%** (355 statements, 3 missed) and CI fails below 80%
+  (NFR-02). The three uncovered lines are the `lifespan` fallbacks, not logic.
+- CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
+  application and requests `/`, so an import-time error cannot merge.
+
+## 3.9 Performance measurement
+
+NFR-01 ("menu page under 200 ms") is measured with `scripts/bench.py`, which sends
+100–200 requests per endpoint at concurrency 1, 5 and 20 against a freshly seeded
+local server.
+
+The important methodological point is **what is measured**:
+
+- the reported number is the `X-Response-Time-ms` header set by the application's
+  middleware — time inside the app;
+- the client's wall clock is recorded too, but as a diagnostic, because at
+  concurrency 20 it measures the benchmark client more than the server.
+
+This distinction was learned the hard way: the first benchmark reported 182 ms p95
+and appeared to breach the target, when the application's own time was about 4 ms
+(§4.6). The same script was later used over the public internet against the
+deployed instance, where round-trip time (~140 ms) is network, not application.
+
+## 3.10 Deployment and operations
+
+- **Hosting.** A Render Blueprint (`render.yaml`) deploys the repository's `main`
+  branch as a free-plan web service in Singapore, health-checked at `/health`.
+- **Health.** `GET /health` answers `{status, env, database, items}` and returns 503
+  with `"degraded"` when the database fails, so it tests the dependency rather than
+  only the process.
+- **Monitoring.** `.github/workflows/monitor.yml` probes the deployed `/health`
+  every 30 minutes with `--timeout 90 --retries 2 --retry-delay 20`, because a free
+  instance sleeps; a single failed attempt is never treated as an outage.
+- **Acceptance.** `scripts/smoke_uat.py` walks a real order from the outside:
+  health → menu → dish → cart → checkout → order page, ten checks, non-zero exit on
+  the first failure. It is also available as a manual GitHub workflow.
+- **Known constraint.** The free plan's disk is ephemeral: every deploy or restart
+  rebuilds and re-seeds the database. This is acceptable for a demo environment and
+  is stated as a limitation rather than hidden.
+
+## 3.11 Usability evaluation
+
+The usability evidence uses the **System Usability Scale** ([Brooke,
+1996](report-ch2.md#references)) because it is short, standardised and comparable
+with the "excellent" threshold of 85 ([Bangor et al.,
+2008](report-ch2.md#references)).
+
+Protocol (`docs/usability/`): eight participants outside the group, one at a time,
+10–12 minutes each. Three tasks are read aloud and not explained:
+
+1. "Find a spicy dish and add it to your cart."
+2. "You want about 1,500 calories today. Check whether this order fits."
+3. "Place the order and tell me the total you paid."
+
+Success is judged by the outcome, not the route taken. Participants then complete
+the ten SUS statements alone; answers are recorded in `responses.csv` and scored by
+`scripts/sus_score.py`, which applies the standard formula — odd items
+`answer − 1`, even items `5 − answer`, sum × 2.5 — and prints per-participant
+scores plus mean and standard deviation.
+
+**Status.** The instrument, protocol and scorer are complete; the sessions have not
+been run, so no score is reported anywhere in this document. A score without
+administered tasks would not be evidence (§2.3).
+
+## 3.12 Tools and workflow
+
+| Concern | Choice | Note |
+|---|---|---|
+| Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
+| Web | FastAPI, Jinja2, uvicorn | one process, no build step |
+| Data | SQLite via the `sqlite3` module | no ORM, SQL is visible in `db.py` |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 70 tests, 99% coverage |
+| CI | GitHub Actions | tests → coverage gate → smoke start |
+| Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
+| Version control | Git, one branch and pull request per change | CI must be green before merge |
+
+## 3.13 Limitations of the method
+
+Stated here so Chapter 5 does not have to introduce them as surprises:
+
+1. **Single-machine SQLite.** Correct for the workload, unsuitable for multiple
+   writers across hosts (NFR-10 keeps the door open, but no managed database is
+   deployed).
+2. **Session-bound identity.** Without accounts, "your history" means "this
+   browser", which limits how personalised FR-11 can be.
+3. **Small seed corpus.** Twelve historical orders make co-occurrence
+   demonstrable, not statistically meaningful; the algorithm's behaviour on a large
+   catalogue is argued, not observed.
+4. **Local performance numbers.** NFR-01 is measured on a laptop; the deployed
+   instance is measured separately and reported separately.
+5. **Usability not yet measured.** The protocol is fixed, the participants are not.
+   This is the one requirement in the report with no data behind it, and it is
+   reported as such.
