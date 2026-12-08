@@ -72,10 +72,10 @@ Fixed now:
 
 ## 6. What still needs a human
 
-1. **Signatures** — the four member names are on the cover, the candidate
-   statement and the deck, and the roles table is filled; the supervisor's name and
-   all signatures are still blank, as is the FR document's authorisation memorandum
-   (`<<Project Manager>>`, `<<date>>`).
+1. **Signatures** — names are in place (four members on the cover, candidate
+   statement and deck; Chap Chanpiseth on the supervisor statement), and the FR
+   authorisation memorandum is filled. Only the ink is missing: supervisor and
+   member signatures, and the dates beside them.
 2. **Khmer abstract** — drafted in `docs/report-abstract-kh.md` and included as page
    i. It needs a Khmer speaker's review before submission; a wrong word is a
    formatting deduction the rest of the report does not deserve.
