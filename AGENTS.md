@@ -1,39 +1,35 @@
-# AGENTS.md — smart-food-ordering (this repo only)
+# AGENTS.md: smart-food-ordering
 
-Rules here apply to this folder and nothing else. It is its own git repo
-(`ThearaGithub/smart-food-ordering`); the lakehouse project and the practicum's
-assessment files (`PP/Project Practicum I/*.docx|xlsx`) are separate — never edit
-them from here and never carry their Docker/Vault rules into this repo.
+Rules apply to this folder only. It is its own repo (`ThearaGithub/smart-food-ordering`);
+the lakehouse project and the assessment files in `../` (`*.docx`, `*.xlsx`) are
+separate. Never edit those, and never carry their Docker or Vault rules in here.
 
 ## What this is
 
-Project Practicum I, **Group 06: Smart Food Ordering System**. Two features are
-fixed by the course sheet: **personalized recommendation** and a **food calories
-counter**. Stack is decided and defended in `docs/requirements.md`: **FastAPI +
-Jinja2 + SQLite**, session cart in Starlette's signed cookie, pytest with httpx
-`TestClient`. Do not introduce a frontend build step, an ORM or a database server
-without the group agreeing — report Ch. 3 has to justify the choice.
+Project Practicum I, Group 06: a food ordering system whose two graded features are
+**personalised recommendation** and a **calorie counter**. Stack is decided and
+defended in `docs/requirements.md`: FastAPI + Jinja2 + SQLite, cart in Starlette's
+signed cookie, pytest with httpx `TestClient`. Do not add a frontend build step, an
+ORM or a database server without group agreement; report Chapter 3 has to justify
+the choice.
 
-Where things live (entrypoints, not a full tree):
+Entrypoints:
 
-- `app/main.py` — every route, the logging/`X-Response-Time-ms` middleware, and the
-  `lifespan` hook that runs `db.init_db()` (schema + seed, created on first start).
-- `app/db.py` — schema, seed data, all SQL, the category cache, `_migrate()`.
-- `app/recommend.py` — co-occurrence, history tags, popularity fallback.
-- `app/config.py` — the only place environment settings are read.
-- `app/templates/`, `app/static/style.css` — server-rendered pages, one stylesheet.
-- `app/static/img/dishes/` — one 800×600 JPEG per seeded dish (~1.2 MB total),
-  path stored in `items.image`. They come from Wikimedia Commons and were
-  fetched/cropped by `scripts/fetch_dish_photos.py` (needs `pip install Pillow`,
-  which is not a runtime dependency); licences are in `CREDITS.md` in that folder.
-  Use real photos only — no generated images — and let the script write credits.
-- `app/static/js/banner3d.js` — the 3D hero banner on the menu page. Geometry is
-  built from Three.js primitives at runtime (there is no `.glb` to load); Three.js
-  is a pinned CDN ES-module import declared in `menu.html`'s import map, and the
-  menu is the only template that loads JavaScript.
-- `app/static/js/reveal.js` — scroll reveal for the menu cards. Progressive
-  enhancement only: cards are visible without it, and it returns early under
-  `prefers-reduced-motion`.
+- `app/main.py`: all routes, the `X-Response-Time-ms` middleware, and the `lifespan`
+  hook that runs `db.init_db()` (schema and seed on first start).
+- `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`.
+- `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
+- `app/config.py`: the only place environment variables are read.
+- `app/templates/`, `app/static/style.css`: server-rendered pages, one stylesheet.
+- `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
+  `items.image`. Wikimedia Commons photos fetched and cropped by
+  `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
+  in `CREDITS.md` beside them. Real photos only, no generated images.
+- `app/static/js/banner3d.js`: 3D hero banner on the menu page only. Geometry is
+  built from Three.js primitives at runtime (no `.glb`), Three.js is a pinned CDN
+  ES-module import declared in `menu.html`'s import map.
+- `app/static/js/reveal.js`: scroll reveal, progressive enhancement, returns early
+  under `prefers-reduced-motion`.
 
 ## Commands
 
@@ -44,139 +40,156 @@ python -m uvicorn app.main:app --reload --port 8000
 FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
 python -m pytest                     # 70 tests, must stay green
 python -m pytest --cov=app           # 355 statements, 3 missed, 99%; CI fails below 80%
-python scripts/monitor.py --url http://127.0.0.1:8000/health
+python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
-python scripts/smoke_uat.py --url https://<uat-host>            # needs a running server
+python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
 python scripts/sus_score.py docs/usability/responses.csv
-python scripts/fetch_dish_photos.py  # one-off asset fetch; needs Pillow, skips existing files
-python scripts/build_slides.py       # rebuilds docs/slides/*.pptx; needs python-pptx
+```
+
+Document generators, all needing packages that are **not** in `requirements.txt`:
+
+```bash
+pip install python-docx pillow python-pptx
+python scripts/build_report_figures.py   # docs/report/figures/architecture.png
+python scripts/build_report.py           # docs/report/Group06_Final_Report.docx (53 pages)
+python scripts/build_slides.py           # docs/slides/Group06_Smart_Food_Ordering.pptx
+python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_forms.docx
 ```
 
 - `pytest.ini` sets `addopts = -q`, which hides the "N passed" line. Use
-  `python -m pytest -o addopts=""` to see counts, and
+  `python -m pytest -o addopts=""` for counts, and
   `python -m pytest -o addopts="" tests/test_cart.py::test_remove_item` for one test.
-- Nothing loads `.env` (there is no `python-dotenv`): export real environment
-  variables. `.env.example` is documentation only.
-- Each stage has its own database file: `data/food-dev.db`, `food-uat.db`,
-  `food-prod.db`, re-seeded on start, all gitignored. Never commit the database,
-  `SECRET_KEY` or `.env`. `logs/` is gitignored too (the probe log lives there).
-- Windows shell is Git Bash: kill a server with
+- Nothing loads `.env` (no `python-dotenv`). Export real variables; `.env.example` is
+  documentation only.
+- One database file per stage: `data/food-dev.db`, `food-uat.db`, `food-prod.db`,
+  re-seeded on start, gitignored. Never commit a database, `SECRET_KEY` or `.env`.
+- Windows shell is Git Bash. Kill a server with
   `netstat -ano | grep ":8000 .*LISTENING"` then `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F`
-  (the `//PID` form fails). Start a long-lived `uvicorn` as a background process —
-  running it inside a waiting foreground call hangs the call on the open pipe.
-  A stale listener on the port keeps answering with the *old* code, which looks
-  like "my new route 404s"; check `netstat` before debugging the app.
-- `run.bat` must stay ASCII with CRLF endings; `.sh` files stay LF.
+  (the `//PID` form fails). Run `uvicorn` as a background process; a long-lived
+  foreground run hangs on the open pipe. A stale listener keeps answering with the
+  old code, which looks like "my new route 404s".
+- `run.bat` stays ASCII with CRLF; `.sh` files stay LF.
 
-## Single sources of truth
+## The submitted documents
 
-- **Requirements:** `docs/requirements.md` — FR-01…FR-19, NFR-01…NFR-10. Add the
-  requirement there **first**, then the code, then a row in `docs/rtm.md`.
-- **Traceability:** `docs/rtm.md` — every FR names its code and its test. A feature
-  without a test row is not done.
-- **Schema:** `docs/erd.md` — ERD and the 1NF/2NF/3NF argument move with any schema
-  change. `items.tags` is the one documented deviation; `items.image` is in the
-  data dictionary.
-- **Environments:** `docs/environments.md` + `app/config.py` — a setting that
+- **Never edit `docs/report/*.docx` or `docs/slides/*.pptx` by hand.** Both are
+  generated; the next build overwrites them. Edit the Markdown in `docs/` and rerun
+  the generator.
+- Report source: `docs/report-ch1.md` ... `report-ch6.md`, plus
+  `report-references.md`, `report-appendices.md` and `report-abstract-kh.md`
+  (Khmer abstract on page i). `docs/report-abstract-kh-review.md` pairs each Khmer
+  sentence with its intended English, for a native speaker's check.
+- Chapter headings are `Chapter N: Title`. Citations are IEEE numbers `[n]`;
+  `report-references.md` is ordered by first appearance, so a new source goes at the
+  end and every later citation shifts by one.
+- Member names and the supervisor live in `MEMBERS` / `SUPERVISOR` in
+  `scripts/build_report.py` and `MEMBERS` in `scripts/build_slides.py`. Change them
+  there, not in the output.
+- **No em dashes anywhere.** Use ` - `, a colon or a comma. Ranges keep the en dash
+  (`100–200`). The project owner reads them as machine-written text.
+- After a build, open the DOCX in Word once and update fields (Ctrl+A, F9) so the
+  contents and the two lists fill, or the submission looks unfinished.
+
+## Sources of truth
+
+- **Requirements:** `docs/requirements.md` (FR-01...FR-19, NFR-01...NFR-10). Add the
+  requirement there first, then code, then a row in `docs/rtm.md`. The course
+  templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
+- **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
+- **Schema:** `docs/erd.md` (ERD and the 1NF/2NF/3NF argument move with any schema
+  change). `items.tags` is the one documented deviation.
+- **Environments:** `docs/environments.md` plus `app/config.py`. A setting that
   differs between stages goes there, never inline in a route.
-- **Operations:** `docs/monitoring.md` (health, probe, alerts),
-  `docs/performance.md` (NFR-01 numbers), `docs/deploy.md` (Render runbook).
-- **Results:** `docs/report-ch4.md` — every figure must come from a command that
-  was actually run. Re-measure with `scripts/bench.py`; do not edit a number.
-- `docs/screenshots/*.png` are cited by Ch. 4 and the RTM as evidence. After a UI
-  change, re-capture them from the deployed site, not from memory.
+- **Operations:** `docs/monitoring.md`, `docs/performance.md`, `docs/deploy.md`.
+- **Results:** `docs/report-ch4.md`. Every figure must come from a command that was
+  actually run; re-measure with `scripts/bench.py`, never edit a number.
+- `docs/screenshots/*.png` are cited as evidence by Chapter 4, the RTM and the README.
+  Re-capture from the deployed site after a UI change.
+- `docs/submission-checklist.md` tracks the gap between our artefacts and the
+  lecturer's instructions; update it when a gap closes.
 - If code and docs disagree, fix the docs in the same commit.
 
 ## Conventions that bite
 
 - **Money and calories are integers** (`price_cents`, `calories`). No floats.
-- **Totals come from the database**, not the client — `db.create_order` recomputes
-  from item rows; keep it that way (FR-16).
-- **Templates:** Starlette 1.x signature is
-  `templates.TemplateResponse(request, name, context)`. The old `(name, context)`
-  form fails at render time, not at import.
-- **Session data must be JSON-serialisable** and cart keys are strings; `main.py`
-  converts to `int` at the edges.
-- Cart quantity is clamped to 1–20, the calorie target to 500–6000; tests assert both.
-- Recommendation results are `[(item_row, reason)]` and the UI shows the reason —
-  it is graded, do not drop it.
-- **The category list is cached** in `db.categories()`: any new write to `items`
-  must call `db.invalidate_menu_cache()` or the nav goes stale
+- **Totals come from the database**, not the client: `db.create_order` recomputes
+  from item rows (FR-16).
+- Templates use the Starlette 1.x signature `TemplateResponse(request, name, context)`.
+  The old `(name, context)` form fails at render time, not at import.
+- Session data must be JSON-serialisable and cart keys are strings; `main.py`
+  converts at the edges. Quantity clamps to 1-20, the calorie target to 500-6000.
+- Recommendations return `[(item_row, reason)]` and the UI shows the reason. It is
+  graded; do not drop it.
+- **The category list is cached** in `db.categories()`: any write to `items` must
+  call `db.invalidate_menu_cache()` or the nav goes stale
   (`test_menu.py::test_hiding_the_last_item_of_a_category_refreshes_the_nav`).
-- **Schema changes must be additive in `db._migrate()`.** `CREATE TABLE IF NOT
-  EXISTS` does not alter an existing `data/*.db`, so a new column has to be added
-  with `ALTER TABLE` plus a backfill (that is how `items.image` shipped). A fresh
-  seed hides the bug; an existing dev database does not.
-- **Latency comes from `X-Response-Time-ms`** (set by the middleware). Never quote
-  a client-side wall clock as the app's response time — that mistake is documented
-  in `docs/performance.md`.
+- **Schema changes must be additive in `db._migrate()`.** `CREATE TABLE IF NOT EXISTS`
+  does not alter an existing `data/*.db`; add a column with `ALTER TABLE` plus a
+  backfill (that is how `items.image` shipped). A fresh seed hides the bug.
+- **Latency comes from `X-Response-Time-ms`** (middleware). Never quote a client-side
+  wall clock as the app's response time; that mistake is written up in
+  `docs/performance.md`.
 - **`FOOD_ENV` and `SECRET_KEY` are read at import time** (`main.py` builds the
   middleware on import). `tests/conftest.py` sets `FOOD_DB`/`SECRET_KEY` to a temp
-  directory *before* importing `app`, and each fixture re-seeds with
-  `db.init_db(force=True)` — tests never touch `data/*.db`. Anything that changes
-  these variables must monkeypatch before that import.
-- **`prefers-reduced-motion` is true on this machine.** Headless Chrome, and any
-  Windows box with "show animations" off, report `reduce`, so the banner does not
-  spin or auto-advance and never reveals its fade in a screenshot. That is correct
-  behaviour, not a bug: do not "fix" it by hard-coding motion on. The carousel
-  advance is deliberately *not* gated on the media query for this reason; only the
-  spin and the fades are.
-- **The local `.venv` is Python 3.14 but CI and `render.yaml` pin 3.13.** Anything
-  3.14-only passes here and fails the build; keep syntax and stdlib calls
-  3.13-compatible.
+  directory before importing `app`, and each fixture re-seeds with
+  `db.init_db(force=True)`; tests never touch `data/*.db`. Monkeypatch these before
+  that import.
+- **`prefers-reduced-motion` is true on this machine.** Headless Chrome and any
+  Windows box with animations off report `reduce`, so the banner does not spin or
+  auto-advance. That is correct: do not hard-code motion on. The carousel advance is
+  deliberately not gated on the media query; only the spin and fades are.
+- **Local `.venv` is Python 3.14; CI and `render.yaml` pin 3.13.** Anything 3.14-only
+  passes here and fails the build.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
-  fallback to make it start.
-- The admin screen has **no authentication** by design (FR-18, documented). Never
-  describe it as secure or add it as a login feature.
+  fallback.
+- The admin screen has **no authentication** by design (FR-18). Never describe it as
+  secure, and do not turn it into a login feature.
 
 ## Git
 
 - `git pull --ff-only` before editing; if a push is rejected, pull and rebase.
   **Never force-push `main`.**
-- Branch → PR → merge only after CI is green
-  (`gh pr merge --merge --delete-branch`). Branch protection is **not** configured
-  on `main`, so this is convention, not enforcement.
-- **No AI attribution** in commit messages: no `Co-Authored-By`, no
-  "Generated with", no emoji signature. Each commit says why the change was made.
-- CI (`.github/workflows/ci.yml`) runs the tests, a coverage gate at 80%, then
-  starts the app and curls `/`. Keep it green.
-- `.github/workflows/monitor.yml` probes the deployed UAT `/health` every 30
-  minutes and does nothing until the `UAT_URL` repository variable exists. It uses
-  `--timeout 90 --retries 2 --retry-delay 20` because a free Render instance
-  sleeps: never alert on a single failed attempt.
-- `.github/workflows/uat-smoke.yml` runs `scripts/smoke_uat.py` on demand only —
-  every run writes an order, so it must not be scheduled.
+- Branch, PR, then merge only after CI is green (`gh pr merge --merge --delete-branch`).
+  Branch protection is not configured on `main`, so this is convention.
+- **No AI attribution**: no `Co-Authored-By`, no "Generated with", no emoji. Each
+  commit says why the change was made.
+- CI (`.github/workflows/ci.yml`) runs tests, a coverage gate at 80%, then starts the
+  app and curls `/`.
+- `.github/workflows/monitor.yml` probes the deployed `/health` every 30 minutes and
+  does nothing until the `UAT_URL` repository variable exists. It uses
+  `--timeout 90 --retries 2 --retry-delay 20` because a free Render instance sleeps;
+  never alert on one failed attempt.
+- `.github/workflows/uat-smoke.yml` is manual only: every run places a real order.
+- A docs-only merge still redeploys UAT, so rerun `scripts/smoke_uat.py` after one.
 
-## Status — do not overclaim
+## Status: do not overclaim
 
-Delivered: FR-01…FR-19 with tests, NFR-01…NFR-10 evidence, CI + coverage gate, ERD,
-traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook, NFR-01
-measurements, SUS instrument, protocol and scorer, report Chapters 1–5 as drafts
-(`docs/report-ch1.md` … `report-ch5.md`), the deck in `docs/slides/` (generated by
-`scripts/build_slides.py`), a timed demo script, deploy runbook and post-deploy
-acceptance test.
+Delivered: FR-01...FR-19 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
+path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
+generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
+printable usability forms, deploy runbook, acceptance test.
 
-UAT is **deployed and verified**: <https://smart-food-ordering-uat.onrender.com>
-(Render free plan, Singapore, auto-deploy from `main`, `/health` reports
-`env: uat`, `scripts/smoke_uat.py` 10/10). Pushing to `main` redeploys it, and the
-free plan rebuilds and re-seeds the database on every deploy or restart — do not
-promise that a demo order will survive.
+UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
+plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).
+The free plan re-seeds the database on every deploy or restart, so never promise a
+demo order survives.
 
-Missing and **each one is scored** — never state that these exist:
+Missing, and each one is scored. Never state that these exist:
 
-1. **A real SUS score.** The kit and the facilitator guide exist; the score needs
-   eight human participants. Do not invent responses, and never report a mean from
-   fewer than eight valid rows.
-2. **Review of the chapter drafts.** Chapters 1–5 exist as drafts. Chapter 2's
-   reference list must be checked against library copies and reformatted to the
-   RUPP template; the chapters still have to be merged into the submission format.
-3. **A rehearsal of the deck and demo.** The deck is generated and the script is
-   timed, but nobody has presented them yet, and the free UAT instance sleeps.
-4. A live webhook alert: the probe and its failure path are tested, but no real
-   outage has been alerted to a real chat.
+1. **A real SUS score.** Kit, protocol, forms and scorer exist; the score needs eight
+   human participants. Never invent responses, never report a mean from fewer than
+   eight valid rows.
+2. **A native review of the Khmer abstract.** It is written and included; only a
+   Khmer speaker can confirm the wording.
+3. **A rehearsal.** Deck and script exist, nobody has run the 15 minutes including
+   Q&A, and the free instance sleeps.
+4. **Signatures:** supervisor and member lines are blank, and the date beside each.
+5. A live webhook alert: the failure path is tested, no real outage has ever been
+   alerted to a real chat.
 
 ## Reviewing others
 
-Group 6 grades **Group 04** (Intelligent University Room Booking, LLM chatbot) and
-**Group 07** (Khmer word segmentation, BiLSTM) with the same rubric. Their code is
-theirs — review it, do not rewrite it.
+Group 06 grades Group 04 (Intelligent University Room Booking, LLM chatbot) and Group
+07 (Khmer word segmentation, BiLSTM) with the same rubric. Their code is theirs:
+review it, do not rewrite it.
