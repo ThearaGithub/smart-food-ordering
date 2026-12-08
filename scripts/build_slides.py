@@ -24,6 +24,46 @@ OUT = ROOT / "docs" / "slides" / "Group06_Smart_Food_Ordering.pptx"
 
 MEMBERS = "Khon Sotheara · Chea Sela · Khann Udomviak · Theng Sivcheng"
 
+# Timed speaker notes: 11 minutes of talk leaves 4 minutes of Q&A inside the
+# 15-minute slot the course requires.
+NOTES = {
+    1: (15, "Introduce the group and the one sentence claim: recommendation and "
+            "calories inside a single ordering flow, live on a URL."),
+    2: (50, "Three questions a paper menu cannot answer, then the two features the "
+            "course sheet fixes. Do not read the bullets; ask the room which of the "
+            "three they would struggle with."),
+    3: (45, "Eight objectives, say which five are demonstrated today and that the "
+            "eighth (SUS) is the one that needs people, which we return to at the end."),
+    4: (40, "Walk the flow once at speed: menu, dish, cart, calories, order. No "
+            "detail yet, just the shape."),
+    5: (35, "Point at the calorie badge and the filter, say the menu is 16 real "
+            "Khmer dishes with prices and kcal stored as integers."),
+    6: (70, "The first graded feature: kcal per dish, order total, target comparison "
+            "in both directions, clamped 500-6000. Say the totals are recomputed at "
+            "checkout, so the cookie cannot forge them."),
+    7: (75, "The second graded feature: three signals, weights 3/2/1, max not sum, "
+            "reason shown per suggestion. Explain why max: a sum cannot state one "
+            "reason. Mention the fallback chain."),
+    8: (50, "One process, one SQLite file, no build step. Say why: a grader can run "
+            "it with one command. Point at the failure-path table."),
+    9: (35, "Four tables, 3NF, and the one deliberate denormalisation (price snapshot "
+            "on order_items) with its reason."),
+    10: (65, "70 tests, 99% coverage, gate at 80% in CI, security tests for the "
+             "tampered cart and the forged cookie, environment tests for the three "
+             "stages."),
+    11: (45, "The measurement story: the first number was the harness, not the "
+             "server; p95 6.1 ms against a 200 ms target, and two real defects found "
+             "while measuring."),
+    12: (50, "Deployed on Render and accepted from outside by a script that places a "
+             "real order: 10/10. Say what the free tier costs us (ephemeral disk)."),
+    13: (40, "The honest slide: instrument, protocol and scorer are ready; eight "
+             "participants have not been run, so no SUS score is claimed."),
+    14: (35, "What is not done and the order we would do it in. End on the SUS run "
+             "as the next action, not a wish list."),
+    15: (15, "Stop talking. Invite questions, and offer the live URL to anyone who "
+             "wants to place an order during Q&A."),
+}
+
 INK = RGBColor(0x26, 0x19, 0x0F)
 CREAM = RGBColor(0xFD, 0xF4, 0xE8)
 WARM = RGBColor(0xFF, 0xE9, 0xD3)
@@ -405,6 +445,12 @@ def main() -> int:
     for i, slide_obj in enumerate(prs.slides, start=1):
         if 1 < i < total:
             footer(slide_obj, i, total)
+        if i in NOTES:
+            seconds, cue = NOTES[i]
+            slide_obj.notes_slide.notes_text_frame.text = f"[{seconds}s] {cue}"
+
+    planned = sum(s for s, _ in NOTES.values())
+    print(f"speaker notes: {planned}s of talk, {15 * 60 - planned}s left for Q&A")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(OUT)

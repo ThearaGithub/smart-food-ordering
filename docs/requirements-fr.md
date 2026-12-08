@@ -5,8 +5,8 @@ cover data, version history, authorisation memorandum, 1.0 Introduction,
 2.0 Business Requirements Overview, 3.0 Functional Requirements and User Impacts,
 4.0 Compliance, Appendix A, Appendix B.
 
-> Placeholders in `<< >>` need a real name or date before submission. The
-> requirement set itself is final and matches `docs/rtm.md`.
+> The requirement set is final and matches `docs/rtm.md`; the only blanks left are
+the two signature lines in the authorisation memorandum, which are signed on paper.
 
 ## Cover page
 
@@ -15,8 +15,8 @@ cover data, version history, authorisation memorandum, 1.0 Introduction,
 | Project | Smart Food Ordering System |
 | Document | Functional Requirements |
 | Group | DSE Year 3, Semester 1 — Group 06 |
-| Author | `<<author name>>` |
-| Date | `<<date>>` |
+| Author | Khon Sotheara (Group 06) |
+| Date | 8 December 2026 |
 | Version | 1.0.0 |
 
 ## Version history
@@ -25,7 +25,7 @@ cover data, version history, authorisation memorandum, 1.0 Introduction,
 |---|---|---|---|---|
 | 0.1.0 | Group 06 | 2026-11-24 | Initial FR set after the course sheet was issued | Group 06 |
 | 0.9.0 | Group 06 | 2026-12-01 | Added FR-16 (server-side totals) and FR-19 (reason shown) | Group 06 |
-| 1.0.0 | `<<Project Manager>>` | `<<date>>` | Baseline delivering the two required features and the ordering flow | Group 06 |
+| 1.0.0 | Khon Sotheara, Project Manager | 8 December 2026 | Baseline delivering the two required features and the ordering flow | Group 06 |
 
 ## Authorisation memorandum
 
@@ -44,12 +44,12 @@ this system is authorized.
 
 ```
 ________________________     ______________
-NAME                         DATE
+Khon Sotheara                DATE
 Project Manager
 
 ________________________     ______________
-NAME                         DATE
-Director
+Chea Sela                    DATE
+Director (technical lead)
 ```
 
 ## 1.0 Introduction

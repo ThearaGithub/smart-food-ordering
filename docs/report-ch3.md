@@ -66,6 +66,8 @@ browser ──HTTP──► uvicorn ──► FastAPI app
                                 └── config from environment (app/config.py)
 ```
 
+![Figure 3.1 — Component and request flow, including the health endpoint, the scheduled probe and the two-stage deployment.](report/figures/architecture.png)
+
 There is no frontend build step, no ORM, no message queue and no second service.
 This is a deliberate trade-off, stated in §2.4: it maximises reproducibility for
 whoever assesses the project and keeps every mechanism inside the report's scope.

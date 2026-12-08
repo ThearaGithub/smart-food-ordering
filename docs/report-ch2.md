@@ -206,25 +206,3 @@ ordering flow where recommendation and calorie counting are first-class, tested
 features, with a deployed instance, measured response times, traceable
 requirements and a prepared usability instrument. That is what Chapters 3 and 4
 describe.
-
-## References
-
-- Bangor, A., Kortum, P. T., & Miller, J. T. (2008). An empirical evaluation of the System Usability Scale. *International Journal of Human–Computer Interaction, 24*(6), 574–594.
-- Brooke, J. (1996). SUS: A quick and dirty usability scale. In P. W. Jordan, B. Thomas, B. A. Weerdmeester, & I. L. McClelland (Eds.), *Usability Evaluation in Industry*. Taylor & Francis.
-- Choe, E. K., Lee, N. B., Lee, B., Pratt, W., & Kientz, J. A. (2014). Understanding quantified-selfers' practices in collecting and exploring personal data. *Proceedings of CHI '14*.
-- Cordeiro, F., Epstein, D. A., Thomaz, E., Bales, E., Jagannathan, A. K., Abowd, G. D., & Fogarty, J. (2015). Barriers and negative nudges: Exploring challenges in food journaling. *Proceedings of CHI '15*.
-- Fielding, R. T. (2000). *Architectural Styles and the Design of Network-based Software Architectures* (Doctoral dissertation). University of California, Irvine.
-- Fowler, M. (2002). *Patterns of Enterprise Application Architecture*. Addison-Wesley.
-- Fowler, M. (2006). *Continuous Integration*. martinfowler.com.
-- Herlocker, J. L., Konstan, J. A., & Riedl, J. (2000). Explaining collaborative filtering recommendations. *Proceedings of CSCW '00*.
-- Humble, J., & Farley, D. (2010). *Continuous Delivery*. Addison-Wesley.
-- International Organization for Standardization. (2018). *ISO 9241-11: Ergonomics of human–system interaction — Part 11: Usability: Definitions and concepts*.
-- Kleppmann, M. (2017). *Designing Data-Intensive Applications*. O'Reilly Media.
-- Koren, Y., Bell, R., & Volinsky, C. (2009). Matrix factorization techniques for recommender systems. *Computer, 42*(8), 30–37.
-- Linden, G., Smith, B., & York, J. (2003). Amazon.com recommendations: Item-to-item collaborative filtering. *IEEE Internet Computing, 7*(1), 76–80.
-- Nielsen, J. (1994). *Usability Engineering*. Morgan Kaufmann.
-- Pressman, R. S., & Maxim, B. R. (2020). *Software Engineering: A Practitioner's Approach* (9th ed.). McGraw-Hill.
-- Ricci, F., Rokach, L., & Shapira, B. (Eds.). (2015). *Recommender Systems Handbook* (2nd ed.). Springer.
-- Sarwar, B., Karypis, G., Konstan, J., & Riedl, J. (2001). Item-based collaborative filtering recommendation algorithms. *Proceedings of WWW '01*.
-- Schafer, J. B., Frankowski, D., Herlocker, J., & Sen, S. (2007). Collaborative filtering recommender systems. In P. Brusilovsky, A. Kobsa, & W. Nejdl (Eds.), *The Adaptive Web* (LNCS 4321). Springer.
-- Sommerville, I. (2016). *Software Engineering* (10th ed.). Pearson.

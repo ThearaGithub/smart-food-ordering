@@ -31,7 +31,9 @@ Build the document with:
 
 ```bash
 pip install python-docx
-python scripts/build_report.py   # → docs/report/Group06_Final_Report.docx
+python scripts/build_report_figures.py   # → docs/report/figures/architecture.png
+python scripts/build_report.py           # → docs/report/Group06_Final_Report.docx
+python scripts/make_usability_forms.py   # → docs/usability/forms/Group06_SUS_forms.docx
 ```
 
 The script adds the RUPP front matter (cover pages, Khmer and English abstracts,
@@ -41,8 +43,9 @@ matter and Arabic numbering from Chapter 1. Word then updates the contents field
 and the two lists on open. Never edit the `.docx` directly: edit the Markdown and
 rebuild, or the next build silently discards the edit.
 
-Still outstanding in the report: the **Khmer abstract** (the group must write it)
-and the usability score. Member names and the roles table are filled in.
+The Khmer abstract lives in `report-abstract-kh.md` and is included as page i —
+**have a Khmer speaker read it before submission**. The usability score is the only
+open item that cannot be produced from this repository.
 
 ## Submission check
 

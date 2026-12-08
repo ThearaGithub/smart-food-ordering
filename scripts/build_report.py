@@ -55,12 +55,12 @@ unmet objective: the instrument, protocol and scorer are complete, and the eight
 sessions had not been run at the time of writing, so no score is claimed.
 """
 
-ABSTRACT_KH = """\
-[សូមសរសេរអរូបីយជាភាសាខ្មែរ — the Khmer abstract must be written by the group;
-it is not machine-translated here. It should summarise the same content as the
-English abstract: the problem, the two required features, the method, the
-evidence (tests, measurement, deployment) and the one unmet objective.]
-"""
+ABSTRACT_KH_FILE = ROOT / "docs" / "report-abstract-kh.md"
+ABSTRACT_KH = (
+    ABSTRACT_KH_FILE.read_text(encoding="utf-8")
+    if ABSTRACT_KH_FILE.exists()
+    else "[Khmer abstract missing: docs/report-abstract-kh.md not found.]"
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -171,7 +171,13 @@ def emit_inline(paragraph, text, bold=False, italic=False, size=12):
 # --------------------------------------------------------------------------- #
 # markdown rendering
 # --------------------------------------------------------------------------- #
-def add_table(doc, rows):
+def add_table(doc, rows, caption=None):
+    if caption:
+        cap = doc.add_paragraph()
+        cap.paragraph_format.space_before = Pt(6)
+        cap.paragraph_format.space_after = Pt(3)
+        cap.paragraph_format.line_spacing = 1.0
+        set_font(cap.add_run(caption), size=10.5, bold=True)
     header, body = rows[0], rows[1:]
     table = doc.add_table(rows=1, cols=len(header))
     table.style = "Table Grid"
@@ -192,9 +198,30 @@ def add_table(doc, rows):
     return table
 
 
-def render_markdown(doc, text: str, first_chapter: bool = False):
+STRUCTURAL = re.compile(r"^(#{1,4}\s|\||```|[-*]\s|\d+\.\s|>|!\[)")
+
+
+def gather_item(lines, i, first):
+    """Join a list item with its indented continuation lines."""
+    parts = [first.strip()]
+    i += 1
+    while i < len(lines):
+        nxt = lines[i]
+        if not nxt.strip() or STRUCTURAL.match(nxt.strip()):
+            break
+        # only indented lines continue the item; an unindented line is a new paragraph
+        if not nxt.startswith(("  ", "\t")):
+            break
+        parts.append(nxt.strip())
+        i += 1
+    return " ".join(parts), i
+
+
+def render_markdown(doc, text: str, first_chapter: bool = False, chapter: int | None = None):
     lines = text.replace("\r\n", "\n").split("\n")
     i = 0
+    table_no = 0
+    section = ""
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
@@ -216,6 +243,24 @@ def render_markdown(doc, text: str, first_chapter: bool = False):
             set_font(p.add_run("\n".join(code)), name="Consolas", size=9)
             continue
 
+        figure = re.match(r"^!\[(.+?)\]\((.+?)\)$", stripped)
+        if figure:
+            caption, path = figure.group(1), figure.group(2)
+            image = (ROOT / "docs" / path) if not path.startswith("docs/") else (ROOT / path)
+            if image.exists():
+                pic = doc.add_paragraph()
+                pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                pic.paragraph_format.space_before = Pt(6)
+                pic.paragraph_format.space_after = Pt(3)
+                pic.add_run().add_picture(str(image), width=Cm(14.5))
+                cap = doc.add_paragraph()
+                cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                cap.paragraph_format.space_after = Pt(10)
+                cap.paragraph_format.line_spacing = 1.0
+                set_font(cap.add_run(caption), size=10.5, italic=True)
+            i += 1
+            continue
+
         if stripped.startswith("|"):
             rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
@@ -223,7 +268,11 @@ def render_markdown(doc, text: str, first_chapter: bool = False):
                 if not all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
                     rows.append(cells)
                 i += 1
-            add_table(doc, rows)
+            table_no += 1
+            caption = None
+            if chapter is not None:
+                caption = f"Table {chapter}.{table_no}" + (f" — {section}" if section else "")
+            add_table(doc, rows, caption)
             continue
 
         heading = re.match(r"^(#{1,4})\s+(.*)$", stripped)
@@ -241,6 +290,8 @@ def render_markdown(doc, text: str, first_chapter: bool = False):
                 for run in p.runs:
                     set_font(run, size=14, bold=True)
             else:
+                if level == 2:
+                    section = title
                 p = doc.add_paragraph(style=f"Heading {level}")
                 p.paragraph_format.space_before = Pt(12 if level == 2 else 6)
                 p.paragraph_format.space_after = Pt(6)
@@ -250,14 +301,23 @@ def render_markdown(doc, text: str, first_chapter: bool = False):
 
         bullet = re.match(r"^[-*]\s+(.*)$", stripped)
         if bullet:
-            body_paragraph(doc, bullet.group(1), style="List Bullet")
-            i += 1
+            text, i = gather_item(lines, i, bullet.group(1))
+            body_paragraph(doc, text, style="List Bullet")
             continue
 
-        numbered = re.match(r"^\d+\.\s+(.*)$", stripped)
+        numbered = re.match(r"^(\d+)\.\s+(.*)$", stripped)
         if numbered:
-            body_paragraph(doc, numbered.group(1), style="List Number")
-            i += 1
+            text, i = gather_item(lines, i, numbered.group(2))
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(6)
+            p.paragraph_format.line_spacing = 1.5
+            p.paragraph_format.left_indent = Cm(0.9)
+            p.paragraph_format.first_line_indent = Cm(-0.9)
+            p.paragraph_format.tab_stops.add_tab_stop(Cm(0.9))
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            set_font(p.add_run(f"{numbered.group(1)}."), size=12)
+            set_font(p.add_run("\t"))
+            emit_inline(p, text)
             continue
 
         if stripped.startswith(">"):
@@ -312,11 +372,44 @@ def cover_pages(doc):
     centred(doc, DATE, size=20, bold=True, space_before=24)
 
 
-def preliminary_pages(doc):
+SEPARATOR = re.compile(r"\|[\s:\-|]+\|")
+FIGURE = re.compile(r"^!\[(.+?)\]\((.+?)\)$")
+
+
+def prescan(chapter_files):
+    """Figure captions and table index, collected before the front matter is written."""
+    figures, tables = [], []
+    for chapter, path in enumerate(chapter_files, start=1):
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        section = ""
+        table_no = 0
+        for line in text.split("\n"):
+            stripped = line.strip()
+            heading = re.match(r"^##\s+(.*)$", stripped)
+            if heading:
+                section = heading.group(1).strip()
+                continue
+            figure = FIGURE.match(stripped)
+            if figure:
+                figures.append(figure.group(1))
+                continue
+            if SEPARATOR.fullmatch(stripped):
+                table_no += 1
+                entry = f"Table {chapter}.{table_no}"
+                if section:
+                    entry += f" — {section}"
+                tables.append(entry)
+    return figures, tables
+
+
+def preliminary_pages(doc, figures, tables):
     """Front matter numbered i–viii, in the order the template's contents list gives."""
     centred(doc, "ABSTRACT IN KHMER", size=12, bold=True, space_after=12)
     for para in ABSTRACT_KH.strip().split("\n\n"):
         p = body_paragraph(doc, para)
+        # justified Khmer stretches the word gaps badly; left-align this page
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.line_spacing = 1.6
         for run in p.runs:
             set_font(run, name="Khmer OS Battambang", size=12)
 
@@ -388,14 +481,19 @@ def preliminary_pages(doc):
 
     add_page_break(doc)
     centred(doc, "LIST OF TABLES", size=12, bold=True, space_after=12)
-    body_paragraph(doc, "Tables are numbered in the order they appear; the list is generated "
-                        "from the document by Word (References → Insert Table of Figures).")
+    for entry in tables:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.0
+        set_font(p.add_run(entry), size=11)
 
     add_page_break(doc)
     centred(doc, "LIST OF FIGURES", size=12, bold=True, space_after=12)
-    body_paragraph(doc, "Figures are numbered in the order they appear. The architecture "
-                        "diagram and the ERD are source artefacts in `docs/architecture.md` and "
-                        "`docs/erd.md`; screenshots are in `docs/screenshots/`.")
+    for entry in figures:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.0
+        set_font(p.add_run(entry), size=11)
 
 
 # --------------------------------------------------------------------------- #
@@ -440,7 +538,9 @@ def main():
     page_number_field(front_footer)
     set_page_numbering(front, "lowerRoman", 1)
 
-    preliminary_pages(doc)
+    chapter_files = [ROOT / "docs" / f"report-ch{n}.md" for n in range(1, 7)]
+    figures, tables = prescan(chapter_files)
+    preliminary_pages(doc, figures, tables)
 
     body = doc.add_section(WD_SECTION.NEW_PAGE)
     body.footer.is_linked_to_previous = False
@@ -449,9 +549,13 @@ def main():
     page_number_field(body_footer)
     set_page_numbering(body, "decimal", 1)
 
-    chapters = [ROOT / "docs" / f"report-ch{n}.md" for n in range(1, 7)]
-    for index, path in enumerate(chapters):
-        render_markdown(doc, path.read_text(encoding="utf-8"), first_chapter=index == 0)
+    for index, path in enumerate(chapter_files):
+        render_markdown(
+            doc,
+            path.read_text(encoding="utf-8"),
+            first_chapter=index == 0,
+            chapter=index + 1,
+        )
         add_page_break(doc)
 
     render_markdown(doc, (ROOT / "docs" / "report-references.md").read_text(encoding="utf-8"))
