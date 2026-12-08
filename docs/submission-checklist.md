@@ -72,8 +72,10 @@ Fixed now:
 
 ## 6. What still needs a human
 
-1. **Names and signatures** — cover page author, candidate statement, supervisor
-   statement, authorisation memorandum signatories, team roles.
+1. **Signatures** — the four member names are on the cover, the candidate
+   statement and the deck, and the roles table is filled; the supervisor's name and
+   all signatures are still blank, as is the FR document's authorisation memorandum
+   (`<<Project Manager>>`, `<<date>>`).
 2. **Khmer abstract** — the format requires one; it has to be written by the group
    (a machine translation is not acceptable for a graded document).
 3. **SUS data** — eight participants; no score may be quoted until then.
