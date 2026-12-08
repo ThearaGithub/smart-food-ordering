@@ -1,6 +1,6 @@
 # Appendices
 
-## Appendix A — Requirements summary
+## Appendix A - Requirements summary
 
 Functional requirements, all implemented and traced in `docs/rtm.md`:
 
@@ -31,7 +31,7 @@ Non-functional requirements: ten, in `docs/requirements-nfr.md` (menu page under
 no secret in the repository; exact money and calories; alert on failure; one
 codebase for three stages).
 
-## Appendix B — HTTP surface
+## Appendix B - HTTP surface
 
 | Method and path | Purpose |
 |---|---|
@@ -50,7 +50,7 @@ codebase for three stages).
 | `POST /admin/items/{id}/availability` | hide or show a dish |
 | `GET /health` | status, env, database, item count |
 
-## Appendix C — Artefact index
+## Appendix C - Artefact index
 
 | Artefact | Path |
 |---|---|

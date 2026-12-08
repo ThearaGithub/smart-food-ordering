@@ -43,7 +43,7 @@ matter and Arabic numbering from Chapter 1. Word then updates the contents field
 and the two lists on open. Never edit the `.docx` directly: edit the Markdown and
 rebuild, or the next build silently discards the edit.
 
-The Khmer abstract lives in `report-abstract-kh.md` and is included as page i —
+The Khmer abstract lives in `report-abstract-kh.md` and is included as page i -
 **have a Khmer speaker read it before submission**. The usability score is the only
 open item that cannot be produced from this repository.
 

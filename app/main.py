@@ -1,4 +1,4 @@
-"""Smart Food Ordering System — FastAPI application."""
+"""Smart Food Ordering System - FastAPI application."""
 
 from __future__ import annotations
 

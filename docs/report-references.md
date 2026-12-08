@@ -10,7 +10,7 @@ Numbered in IEEE style, in order of first citation.
 [6] Y. Koren, R. Bell, and C. Volinsky, "Matrix factorization techniques for recommender systems," Computer, vol. 42, no. 8, pp. 30–37, 2009.
 [7] J. B. Schafer, D. Frankowski, J. Herlocker, and S. Sen, "Collaborative filtering recommender systems," in The Adaptive Web, LNCS 4321. Berlin: Springer, 2007.
 [8] J. L. Herlocker, J. A. Konstan, and J. Riedl, "Explaining collaborative filtering recommendations," in Proc. CSCW '00, 2000.
-[9] International Organization for Standardization, ISO 9241-11: Ergonomics of human–system interaction — Part 11: Usability: Definitions and concepts, 2018.
+[9] International Organization for Standardization, ISO 9241-11: Ergonomics of human–system interaction - Part 11: Usability: Definitions and concepts, 2018.
 [10] J. Nielsen, Usability Engineering. San Francisco, CA: Morgan Kaufmann, 1994.
 [11] J. Brooke, "SUS: A quick and dirty usability scale," in Usability Evaluation in Industry, P. W. Jordan et al., Eds. London: Taylor & Francis, 1996.
 [12] A. Bangor, P. T. Kortum, and J. T. Miller, "An empirical evaluation of the System Usability Scale," Int. J. Human–Computer Interaction, vol. 24, no. 6, pp. 574–594, 2008.

@@ -1,4 +1,4 @@
-# NFR-01 — measured response times
+# NFR-01 - measured response times
 
 Target: **menu page under 200 ms** with the seeded menu, on the demo laptop
 (`docs/requirements.md`, NFR-01).
@@ -7,15 +7,15 @@ Target: **menu page under 200 ms** with the seeded menu, on the demo laptop
 
 `scripts/bench.py` sends 100–200 requests per endpoint against a local `uvicorn`
 with a freshly seeded database, at concurrency 1, 5 and 20. Every request is a
-full page render — template, queries, session cookie — on a database of 16 dishes
+full page render - template, queries, session cookie - on a database of 16 dishes
 and 12 historical orders.
 
 Two numbers are reported per endpoint, because they answer different questions:
 
-- **srv** — the value of the `X-Response-Time-ms` header, set by the access-log
+- **srv** - the value of the `X-Response-Time-ms` header, set by the access-log
   middleware. This is time inside the app: queue wait for a worker thread plus the
   handler itself.
-- **rtt** — wall clock measured by the client. At concurrency 20 the benchmark
+- **rtt** - wall clock measured by the client. At concurrency 20 the benchmark
   client costs more than the request, so this column is diagnostic, not the
   requirement.
 
@@ -24,7 +24,7 @@ python -m uvicorn app.main:app --port 8032
 python scripts/bench.py --url http://127.0.0.1:8032 --requests 100 --concurrency 1
 ```
 
-## Result — 7 December 2026, Python 3.14.10, Windows 11, laptop CPU
+## Result - 7 December 2026, Python 3.14.10, Windows 11, laptop CPU
 
 Server-side time in ms, 100 requests per endpoint per run, `p50 / p95 / max`:
 
@@ -37,7 +37,7 @@ Server-side time in ms, 100 requests per endpoint per run, `p50 / p95 / max`:
 | `/health` | 3.1 / 6.3 / 52.2 | 8.7 / 14.6 / 74.7 | 31.4 / 55.7 / 80.9 |
 
 Against the requirement: **menu p50 3.9 ms and p95 6.1 ms at rest; p95 75.9 ms at
-concurrency 20 — every figure below 200 ms.** 1000 requests, 0 failures.
+concurrency 20 - every figure below 200 ms.** 1000 requests, 0 failures.
 
 ## What was fixed, and what the fix was worth
 
@@ -52,7 +52,7 @@ Two problems were found while measuring:
    **0.1 µs**. Roughly 0.7 ms per page, which matters at 20 concurrent requests
    and is irrelevant at one.
 
-That is 0.7 ms of a 3.9 ms page — real, but not the reason the earlier report
+That is 0.7 ms of a 3.9 ms page - real, but not the reason the earlier report
 showed a p95 above 200 ms. The earlier numbers were wall-clock at concurrency 20
 and were dominated by the benchmark client and worker-queue wait. The honest
 statement is: **the menu page costs ~4 ms of work; the rest of the latency is
@@ -79,5 +79,5 @@ queueing, and the target holds up to concurrency 20.**
 The first version of this benchmark reported only wall-clock time and produced
 69.5 ms p50 / 182.4 ms p95 for the menu. Those numbers measured the benchmark:
 `urllib` + threads on one laptop. The `X-Response-Time-ms` header exists so this
-cannot be confused again — `scripts/bench.py` reads it, and the access log prints
+cannot be confused again - `scripts/bench.py` reads it, and the access log prints
 the same value.

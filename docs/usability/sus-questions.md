@@ -15,7 +15,7 @@ Show these ten statements in this order. Response scale: 1 = strongly disagree,
 10. I needed to learn a lot of things before I could get going with this system.
 
 Odd-numbered items are positive, even-numbered are negative. Do not reorder the
-statements or translate them loosely — the score is only comparable to published
+statements or translate them loosely - the score is only comparable to published
 SUS results if the wording is the standard one.
 
 ## Follow-up questions (asked after the form)

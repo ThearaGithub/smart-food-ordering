@@ -2,17 +2,17 @@
 
 Two signals, in order:
 
-1. **Co-occurrence** — items that other customers ordered in the *same order* as
+1. **Co-occurrence** - items that other customers ordered in the *same order* as
    something already in the cart. This is the "customers who ordered this also
    ordered" signal and needs no model, only the order history.
-2. **History tags** — for a signed-in customer with past orders, items sharing
+2. **History tags** - for a signed-in customer with past orders, items sharing
    tags with what they bought before.
 
 Cold start (no history, empty cart) falls back to **popularity**, so the page is
 never empty.
 
 Every returned item carries the reason it was suggested, which the UI shows as a
-badge — recommendations that cannot be explained are hard to demo or grade.
+badge - recommendations that cannot be explained are hard to demo or grade.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# Chapter 1 — Introduction
+# Chapter 1: Introduction
 
 ## 1.1 Background
 
@@ -17,7 +17,7 @@ from specialist apps into mainstream use, and the research on it is consistent
 about one thing: the barrier is not missing information, it is the effort of
 entering it ([1]; [2]).
 An ordering system is in an unusually good position to remove that effort, because
-the customer is already choosing individual dishes and quantities — the data a
+the customer is already choosing individual dishes and quantities - the data a
 calorie counter needs is a by-product of ordering.
 
 The same is true of recommendations. A menu of sixteen dishes is browsable, but a
@@ -33,7 +33,7 @@ This project is the Project Practicum I deliverable for Group 06 of the Departme
 of Software Engineering (DSE), Royal University of Phnom Penh (RUPP). The course
 sheet fixes two features that carry most of the marks: a **personalised
 recommendation** and a **food calorie counter**. Everything else in the system
-exists to make those two features meaningful — a menu to recommend from, a cart
+exists to make those two features meaningful - a menu to recommend from, a cart
 whose calories can be counted, and a checkout that produces the order the counter
 describes.
 
@@ -114,16 +114,16 @@ The work followed a lightweight incremental process rather than a single
 waterfall pass, because the two graded features interact with the ordering flow and
 the requirements sheet left the details of that flow open. Requirements were
 written first and given identifiers, so that every later decision could point at
-one. Implementation proceeded in vertical slices — menu, then cart and calories,
+one. Implementation proceeded in vertical slices - menu, then cart and calories,
 then recommendations, then checkout and history, then environments and deployment
-— each slice ending in tests. Each change reached `main` through a branch and a
+- each slice ending in tests. Each change reached `main` through a branch and a
 pull request whose CI run had to pass before merge, and the deployed UAT instance
 was re-checked after every merge that touched the application.
 
 The architecture is deliberately the smallest one that satisfies the requirements:
 FastAPI with Jinja templates, SQLite for storage, and a signed cookie for the
 session cart. There is no frontend build step and no ORM, so the whole system can
-be read, reproduced and explained in the report — which is part of what the
+be read, reproduced and explained in the report - which is part of what the
 assessment asks for.
 
 ## 1.7 Structure of this report

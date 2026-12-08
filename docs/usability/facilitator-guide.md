@@ -1,9 +1,9 @@
-# SUS session — facilitator guide
+# SUS session - facilitator guide
 
 For whoever runs the eight sessions. The protocol is in `README.md`; this file is
 the part that is read aloud and the part that is easy to get wrong.
 
-Time: **10–12 minutes per participant**. Two people make it easier — a facilitator
+Time: **10–12 minutes per participant**. Two people make it easier - a facilitator
 who reads and a note-taker who writes.
 
 ## Before each session
@@ -17,7 +17,7 @@ who reads and a note-taker who writes.
 
 ## Read this aloud, exactly
 
-> "Thanks for helping. I'm testing the app, not you — there are no wrong answers.
+> "Thanks for helping. I'm testing the app, not you - there are no wrong answers.
 > You'll do three short tasks on this food ordering site, then answer ten questions
 > about how it felt. I can't answer questions about the interface during the tasks,
 > because I need to see how it reads to someone new. Please think aloud if it's
@@ -49,7 +49,7 @@ session on request.
 
 **May not:** point at the screen, name a button, say "it's under the picture", or
 explain the calorie target. If they are stuck for 3 minutes, mark the task failed,
-move on and write down exactly where they stopped — that sentence is the useful
+move on and write down exactly where they stopped - that sentence is the useful
 data.
 
 While they work, write down **only what you see**, in their words where possible:
@@ -67,7 +67,7 @@ Then ask, and write the answers verbatim:
 
 ## Recording
 
-Append one row per participant to `responses.csv` — answers on the 1–5 scale
+Append one row per participant to `responses.csv` - answers on the 1–5 scale
 (1 = strongly disagree … 5 = strongly agree) in the order of `sus-questions.md`.
 Then add the line to the table in `README.md`:
 
@@ -86,14 +86,14 @@ mean before eight valid rows exist, and never edit a row after the fact.
 
 ## Pitfalls that invalidate a session
 
-- **A group member as participant** — they know the UI; the score becomes a
+- **A group member as participant** - they know the UI; the score becomes a
   courtesy score.
-- **Explaining the interface** — turns a usability test into a tutorial.
-- **Leading the SUS** — reading the statements aloud invites them to agree; hand
+- **Explaining the interface** - turns a usability test into a tutorial.
+- **Leading the SUS** - reading the statements aloud invites them to agree; hand
   over the paper/form and stay quiet.
-- **Missing answers** — a blank item cannot be scored; ask them to complete it
+- **Missing answers** - a blank item cannot be scored; ask them to complete it
   before they leave.
-- **Same person twice** — that is one participant, not two.
+- **Same person twice** - that is one participant, not two.
 
 ## How to read the result
 

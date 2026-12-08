@@ -1,4 +1,4 @@
-# Chapter 4 — Data Analysis and Results
+# Chapter 4: Data Analysis and Results
 
 Every number below was produced by running the code in this repository; the
 command that produced it is named. Nothing here is estimated.
@@ -30,7 +30,7 @@ constraints reject negative or zero values, categories are constrained by the
 application's own list, and availability is a boolean rather than a parsed string.
 
 **Feature engineering.** Two derived features are the ones the algorithms use.
-*Co-occurrence counts* are computed at query time from `order_items` — how often a
+*Co-occurrence counts* are computed at query time from `order_items` - how often a
 candidate dish appears in the same past order as something already in the cart.
 *Tag overlap* is the count of tags a candidate shares with the dishes in the
 customer's own order history, with tags stored as a comma-separated string and
@@ -48,8 +48,8 @@ unmeasurable at this corpus size rather than estimated (Chapter 5).
 ## 4.2 What was built
 
 Group 06 delivered a server-rendered web application with the two features the
-course sheet requires — **personalised recommendation** and a **food calories
-counter** — plus the surrounding ordering flow they need to be meaningful.
+course sheet requires - **personalised recommendation** and a **food calories
+counter** - plus the surrounding ordering flow they need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
@@ -61,11 +61,11 @@ counter** — plus the surrounding ordering flow they need to be meaningful.
 
 The interface the requirements describe, on the deployed instance:
 
-![Figure 4.1 — Menu page at 1280 px: category filter, search, per-dish price and calorie badge.](screenshots/menu-desktop.png)
+![Figure 4.1 - Menu page at 1280 px: category filter, search, per-dish price and calorie badge.](screenshots/menu-desktop.png)
 
-![Figure 4.2 — Item page: calories, tags, and recommendations with their stated reason.](screenshots/item-detail.png)
+![Figure 4.2 - Item page: calories, tags, and recommendations with their stated reason.](screenshots/item-detail.png)
 
-![Figure 4.3 — Cart at 390 px: one column, quantity controls, money and calorie totals, and the target comparison.](screenshots/cart-mobile.png)
+![Figure 4.3 - Cart at 390 px: one column, quantity controls, money and calorie totals, and the target comparison.](screenshots/cart-mobile.png)
 
 ## 4.3 Functional results
 
@@ -74,13 +74,13 @@ code and to a test in `docs/rtm.md`.
 
 Evidence that the requirements hold, not that the pages render:
 
-- **Totals cannot be tampered with** — `POST /checkout` re-reads every price and
+- **Totals cannot be tampered with** - `POST /checkout` re-reads every price and
   calorie value from the database; the session holds only item ids and
   quantities (`test_checkout.py`).
-- **Recommendations explain themselves** — each suggestion carries its reason
+- **Recommendations explain themselves** - each suggestion carries its reason
   ("ordered with your cart", "matches your history", "popular"), asserted in
   `test_recommend.py`, because the reason is graded, not decorative.
-- **Calorie counter** — order total compared against a 500–6000 kcal target,
+- **Calorie counter** - order total compared against a 500–6000 kcal target,
   clamped and tested at both bounds (`test_cart.py`).
 
 ### 4.3.1 Manual pass in a real browser
@@ -114,7 +114,7 @@ of the same dish assembled from Three.js primitives, drag-to-spin, auto-advancin
 through five dishes every 5.5 s or by dot. No model files are shipped. Three.js is
 a pinned CDN import that the menu page loads and nothing else does; the photo in
 the banner is plain HTML, so a browser without WebGL, or a blocked CDN, still sees
-a real dish and a working menu. The 3D is decoration — no ordering path depends on
+a real dish and a working menu. The 3D is decoration - no ordering path depends on
 it. `prefers-reduced-motion` stops the spin and the fades; the carousel still
 advances, because the Windows "animations off" setting reports exactly this query
 and a frozen banner is not an accessibility win.
@@ -133,8 +133,8 @@ suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
-Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 — 3000
-requests, 0 failures — using the app's own `X-Response-Time-ms` header rather than
+Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 3000
+requests, 0 failures - using the app's own `X-Response-Time-ms` header rather than
 the client's wall clock.
 
 ## 4.5 Usability (SUS)
@@ -178,7 +178,7 @@ an open question and is reported as open.
   network, not the application.
 - One limitation is unchanged and stated: the free plan's disk is ephemeral, so
   the UAT database is rebuilt and re-seeded on each deploy or restart. Every
-  test order placed above will be gone after the next deploy — acceptable for a
+  test order placed above will be gone after the next deploy - acceptable for a
   demo environment, not acceptable for Prod.
 
 ## 4.7 Results summary and insights

@@ -55,24 +55,24 @@ what makes the two graded algorithms testable without HTTP. A second front end
 
 Named honestly, because the rubric asks which patterns are used:
 
-- **Layered architecture** — routing / data access / domain logic separated by module.
-- **Session state pattern** — the cart lives in the signed cookie, the database is
+- **Layered architecture** - routing / data access / domain logic separated by module.
+- **Session state pattern** - the cart lives in the signed cookie, the database is
   the source of truth for prices (`fowler, 2002` territory).
-- **Cache-aside** — the category list is computed once and invalidated explicitly on
+- **Cache-aside** - the category list is computed once and invalidated explicitly on
   writes (`db.invalidate_menu_cache()`), replacing a per-render query.
-- **Strategy-like selection** — the three recommendation signals are separate
+- **Strategy-like selection** - the three recommendation signals are separate
   functions combined by a fixed weighting, so a signal can be replaced without
   touching the route.
-- **Health endpoint / synthetic transaction** — `/health` plus `scripts/smoke_uat.py`.
+- **Health endpoint / synthetic transaction** - `/health` plus `scripts/smoke_uat.py`.
 
 Not present, and not claimed: dependency injection framework, ORM/repository
 abstraction, event bus, CQRS.
 
 ## Cross-cutting decisions
 
-- **Money and calories are integers** — cents and kcal; formatting happens in a
+- **Money and calories are integers** - cents and kcal; formatting happens in a
   Jinja filter only.
-- **Server-side totals** — the client never sends a price.
-- **One variable selects the stage** — `FOOD_ENV`; no stage-specific code branches.
-- **Progressive enhancement** — every page works without JavaScript; the 3D banner
+- **Server-side totals** - the client never sends a price.
+- **One variable selects the stage** - `FOOD_ENV`; no stage-specific code branches.
+- **Progressive enhancement** - every page works without JavaScript; the 3D banner
   is decorative and `aria-hidden`.

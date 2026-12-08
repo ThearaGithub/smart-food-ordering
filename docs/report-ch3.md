@@ -1,4 +1,4 @@
-# Chapter 3 — Methodology and Tools
+# Chapter 3: Methodology and Tools
 
 This chapter describes how the system was specified, designed, built, tested,
 measured and deployed. The order follows the work: requirements first, then
@@ -66,7 +66,7 @@ browser ──HTTP──► uvicorn ──► FastAPI app
                                 └── config from environment (app/config.py)
 ```
 
-![Figure 3.1 — Component and request flow, including the health endpoint, the scheduled probe and the two-stage deployment.](report/figures/architecture.png)
+![Figure 3.1 - Component and request flow, including the health endpoint, the scheduled probe and the two-stage deployment.](report/figures/architecture.png)
 
 There is no frontend build step, no ORM, no message queue and no second service.
 This is a deliberate trade-off, stated in §2.4: it maximises reproducibility for
@@ -80,8 +80,8 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 | `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 112 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 30 statements |
-| `app/templates/` | 7 Jinja templates, one shared base | — |
-| `app/static/` | one stylesheet, dish photos, two optional scripts | — |
+| `app/templates/` | 7 Jinja templates, one shared base | - |
+| `app/static/` | one stylesheet, dish photos, two optional scripts | - |
 
 The route table is the interface: `GET /` (menu with search and category),
 `GET /items/{id}`, `POST /cart/add`, `GET /cart`, `POST /cart/update`,
@@ -154,7 +154,7 @@ Design decisions that follow from the requirements:
 The cart itself is **not** stored in the database. It lives in Starlette's signed
 cookie session as `{item_id: quantity}` with string keys, and is converted to
 integers at the edges. This satisfies the requirements without an accounts feature,
-at the cost that the history follows the browser rather than the person — a
+at the cost that the history follows the browser rather than the person - a
 limitation recorded in §5.4.
 
 ## 3.5 Recommendation algorithm
@@ -181,7 +181,7 @@ score(j) = max( 3·co(j), 2·hist(j), 1·pop(j) )                 (best signal w
 
 Taking the maximum rather than a sum means a strong co-occurrence match is not
 drowned out by popularity, and that each suggestion can name the single reason
-that produced it — which satisfies FR-19 and makes the demo honest.
+that produced it - which satisfies FR-19 and makes the demo honest.
 
 ### 3.5.2 Fallbacks
 
@@ -200,8 +200,8 @@ the reason as a badge under each suggestion.
 ### 3.5.3 Cost
 
 All three signals are single SQL queries over the order tables; there is no model,
-no training step and no background job. On the seeded database the item page — the
-heaviest page, because it also recommends — costs 5.2 ms p50 locally
+no training step and no background job. On the seeded database the item page - the
+heaviest page, because it also recommends - costs 5.2 ms p50 locally
 (`docs/performance.md`). A learned ranker would add a fitting pipeline for accuracy
 that a sixteen-dish catalogue cannot use; that is stated as future work in §5.5.
 
@@ -275,7 +275,7 @@ local server.
 The important methodological point is **what is measured**:
 
 - the reported number is the `X-Response-Time-ms` header set by the application's
-  middleware — time inside the app;
+  middleware - time inside the app;
 - the client's wall clock is recorded too, but as a diagnostic, because at
   concurrency 20 it measures the benchmark client more than the server.
 
@@ -315,8 +315,8 @@ Protocol (`docs/usability/`): eight participants outside the group, one at a tim
 
 Success is judged by the outcome, not the route taken. Participants then complete
 the ten SUS statements alone; answers are recorded in `responses.csv` and scored by
-`scripts/sus_score.py`, which applies the standard formula — odd items
-`answer − 1`, even items `5 − answer`, sum × 2.5 — and prints per-participant
+`scripts/sus_score.py`, which applies the standard formula - odd items
+`answer − 1`, even items `5 − answer`, sum × 2.5 - and prints per-participant
 scores plus mean and standard deviation.
 
 **Status.** The instrument, protocol and scorer are complete; the sessions have not

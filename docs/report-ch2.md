@@ -1,4 +1,4 @@
-# Chapter 2 — Literature Review
+# Chapter 2: Literature Review
 
 > **Note to the group.** The sources below are real, published works and are cited
 > by author and year in the text. Before submission, check each entry against a
@@ -30,7 +30,7 @@ Recommender systems are usually described in three families
   either side.
 
 The two features of CF that matter for a small system are that it requires **no
-domain knowledge** — no chef has to tag every dish with 30 attributes — and that
+domain knowledge** - no chef has to tag every dish with 30 attributes - and that
 its output is **easy to explain** in the language of the interface: "customers who
 ordered this also ordered that".
 
@@ -106,8 +106,8 @@ with a target the customer sets once.
 A second consequence concerns presentation. Research on nutrition interfaces
 repeatedly notes that a number without a frame of reference is not actionable, and
 that over-target messaging can feel punitive. This project therefore shows both
-directions explicitly — "1050 kcal left of your 1500 kcal target" and, when it
-happens, how far over the order goes — instead of a red warning, and the target is
+directions explicitly - "1050 kcal left of your 1500 kcal target" and, when it
+happens, how far over the order goes - instead of a red warning, and the target is
 capped at 6000 kcal so a typo cannot silently distort the display.
 
 ## 2.3 Usability evaluation
@@ -116,14 +116,14 @@ Usability is defined in ISO 9241-11 as the extent to which a system can be used 
 specified users to achieve specified goals with effectiveness, efficiency and
 satisfaction ([9]). Nielsen's engineering treatment
 ([10]) supplies both the definition and the practical
-instruments — heuristic evaluation and user testing — that most course projects
+instruments - heuristic evaluation and user testing - that most course projects
 copy.
 
 The System Usability Scale ([11]) is the instrument used
 here: ten statements, five-point agreement, alternating positive and negative,
 scored to a single 0–100 number by a fixed formula. Its advantages for a student
 project are that it is short enough to administer in ten minutes, it is free, and
-it is comparable — [12] analysed a large
+it is comparable - [12] analysed a large
 corpus and concluded that a score above 85 corresponds to "excellent" on their
 adjective scale. That is the origin of the rubric's 85 threshold.
 
@@ -142,7 +142,7 @@ a Jinja template and a static file mount can live in one process, which keeps th
 whole system reproducible with `python -m uvicorn app.main:app` and no build step
 ([NFR-08](requirements.md)).
 
-The architectural alternative — a single-page frontend calling a JSON API — is well
+The architectural alternative - a single-page frontend calling a JSON API - is well
 described in the wider literature on service-oriented design
 ([13]). It is the right default when the client is a
 product in itself, but it doubles the surface a grader has to reproduce, and it
@@ -153,7 +153,7 @@ trade-off, not an oversight.
 Persistence choices are discussed at length in [14],
 including the observation that SQLite is a legitimate database for single-node
 workloads and a poor fit for anything needing concurrent writers across hosts. The
-requirement here is a menu of sixteen rows, an order history and a demo — SQLite
+requirement here is a menu of sixteen rows, an order history and a demo - SQLite
 fits, provided the deployment accepts that its disk is ephemeral (§3.9).
 
 Fielding's REST dissertation ([15]) underpins the resource
@@ -200,7 +200,7 @@ Three conclusions follow from the review.
 3. **Usability must be measured, not asserted.** The 85 threshold has a published
    basis, and a SUS score without administered tasks is not evidence.
 
-The gap is not algorithmic novelty — this is a deliberately conventional
+The gap is not algorithmic novelty - this is a deliberately conventional
 recommender on a small dataset. The gap is **integration and evidence**: a complete
 ordering flow where recommendation and calorie counting are first-class, tested
 features, with a deployed instance, measured response times, traceable

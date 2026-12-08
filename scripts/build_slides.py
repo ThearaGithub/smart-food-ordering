@@ -193,7 +193,7 @@ def main() -> int:
     prs.slide_width, prs.slide_height = W, H
     total = 15
 
-    # 1 — title
+    # 1 - title
     s = slide(prs, WALNUT)
     text(s, Inches(0.9), Inches(2.0), Inches(11.5), Inches(0.4),
          "PROJECT PRACTICUM I · GROUP 06", size=14, color=ACCENT, bold=True)
@@ -207,12 +207,12 @@ def main() -> int:
     text(s, Inches(0.9), Inches(5.6), Inches(11), Inches(0.4),
          "Live: smart-food-ordering-uat.onrender.com", size=15, color=ACCENT, bold=True)
 
-    # 2 — the problem
+    # 2 - the problem
     s = slide(prs)
     header(s, "The problem a paper menu cannot solve", "WHY THIS EXISTS")
     text(s, Inches(0.9), Inches(1.8), Inches(5.9), Inches(4.2), [
         "A customer on a phone needs three answers before ordering:",
-        (18, "what is on offer that fits what I want — filter by category, tag, calories"),
+        (18, "what is on offer that fits what I want - filter by category, tag, calories"),
         (18, "what will this cost me, in money and in calories, before I commit"),
         (18, "what should I pick, when I do not know the menu"),
         (18, "A printed menu answers none of them, and the shop keeps no record of demand."),
@@ -224,7 +224,7 @@ def main() -> int:
         (16, "Everything else exists to make those two meaningful: a menu to recommend from, a cart whose calories can be counted, a checkout that produces the order."),
     ], color=INK)
 
-    # 3 — objectives
+    # 3 - objectives
     s = slide(prs)
     header(s, "Eight objectives, one row each", "OBJECTIVES")
     table(s, [
@@ -236,11 +236,11 @@ def main() -> int:
         ["O5", "Automated verification with a gate", "70 tests, 99%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "p50 3.9 ms / p95 6.1 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
-        ["O8", "SUS usability score", "instrument ready — sessions pending"],
+        ["O8", "SUS usability score", "instrument ready - sessions pending"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(0.7), Inches(6.0), Inches(4.8)], size=13)
 
-    # 4 — what it does
+    # 4 - what it does
     s = slide(prs)
     header(s, "What the system does", "THE PRODUCT")
     text(s, Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.6), [
@@ -254,19 +254,19 @@ def main() -> int:
     ])
     picture(s, SHOTS / "item-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
 
-    # 5 — menu
+    # 5 - menu
     s = slide(prs)
     header(s, "The menu", "SCREEN")
     picture(s, SHOTS / "uat-live.png", Inches(1.1), Inches(1.8), Inches(7.4), Inches(4.6))
     text(s, Inches(9.2), Inches(1.9), Inches(3.4), Inches(4.2), [
         (16, "Cards carry the photo, the category colour and the calorie badge"),
-        (16, "Banner: real photo beside a 3D model of the same dish — decoration only, fails back to the photo"),
+        (16, "Banner: real photo beside a 3D model of the same dish - decoration only, fails back to the photo"),
         (14, "Drag to spin, or it cycles every 5.5 s"),
     ])
 
-    # 6 — calorie counter
+    # 6 - calorie counter
     s = slide(prs)
-    header(s, "Graded feature 1 — the calorie counter", "FEATURES")
+    header(s, "Graded feature 1 - the calorie counter", "FEATURES")
     text(s, Inches(0.9), Inches(1.8), Inches(6.0), Inches(4.6), [
         (18, "Calories are a by-product of ordering, not a form to fill in"),
         (16, "every dish stores kcal; shown on menu, item page and cart line"),
@@ -277,9 +277,9 @@ def main() -> int:
     ])
     picture(s, SHOTS / "cart-mobile.png", Inches(8.9), Inches(1.8), Inches(2.6), Inches(4.6))
 
-    # 7 — recommendation
+    # 7 - recommendation
     s = slide(prs)
-    header(s, "Graded feature 2 — personalised recommendation", "FEATURES")
+    header(s, "Graded feature 2 - personalised recommendation", "FEATURES")
     table(s, [
         ["Signal", "Where it comes from", "Weight", "Reason shown"],
         ["Co-occurrence", "orders containing one of your cart items", "3", "ordered with your cart"],
@@ -288,33 +288,33 @@ def main() -> int:
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.3), Inches(5.0), Inches(1.2), Inches(3.0)], size=13)
     text(s, Inches(0.9), Inches(3.6), Inches(11.4), Inches(2.8), [
-        (16, "score(j) = max(3·co-occurrence, 2·history, 1·popularity) — the best signal wins, so each suggestion can name one reason"),
+        (16, "score(j) = max(3·co-occurrence, 2·history, 1·popularity) - the best signal wins, so each suggestion can name one reason"),
         (16, "Fallbacks are explicit: empty cart → popularity; no co-occurrence → history tags"),
         (16, "No model, no training pipeline: 12 seed orders demonstrate it and 16 dishes do not justify machine learning"),
-        (16, "The reason is graded, so it is part of the feature — not a tooltip"),
+        (16, "The reason is graded, so it is part of the feature - not a tooltip"),
     ])
 
-    # 8 — architecture
+    # 8 - architecture
     s = slide(prs)
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2 templates, SQLite via sqlite3, signed-cookie session"),
         (16, "13 routes: menu, item, cart, checkout, orders, admin, /health"),
-        (16, "Middleware stamps X-Response-Time-ms — the number the benchmark reads"),
+        (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
         (16, "JavaScript is decoration only: 3D banner and scroll reveal, both optional"),
     ])
     text(s, Inches(7.4), Inches(1.7), Inches(5.0), Inches(4.6), [
         ("MODULES",),
-        (15, "main.py — routes, middleware, lifespan"),
-        (15, "db.py — schema, seed, SQL, migrations"),
-        (15, "recommend.py — three signals"),
-        (15, "config.py — dev / uat / prod"),
+        (15, "main.py - routes, middleware, lifespan"),
+        (15, "db.py - schema, seed, SQL, migrations"),
+        (15, "recommend.py - three signals"),
+        (15, "config.py - dev / uat / prod"),
         ("WHY NOT REACT",),
         (15, "Doubles what the assessor must reproduce, for no requirement it satisfies"),
     ])
 
-    # 9 — data
+    # 9 - data
     s = slide(prs)
     header(s, "Data model", "DESIGN")
     table(s, [
@@ -326,13 +326,13 @@ def main() -> int:
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.0), Inches(7.6), Inches(1.9)], size=13)
     text(s, Inches(0.9), Inches(3.9), Inches(11.4), Inches(2.4), [
-        (16, "Integers for money and calories — no float disagreement, ever"),
+        (16, "Integers for money and calories - no float disagreement, ever"),
         (16, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
         (16, "1NF–3NF argued in docs/erd.md; items.tags is the one documented deviation"),
         (16, "Schema changes are additive (ALTER + backfill) so an existing database still boots"),
     ])
 
-    # 10 — testing
+    # 10 - testing
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
@@ -353,7 +353,7 @@ def main() -> int:
         (14, "The screenshot proves the page renders; the smoke test proves an order completes."),
     ])
 
-    # 11 — performance
+    # 11 - performance
     s = slide(prs)
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
@@ -365,19 +365,19 @@ def main() -> int:
     ], Inches(0.9), Inches(1.7), Inches(9.4),
         [Inches(4.6), Inches(1.6), Inches(1.6), Inches(1.6)], size=13)
     text(s, Inches(0.9), Inches(4.2), Inches(11.4), Inches(2.2), [
-        (16, "Target: menu page under 200 ms — met at every concurrency tested"),
+        (16, "Target: menu page under 200 ms - met at every concurrency tested"),
         (16, "Numbers come from the app's own X-Response-Time-ms header, not the client clock"),
-        (15, "The first benchmark reported 182 ms p95 and measured the harness; two real defects hid behind it — a leaked connection and a per-render category query"),
-        (15, "Deployed: menu p50 1.7 ms server-side, ~140 ms round trip Phnom Penh → Singapore — network, not app"),
+        (15, "The first benchmark reported 182 ms p95 and measured the harness; two real defects hid behind it - a leaked connection and a per-render category query"),
+        (15, "Deployed: menu p50 1.7 ms server-side, ~140 ms round trip Phnom Penh → Singapore - network, not app"),
     ])
 
-    # 12 — deploy and monitor
+    # 12 - deploy and monitor
     s = slide(prs)
     header(s, "Deployed, then accepted", "OPERATIONS")
     text(s, Inches(0.9), Inches(1.7), Inches(6.0), Inches(4.6), [
         (17, "Render free plan, Singapore, auto-deploy from main"),
         (16, "GET /health → {status, env, database, items}; 503 when the database fails"),
-        (16, "GitHub probe every 30 min with retries — a sleeping free instance is not an outage"),
+        (16, "GitHub probe every 30 min with retries - a sleeping free instance is not an outage"),
         (16, "scripts/smoke_uat.py places a real order from outside"),
         (15, "Known limit: free disk is ephemeral, so demo orders vanish on restart"),
     ])
@@ -390,30 +390,30 @@ def main() -> int:
         (15, "Health, menu, dish, cart, checkout, order page"),
     ])
 
-    # 13 — usability
+    # 13 - usability
     s = slide(prs)
     header(s, "Usability: instrument ready, sessions pending", "SUS")
     text(s, Inches(0.9), Inches(1.7), Inches(6.1), Inches(4.6), [
         (17, "System Usability Scale: 10 statements, 5-point, scored 0–100"),
-        (16, "85+ is “excellent” on the published adjective scale — that is where the rubric's 85 comes from"),
+        (16, "85+ is “excellent” on the published adjective scale - that is where the rubric's 85 comes from"),
         (16, "8 outside participants, 10–12 minutes, tasks read aloud and not explained"),
         (16, "Responses CSV + sus_score.py apply the standard formula"),
     ])
     text(s, Inches(7.4), Inches(1.7), Inches(5.0), Inches(4.6), [
         ("THE THREE TASKS",),
         (15, "Find a spicy dish and add it"),
-        (15, "You want ~1,500 kcal today — does this order fit?"),
+        (15, "You want ~1,500 kcal today - does this order fit?"),
         (15, "Place the order and say the total"),
         ("STATUS",),
         (15, "No participants run yet, so no score is claimed anywhere in this project"),
     ])
 
-    # 14 — limitations and next
+    # 14 - limitations and next
     s = slide(prs)
     header(s, "What is not done, and what comes next", "HONESTLY")
     text(s, Inches(0.9), Inches(1.7), Inches(5.8), Inches(4.6), [
         ("LIMITS",),
-        (15, "SUS not measured — the one objective without data"),
+        (15, "SUS not measured - the one objective without data"),
         (15, "Identity is the browser, not the person"),
         (15, "12 seed orders: co-occurrence is demonstrable, not measurable"),
         (15, "Ephemeral database in UAT; single-node SQLite"),
@@ -430,14 +430,14 @@ def main() -> int:
         (15, "WCAG AA pass, Khmer localisation, real alerting"),
     ])
 
-    # 15 — close
+    # 15 - close
     s = slide(prs, WALNUT)
     text(s, Inches(0.9), Inches(2.3), Inches(11.5), Inches(1.0),
-         "Thank you — questions?", size=38, color=WHITE, bold=True)
+         "Thank you - questions?", size=38, color=WHITE, bold=True)
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering — README, docs/, 70 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 70 tests",
     ], size=18, color=WARM)
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
          "Group 06 · DSE Year 3, Semester 1 · Project Practicum I", size=12, color=ACCENT)
