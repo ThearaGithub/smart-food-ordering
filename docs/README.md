@@ -15,17 +15,39 @@
 
 ## Report
 
-| Chapter | File | State |
+| Part | File | State |
 |---|---|---|
-| 1 Introduction | `report-ch1.md` | draft |
-| 2 Literature review | `report-ch2.md` | draft, references listed at the end |
-| 3 Methodology | `report-ch3.md` | draft |
-| 4 Results | `report-ch4.md` | every figure from a real run |
-| 5 Discussion and conclusion | `report-ch5.md` | draft |
+| Ch. 1 Introduction | `report-ch1.md` | draft |
+| Ch. 2 Literature review | `report-ch2.md` | draft; citations `[n]` resolve in `report-references.md` |
+| Ch. 3 Methodology and tools | `report-ch3.md` | draft |
+| Ch. 4 Data analysis and results | `report-ch4.md` | every figure from a real run |
+| Ch. 5 Discussion | `report-ch5.md` | draft |
+| Ch. 6 Conclusion | `report-ch6.md` | draft |
+| References (IEEE, numbered) | `report-references.md` | 19 sources, numbered by first citation |
+| Appendices | `report-appendices.md` | requirements, HTTP surface, artefact index |
+| Assembled document | `report/Group06_Final_Report.docx` | generated, **not** hand-edited |
 
-Chapters 2 and 3 cite files and sections in this repository; if the code changes,
-change the chapter in the same commit. Chapter 2's reference list must be checked
-and reformatted to the RUPP template before submission.
+Build the document with:
+
+```bash
+pip install python-docx
+python scripts/build_report.py   # → docs/report/Group06_Final_Report.docx
+```
+
+The script adds the RUPP front matter (cover pages, Khmer and English abstracts,
+supervisor and candidate statements, acknowledgements, table of contents, lists of
+tables and figures), Times New Roman 12 pt body text, Roman numerals in the front
+matter and Arabic numbering from Chapter 1. Word then updates the contents field
+and the two lists on open. Never edit the `.docx` directly: edit the Markdown and
+rebuild, or the next build silently discards the edit.
+
+Still outstanding in the report: the **Khmer abstract** (the group must write it),
+member names on the cover, and the usability score.
+
+## Submission check
+
+`submission-checklist.md` maps every item in the lecturer's mid-term post and his
+seven reference files to what this repository contains.
 
 ## Generating the deck
 

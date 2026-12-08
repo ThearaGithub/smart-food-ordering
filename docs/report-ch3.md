@@ -1,4 +1,4 @@
-# Chapter 3 — Methodology
+# Chapter 3 — Methodology and Tools
 
 This chapter describes how the system was specified, designed, built, tested,
 measured and deployed. The order follows the work: requirements first, then
@@ -98,7 +98,7 @@ The route table is the interface: `GET /` (menu with search and category),
    the benchmark reads (§3.9).
 
 The category cache exists because the first measurement found a connection leak and
-a per-render `SELECT DISTINCT` (§4.6). Invalidation is explicit: writes to `items`
+a per-render `SELECT DISTINCT` (§4.7). Invalidation is explicit: writes to `items`
 call `db.invalidate_menu_cache()`, and a test covers the resulting stale-navigation
 bug.
 
@@ -301,10 +301,8 @@ deployed instance, where round-trip time (~140 ms) is network, not application.
 
 ## 3.11 Usability evaluation
 
-The usability evidence uses the **System Usability Scale** ([Brooke,
-1996](report-ch2.md#references)) because it is short, standardised and comparable
-with the "excellent" threshold of 85 ([Bangor et al.,
-2008](report-ch2.md#references)).
+The usability evidence uses the **System Usability Scale** ([11]) because it is short, standardised and comparable
+with the "excellent" threshold of 85 ([12]).
 
 Protocol (`docs/usability/`): eight participants outside the group, one at a time,
 10–12 minutes each. Three tasks are read aloud and not explained:

@@ -1,0 +1,463 @@
+"""Build the final report DOCX in the layout required by Final Report Format_DSE.doc.
+
+The chapters live as Markdown in ``docs/``; this script assembles them into one
+document with the RUPP front matter (cover, statements, abstracts, table of
+contents, lists of tables and figures), Times New Roman 12 pt body text, Roman
+page numbers in the front matter and Arabic numbering from Chapter 1.
+
+Usage:  python scripts/build_report.py
+Output: docs/report/Group06_Final_Report.docx
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "report" / "Group06_Final_Report.docx"
+
+TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie Counter"
+KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
+KHMER_TITLE_PLACEHOLDER = "ប្រធានបទរបាយការណ៍ស្រាវជ្រាវ"
+GROUP = "Group 06 — Data Science and Engineering, Year 3, Semester 1"
+DATE = "January 2027"
+
+ABSTRACT_EN = """\
+Food ordering on a small campus menu demands two things a paper menu cannot give:
+a suggestion worth taking, and the energy cost of the order before it is placed.
+This project designs, builds, tests, measures and deploys a web application that
+provides both inside a single ordering flow. The system is a server-rendered
+FastAPI application over SQLite, with the cart held in a signed session cookie,
+prices and calories stored as integers, and totals recomputed from the database at
+checkout so that a client cannot forge them. The recommendation blends three
+signals — co-occurrence in past orders, tag overlap with the customer's own
+history, and popularity — combined by a maximum over weighted scores so that every
+suggestion carries one readable reason, with explicit fallbacks so the area is
+never empty. The calorie counter reports per-dish kilocalories, the order total and
+the comparison against a customer-set daily target. Evaluation is by evidence
+rather than assertion: 19 functional and 10 non-functional requirements
+implemented and traced, 70 automated tests at 99% line coverage with a coverage
+gate in continuous integration, a measured p95 response time of 6.1 ms at rest
+against a 200 ms target, and a deployed instance accepted from outside by a script
+that places a real order. The System Usability Scale score remains the single
+unmet objective: the instrument, protocol and scorer are complete, and the eight
+sessions had not been run at the time of writing, so no score is claimed.
+"""
+
+ABSTRACT_KH = """\
+[សូមសរសេរអរូបីយជាភាសាខ្មែរ — the Khmer abstract must be written by the group;
+it is not machine-translated here. It should summarise the same content as the
+English abstract: the problem, the two required features, the method, the
+evidence (tests, measurement, deployment) and the one unmet objective.]
+"""
+
+
+# --------------------------------------------------------------------------- #
+# low-level helpers
+# --------------------------------------------------------------------------- #
+def set_font(run, name="Times New Roman", size=12, bold=None, italic=None):
+    run.font.name = name
+    run.font.size = Pt(size)
+    if bold is not None:
+        run.bold = bold
+    if italic is not None:
+        run.italic = italic
+    rpr = run._element.get_or_add_rPr()
+    rfonts = rpr.find(qn("w:rFonts"))
+    if rfonts is None:
+        rfonts = OxmlElement("w:rFonts")
+        rpr.append(rfonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rfonts.set(qn(attr), name)
+
+
+def page_number_field(paragraph):
+    run = paragraph.add_run()
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = " PAGE "
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    run._r.append(begin)
+    run._r.append(instr)
+    run._r.append(end)
+    set_font(run, size=11)
+
+
+def toc_field(paragraph):
+    run = paragraph.add_run()
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = ' TOC \\o "1-3" \\h \\z \\u '
+    separate = OxmlElement("w:fldChar")
+    separate.set(qn("w:fldCharType"), "separate")
+    placeholder = OxmlElement("w:t")
+    placeholder.text = "Right-click and choose Update Field to build the contents."
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    for node in (begin, instr, separate, placeholder, end):
+        run._r.append(node)
+    set_font(run)
+
+
+def set_page_numbering(section, fmt: str, start: int):
+    sect_pr = section._sectPr
+    pg = sect_pr.find(qn("w:pgNumType"))
+    if pg is None:
+        pg = OxmlElement("w:pgNumType")
+        sect_pr.append(pg)
+    pg.set(qn("w:fmt"), fmt)
+    pg.set(qn("w:start"), str(start))
+
+
+def add_page_break(doc):
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+
+def centred(doc, text, size=12, bold=False, space_before=0, space_after=6, font="Times New Roman"):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(space_before)
+    p.paragraph_format.space_after = Pt(space_after)
+    set_font(p.add_run(text), name=font, size=size, bold=bold)
+    return p
+
+
+def body_paragraph(doc, text, style=None):
+    p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.line_spacing = 1.5
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    emit_inline(p, text)
+    return p
+
+
+def emit_inline(paragraph, text, bold=False, italic=False, size=12):
+    """Render **bold**, *italic*, `code` and [text](link) inside a paragraph."""
+    text = re.sub(r"\[([^\]]+)\]\((?:https?://[^)]+|[^)]*\.md(?:#[^)]*)?|#[^)]*)\)", r"\1", text)
+    tokens = re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)", text)
+    for token in tokens:
+        if not token:
+            continue
+        if token.startswith("**") and token.endswith("**"):
+            run = paragraph.add_run(token[2:-2])
+            set_font(run, size=size, bold=True, italic=italic)
+        elif token.startswith("`") and token.endswith("`"):
+            run = paragraph.add_run(token[1:-1])
+            set_font(run, name="Consolas", size=size - 1.5, bold=bold)
+        elif token.startswith("*") and token.endswith("*") and len(token) > 2:
+            run = paragraph.add_run(token[1:-1])
+            set_font(run, size=size, bold=bold, italic=True)
+        else:
+            run = paragraph.add_run(token)
+            set_font(run, size=size, bold=bold or None, italic=italic or None)
+
+
+# --------------------------------------------------------------------------- #
+# markdown rendering
+# --------------------------------------------------------------------------- #
+def add_table(doc, rows):
+    header, body = rows[0], rows[1:]
+    table = doc.add_table(rows=1, cols=len(header))
+    table.style = "Table Grid"
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for cell, text in zip(table.rows[0].cells, header):
+        cell.text = ""
+        cell.paragraphs[0].paragraph_format.line_spacing = 1.0
+        cell.paragraphs[0].paragraph_format.space_after = Pt(0)
+        emit_inline(cell.paragraphs[0], text, bold=True, size=10.5)
+    for row in body:
+        cells = table.add_row().cells
+        for cell, text in zip(cells, row + [""] * (len(header) - len(row))):
+            cell.text = ""
+            cell.paragraphs[0].paragraph_format.line_spacing = 1.0
+            cell.paragraphs[0].paragraph_format.space_after = Pt(0)
+            emit_inline(cell.paragraphs[0], text, size=10.5)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+    return table
+
+
+def render_markdown(doc, text: str, first_chapter: bool = False):
+    lines = text.replace("\r\n", "\n").split("\n")
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+
+        if not stripped:
+            i += 1
+            continue
+
+        if stripped.startswith("```"):
+            i += 1
+            code = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code.append(lines[i])
+                i += 1
+            i += 1
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(6)
+            p.paragraph_format.left_indent = Cm(0.5)
+            set_font(p.add_run("\n".join(code)), name="Consolas", size=9)
+            continue
+
+        if stripped.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            add_table(doc, rows)
+            continue
+
+        heading = re.match(r"^(#{1,4})\s+(.*)$", stripped)
+        if heading:
+            level = len(heading.group(1))
+            title = heading.group(2).strip()
+            if level == 1:
+                p = doc.add_paragraph()
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p.paragraph_format.space_before = Pt(0 if first_chapter else 0)
+                p.paragraph_format.space_after = Pt(12)
+                set_font(p.add_run(title), size=14, bold=True)
+                p.style = doc.styles["Heading 1"]
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in p.runs:
+                    set_font(run, size=14, bold=True)
+            else:
+                p = doc.add_paragraph(style=f"Heading {level}")
+                p.paragraph_format.space_before = Pt(12 if level == 2 else 6)
+                p.paragraph_format.space_after = Pt(6)
+                set_font(p.add_run(title), size=12, bold=True)
+            i += 1
+            continue
+
+        bullet = re.match(r"^[-*]\s+(.*)$", stripped)
+        if bullet:
+            body_paragraph(doc, bullet.group(1), style="List Bullet")
+            i += 1
+            continue
+
+        numbered = re.match(r"^\d+\.\s+(.*)$", stripped)
+        if numbered:
+            body_paragraph(doc, numbered.group(1), style="List Number")
+            i += 1
+            continue
+
+        if stripped.startswith(">"):
+            p = body_paragraph(doc, stripped.lstrip("> ").strip())
+            for run in p.runs:
+                run.italic = True
+            i += 1
+            continue
+
+        # paragraph: join until a blank line or a structural line
+        chunk = [stripped]
+        i += 1
+        while i < len(lines) and lines[i].strip() and not re.match(
+            r"^(#{1,4}\s|\||```|[-*]\s|\d+\.\s|>)", lines[i].strip()
+        ):
+            chunk.append(lines[i].strip())
+            i += 1
+        body_paragraph(doc, " ".join(chunk))
+
+
+# --------------------------------------------------------------------------- #
+# front matter
+# --------------------------------------------------------------------------- #
+def cover_pages(doc):
+    """The two title pages; the template leaves them unnumbered."""
+    centred(doc, KHMER_UNIVERSITY, size=16, font="Khmer OS Muol Light", space_after=2)
+    centred(doc, "ROYAL UNIVERSITY OF PHNOM PENH", size=12, space_after=24)
+    centred(doc, KHMER_TITLE_PLACEHOLDER, size=14, font="Khmer OS Muol Light", space_after=2)
+    centred(doc, TITLE, size=14, space_after=24)
+    centred(doc, "A Final Report", size=14, space_after=0)
+    centred(doc, "In Partial Fulfilment of the Requirement for the Degree of", size=13, space_after=0)
+    centred(doc, "Bachelor of Engineering in Data Science and Engineering", size=13, space_after=30)
+    centred(doc, "Group 06", size=14, bold=True, space_after=0)
+    centred(doc, "<<member names>>", size=13, space_after=30)
+    centred(doc, DATE, size=20, bold=True, space_after=0)
+
+    add_page_break(doc)
+    centred(doc, KHMER_UNIVERSITY, size=16, font="Khmer OS Muol Light", space_after=2)
+    centred(doc, "ROYAL UNIVERSITY OF PHNOM PENH", size=12, space_after=24)
+    centred(doc, TITLE, size=14, space_after=24)
+    centred(doc, "A Final Report", size=14, space_after=0)
+    centred(doc, "In Partial Fulfilment of the Requirement for the Degree of", size=13, space_after=0)
+    centred(doc, "Bachelor of Engineering in Data Science and Engineering", size=13, space_after=18)
+    centred(doc, "Group 06", size=14, bold=True, space_after=12)
+    p = doc.add_paragraph()
+    set_font(p.add_run("Examination committee: Dr. Srun Sovila (Chairperson)"), size=12)
+    p = doc.add_paragraph()
+    set_font(p.add_run("Dr. ……………………"), size=12)
+    p = doc.add_paragraph()
+    set_font(p.add_run("Dr. ……………………"), size=12)
+    centred(doc, DATE, size=20, bold=True, space_before=24)
+
+
+def preliminary_pages(doc):
+    """Front matter numbered i–viii, in the order the template's contents list gives."""
+    centred(doc, "ABSTRACT IN KHMER", size=12, bold=True, space_after=12)
+    for para in ABSTRACT_KH.strip().split("\n\n"):
+        p = body_paragraph(doc, para)
+        for run in p.runs:
+            set_font(run, name="Khmer OS Battambang", size=12)
+
+    add_page_break(doc)
+    centred(doc, "ABSTRACT", size=12, bold=True, space_after=12)
+    body_paragraph(doc, ABSTRACT_EN.strip().replace("\n", " "))
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(12)
+    set_font(p.add_run("Keywords: "), size=12, bold=True)
+    set_font(p.add_run("recommender system; calorie counter; FastAPI; SQLite; "
+                       "continuous integration; System Usability Scale"), size=12)
+
+    add_page_break(doc)
+    centred(doc, "SUPERVISOR’S RESEARCH SUPERVISION STATEMENT", size=12, bold=True)
+    centred(doc, "TO WHOM IT MAY CONCERN", size=12, space_after=12)
+    for label in ("Name of program: Bachelor of Engineering in Data Science and Engineering",
+                  "Name of candidate: Group 06, <<member names>>",
+                  "Title of research report: " + TITLE):
+        p = doc.add_paragraph()
+        set_font(p.add_run(label), size=12)
+    body_paragraph(
+        doc,
+        "This is to certify that the research carried out for the above titled Bachelor’s "
+        "research report was completed by the above-named candidate under my direct "
+        "supervision. This thesis material has not been used for any other degree. I played "
+        "the following part in the preparation of this research report:",
+    )
+    for label in ("Supervisor's name: …………………………", "Supervisor’s signature: ………………………",
+                  "Date: ………………………………"):
+        p = doc.add_paragraph()
+        set_font(p.add_run(label), size=12)
+
+    add_page_break(doc)
+    centred(doc, "CANDIDATE’S STATEMENT", size=12, bold=True)
+    centred(doc, "TO WHOM IT MAY CONCERN", size=12, space_after=12)
+    body_paragraph(
+        doc,
+        "This is to certify that the research report that I, <<name>>, hereby present entitled "
+        f"“{TITLE}” for the degree of Bachelor of Engineering at the Royal University of Phnom "
+        "Penh is entirely my own work and, furthermore, that it has not been used to fulfill "
+        "the requirements of any other qualification in whole or in part, at this or any other "
+        "University or equivalent institution.",
+    )
+    body_paragraph(
+        doc,
+        "No reference to, or quotation from, this document may be made without the written "
+        "approval of the author.",
+    )
+    for label in ("Signed by (the candidate): …………………………", "Date: ………………………………"):
+        p = doc.add_paragraph()
+        set_font(p.add_run(label), size=12)
+
+    add_page_break(doc)
+    centred(doc, "ACKNOWLEDGEMENTS", size=12, bold=True, space_after=12)
+    body_paragraph(
+        doc,
+        "We thank our supervisor for direction on scope and on the evidence the report should "
+        "carry, and the course lecturer for the assessment materials that shaped the "
+        "requirements templates and the evaluation method used here. We also thank the "
+        "maintainers of the open-source libraries this project depends on, and the "
+        "photographers whose images of Khmer dishes appear in the interface.",
+    )
+
+    add_page_break(doc)
+    centred(doc, "TABLE OF CONTENTS", size=12, bold=True, space_after=12)
+    p = doc.add_paragraph()
+    toc_field(p)
+
+    add_page_break(doc)
+    centred(doc, "LIST OF TABLES", size=12, bold=True, space_after=12)
+    body_paragraph(doc, "Tables are numbered in the order they appear; the list is generated "
+                        "from the document by Word (References → Insert Table of Figures).")
+
+    add_page_break(doc)
+    centred(doc, "LIST OF FIGURES", size=12, bold=True, space_after=12)
+    body_paragraph(doc, "Figures are numbered in the order they appear. The architecture "
+                        "diagram and the ERD are source artefacts in `docs/architecture.md` and "
+                        "`docs/erd.md`; screenshots are in `docs/screenshots/`.")
+
+
+# --------------------------------------------------------------------------- #
+def main():
+    doc = Document()
+
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
+    normal.paragraph_format.line_spacing = 1.5
+    normal.paragraph_format.space_after = Pt(6)
+
+    for level, size in ((1, 14), (2, 12), (3, 12)):
+        style = doc.styles[f"Heading {level}"]
+        style.font.name = "Times New Roman"
+        style.font.size = Pt(size)
+        style.font.bold = True
+        style.font.italic = False
+        style.font.color.rgb = RGBColor(0, 0, 0)
+        rpr = style.element.get_or_add_rPr()
+        rfonts = rpr.find(qn("w:rFonts"))
+        if rfonts is None:
+            rfonts = OxmlElement("w:rFonts")
+            rpr.append(rfonts)
+        for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+            rfonts.set(qn(attr), "Times New Roman")
+
+
+    section = doc.sections[0]
+    section.page_height = Cm(29.7)
+    section.page_width = Cm(21.0)
+    for attr in ("left_margin", "right_margin"):
+        setattr(section, attr, Cm(3.0))
+    section.top_margin = Cm(2.5)
+    section.bottom_margin = Cm(2.5)
+
+    cover_pages(doc)
+
+    front = doc.add_section(WD_SECTION.NEW_PAGE)
+    front_footer = front.footer.paragraphs[0]
+    front_footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    page_number_field(front_footer)
+    set_page_numbering(front, "lowerRoman", 1)
+
+    preliminary_pages(doc)
+
+    body = doc.add_section(WD_SECTION.NEW_PAGE)
+    body.footer.is_linked_to_previous = False
+    body_footer = body.footer.paragraphs[0]
+    body_footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    page_number_field(body_footer)
+    set_page_numbering(body, "decimal", 1)
+
+    chapters = [ROOT / "docs" / f"report-ch{n}.md" for n in range(1, 7)]
+    for index, path in enumerate(chapters):
+        render_markdown(doc, path.read_text(encoding="utf-8"), first_chapter=index == 0)
+        add_page_break(doc)
+
+    render_markdown(doc, (ROOT / "docs" / "report-references.md").read_text(encoding="utf-8"))
+    add_page_break(doc)
+    render_markdown(doc, (ROOT / "docs" / "report-appendices.md").read_text(encoding="utf-8"))
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(OUT)
+    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()

@@ -33,3 +33,6 @@ desktop.ini
 coverage.xml
 htmlcov/
 .pytest_cache/
+
+# Generated report artefacts
+docs/report/*.pdf

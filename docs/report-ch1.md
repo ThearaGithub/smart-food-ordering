@@ -15,7 +15,7 @@ menu cannot answer "which of these is under 500 calories?". Second, customers
 increasingly care about what they eat. Calorie and nutrition tracking has moved
 from specialist apps into mainstream use, and the research on it is consistent
 about one thing: the barrier is not missing information, it is the effort of
-entering it ([Cordeiro et al., 2015](#references); [Choe et al., 2014](#references)).
+entering it ([1]; [2]).
 An ordering system is in an unusually good position to remove that effort, because
 the customer is already choosing individual dishes and quantities — the data a
 calorie counter needs is a by-product of ordering.
@@ -23,7 +23,7 @@ calorie counter needs is a by-product of ordering.
 The same is true of recommendations. A menu of sixteen dishes is browsable, but a
 customer who does not know what they want benefits from "other people who ordered
 this also ordered that". Recommendation is the most heavily researched part of
-applied machine learning ([Ricci et al., 2015](#references)), yet almost all of it
+applied machine learning ([3]), yet almost all of it
 assumes large interaction datasets and a training pipeline. A menu with a few dozen
 historical orders does not support that, which is why the recommendation in this
 project is built from co-occurrence and tag overlap rather than a learned model,
@@ -137,11 +137,9 @@ assessment asks for.
 - **Chapter 4** reports results: what was built, functional and non-functional
   results, the deployed instance, and the gaps that remain.
 - **Chapter 5** discusses those results against the objectives and the literature,
-  states the limitations honestly, and sets out future work.
-
-## References cited in this chapter
-
-The consolidated reference list appears at the end of Chapter 2.
+  states the challenges and findings, and reports the limitations honestly.
+- **Chapter 6** closes the report: a summary of the study, the conclusions drawn,
+  and future work.
 
 - Choe, E. K., Lee, N. B., Lee, B., Pratt, W., & Kientz, J. A. (2014). Understanding quantified-selfers' practices in collecting and exploring personal data. *Proceedings of CHI '14*.
 - Cordeiro, F., Epstein, D. A., Thomaz, E., Bales, E., Jagannathan, A. K., Abowd, G. D., & Fogarty, J. (2015). Barriers and negative nudges: Exploring challenges in food journaling. *Proceedings of CHI '15*.
