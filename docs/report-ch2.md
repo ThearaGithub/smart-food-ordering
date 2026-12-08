@@ -18,7 +18,7 @@ it fills actually lies.
 ### 2.1.1 The three families
 
 Recommender systems are usually described in three families
-([Ricci, Rokach & Shapira, 2015](#references)):
+([3]):
 
 - **Content-based** filtering recommends items similar to what a user liked
   before, using item attributes. It needs no other users, but it cannot surprise
@@ -36,22 +36,22 @@ ordered this also ordered that".
 
 ### 2.1.2 Collaborative filtering in practice
 
-The item-to-item formulation of CF ([Sarwar et al., 2001](#references)) computes
+The item-to-item formulation of CF ([4]) computes
 similarity between *items* rather than users, from the co-occurrence of items in
 user baskets. Amazon's published account of its production recommender
-([Linden, Smith & York, 2003](#references)) reports that this item-based approach
+([5]) reports that this item-based approach
 scaled better than user-based neighbourhoods and produced recommendations that
 customers could understand. Its core computation is exactly the one a small shop
 can afford: count how often item *j* appears in the same basket as item *i*, and
 normalise.
 
 Latent-factor models take a different route, factorising a user–item matrix into
-low-dimensional vectors ([Koren, Bell & Volinsky, 2009](#references)). They win
+low-dimensional vectors ([6]). They win
 accuracy benchmarks where the matrix is dense, but they need orders of magnitude
 more interactions than a sixteen-dish menu will ever see, and the resulting factors
 are not directly interpretable.
 
-The survey by [Schafer et al. (2007)](#references) is useful for a second reason:
+The survey by [7] is useful for a second reason:
 it separates the *rating* problem from the *top-N* problem. A shop does not ask for
 a predicted rating; it asks which three dishes to put in a strip under the cart.
 Top-N recommendation from implicit feedback (an order is a signal, a non-order is
@@ -61,15 +61,14 @@ not) is a different and, for this purpose, easier problem.
 
 Every CF system has to answer "what do I show when I know nothing?" The standard
 answers are popularity, recency, or content similarity
-([Ricci et al., 2015](#references)). For a cart-based recommender there are
+([3]). For a cart-based recommender there are
 actually three different "nothing" cases, and this project treats them separately:
 no cart (nothing to base co-occurrence on), a cart but no history for this
 customer, and a customer with history but no co-occurrence match. Each has its own
 fallback, which is why the recommendation component in this system returns a
 *reason* with every item rather than a bare list.
 
-Explanations are not decoration in the research either. [Herlocker, Konstan &
-Riedl (2000)](#references) showed that explaining collaborative filtering
+Explanations are not decoration in the research either. [8] showed that explaining collaborative filtering
 recommendations changes acceptance, and that explanatory styles differ in how much
 they persuade. For a course assessment this has a practical consequence: the reason
 string is part of the feature, not a tooltip added afterwards.
@@ -93,10 +92,10 @@ That is precisely the design adopted in `app/recommend.py` (§3.5).
 Nutrition tracking research is dominated by a finding that is uncomfortable for
 app designers: people abandon food journals because logging is laborious and
 because the feedback is judgemental rather than useful
-([Cordeiro et al., 2015](#references)). Studies of "quantified self" practice
+([1]). Studies of "quantified self" practice
 similarly find that self-tracking survives when the data is captured
 automatically or as a by-product of something the user already wanted to do
-([Choe et al., 2014](#references)).
+([2]).
 
 Ordering is a by-product-rich activity: the customer already selects a dish and a
 quantity, which is exactly the input a calorie calculation needs. The design
@@ -115,16 +114,16 @@ capped at 6000 kcal so a typo cannot silently distort the display.
 
 Usability is defined in ISO 9241-11 as the extent to which a system can be used by
 specified users to achieve specified goals with effectiveness, efficiency and
-satisfaction ([ISO, 2018](#references)). Nielsen's engineering treatment
-([Nielsen, 1994](#references)) supplies both the definition and the practical
+satisfaction ([9]). Nielsen's engineering treatment
+([10]) supplies both the definition and the practical
 instruments — heuristic evaluation and user testing — that most course projects
 copy.
 
-The System Usability Scale ([Brooke, 1996](#references)) is the instrument used
+The System Usability Scale ([11]) is the instrument used
 here: ten statements, five-point agreement, alternating positive and negative,
 scored to a single 0–100 number by a fixed formula. Its advantages for a student
 project are that it is short enough to administer in ten minutes, it is free, and
-it is comparable — [Bangor, Kortum & Miller (2008)](#references) analysed a large
+it is comparable — [12] analysed a large
 corpus and concluded that a score above 85 corresponds to "excellent" on their
 adjective scale. That is the origin of the rubric's 85 threshold.
 
@@ -145,19 +144,19 @@ whole system reproducible with `python -m uvicorn app.main:app` and no build ste
 
 The architectural alternative — a single-page frontend calling a JSON API — is well
 described in the wider literature on service-oriented design
-([Fowler, 2002](#references)). It is the right default when the client is a
+([13]). It is the right default when the client is a
 product in itself, but it doubles the surface a grader has to reproduce, and it
 moves rendering cost to the user's device. This project keeps rendering on the
 server and uses JavaScript only as decoration (§3.3), which is a deliberate
 trade-off, not an oversight.
 
-Persistence choices are discussed at length in [Kleppmann (2017)](#references),
+Persistence choices are discussed at length in [14],
 including the observation that SQLite is a legitimate database for single-node
 workloads and a poor fit for anything needing concurrent writers across hosts. The
 requirement here is a menu of sixteen rows, an order history and a demo — SQLite
 fits, provided the deployment accepts that its disk is ephemeral (§3.9).
 
-Fielding's REST dissertation ([Fielding, 2000](#references)) underpins the resource
+Fielding's REST dissertation ([15]) underpins the resource
 naming used throughout: `/items/{id}`, `/cart`, `/orders/{id}`. Even a
 server-rendered application benefits from resources that mean something, because
 it makes the acceptance test (`scripts/smoke_uat.py`) readable.
@@ -166,7 +165,7 @@ it makes the acceptance test (`scripts/smoke_uat.py`) readable.
 
 Software engineering textbooks converge on the same process skeleton: elicitation,
 specification, design, implementation, verification, maintenance
-([Sommerville, 2016](#references); [Pressman & Maxim, 2020](#references)). What
+([16]; [17]). What
 differs between projects is how much of it is written down and whether it is
 executable.
 
@@ -176,13 +175,13 @@ and the test that checks it. Here that is `docs/rtm.md`, and the rule applied
 throughout is that a feature without a test row is not done.
 
 The second is **continuous integration as the definition of green**
-([Fowler, 2006](#references); [Humble & Farley, 2010](#references)). Every change in
+([18]; [19]). Every change in
 this repository reached `main` through a pull request whose GitHub Actions run had
 to pass a test suite, a coverage gate and a smoke start of the application. The
 value is not the badge; it is that "it works" stopped being an opinion.
 
 Requirements prioritisation used MoSCoW, which
-[Sommerville (2016)](#references) presents as a way to make scope negotiable
+[16] presents as a way to make scope negotiable
 without losing the intent of a requirement. Its practical effect here is visible in
 `docs/requirements.md`: seven requirements are *Should* or *Could*, and they are
 still traceable, rather than being quietly dropped.

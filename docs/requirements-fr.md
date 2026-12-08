@@ -1,0 +1,188 @@
+# Functional Requirements — Smart Food Ordering System
+
+Structure follows `Functional Requirements Template.docx` (the instructor's file):
+cover data, version history, authorisation memorandum, 1.0 Introduction,
+2.0 Business Requirements Overview, 3.0 Functional Requirements and User Impacts,
+4.0 Compliance, Appendix A, Appendix B.
+
+> Placeholders in `<< >>` need a real name or date before submission. The
+> requirement set itself is final and matches `docs/rtm.md`.
+
+## Cover page
+
+| Field | Value |
+|---|---|
+| Project | Smart Food Ordering System |
+| Document | Functional Requirements |
+| Group | DSE Year 3, Semester 1 — Group 06 |
+| Author | `<<author name>>` |
+| Date | `<<date>>` |
+| Version | 1.0.0 |
+
+## Version history
+
+| Version | Approved by | Revision date | Description of change | Author |
+|---|---|---|---|---|
+| 0.1.0 | Group 06 | 2026-11-24 | Initial FR set after the course sheet was issued | Group 06 |
+| 0.9.0 | Group 06 | 2026-12-01 | Added FR-16 (server-side totals) and FR-19 (reason shown) | Group 06 |
+| 1.0.0 | `<<Project Manager>>` | `<<date>>` | Baseline delivering the two required features and the ordering flow | Group 06 |
+
+## Authorisation memorandum
+
+I have carefully assessed the Functional Requirements Document for the **Smart
+Food Ordering System**.
+
+MANAGEMENT CERTIFICATION — check the appropriate statement.
+
+- ______ The document is accepted.
+- ______ The document is accepted pending the changes noted.
+- ______ The document is not accepted.
+
+We fully accept the changes as needed improvements and authorize initiation of
+work to proceed. Based on our authority and judgment, the continued operation of
+this system is authorized.
+
+```
+________________________     ______________
+NAME                         DATE
+Project Manager
+
+________________________     ______________
+NAME                         DATE
+Director
+```
+
+## 1.0 Introduction
+
+### 1.1 Purpose
+
+This document states what the Smart Food Ordering System must do, in a form that
+can be verified. It is the baseline for the code in `app/`, the tests in `tests/`
+and the traceability matrix in `docs/rtm.md`. Two requirements areas are fixed by
+the course sheet — a personalised recommendation (FR-10 … FR-13, FR-19) and a food
+calorie counter (FR-07 … FR-09) — and the remaining requirements exist because
+those two are only meaningful inside a working ordering flow.
+
+## 2.0 Business Requirements Overview
+
+The system must let a customer order food from a small menu on a phone, see what
+the order costs in money **and** in calories before committing, and be shown
+dishes they are likely to want. For the vendor it must produce a durable record of
+what was ordered, and give staff a way to hide a dish that has run out.
+
+The product fits alongside, not inside, the vendor's existing channels: it holds
+no payment integration and no customer accounts, so it replaces the transcription
+step (a comment thread and a hand-calculated total) rather than the point of sale.
+
+### 2.1 Assumptions and constraints
+
+- The menu is small and curated (16 dishes in this release); it is not an
+  open marketplace.
+- Customers are anonymous. Identity is a signed session cookie, so "my history"
+  means "this browser".
+- A single host and a single SQLite file are sufficient at this scale.
+- Accounts, payments, delivery tracking and a kitchen display are out of scope
+  (stated in `docs/requirements.md`).
+
+## 3.0 Functional Requirements and User Impacts
+
+| ID | Requirement | MoSCoW |
+|---|---|---|
+| FR-01 | Browse the menu grouped by category with name, description, price and calories | Must |
+| FR-02 | Search by dish name or tag and filter by category | Must |
+| FR-03 | Open an item detail page | Must |
+| FR-04 | Add an item to the cart; repeated adds accumulate | Must |
+| FR-05 | Change a cart line's quantity or remove the line | Must |
+| FR-06 | Cart shows the running money and calorie totals | Must |
+| FR-07 | Every item displays its calories on menu, item page and cart line | Must |
+| FR-08 | Cart totals the calories of the whole order | Must |
+| FR-09 | Set a daily calorie target and see what is left or over | Must |
+| FR-10 | Recommend items ordered in the same order as the cart | Must |
+| FR-11 | Recommend items sharing tags with the customer's history | Should |
+| FR-12 | Show recommendations on the item page too | Should |
+| FR-13 | Fall back to popular items so the area is never empty | Should |
+| FR-14 | Place an order; empty the cart; confirm lines, total and calories | Must |
+| FR-15 | See the orders placed from this browser | Must |
+| FR-16 | Recompute totals from the database at checkout | Must |
+| FR-17 | An unavailable item cannot be added or checked out | Should |
+| FR-18 | Admin can see recent orders and hide/show items | Could |
+| FR-19 | Recommendations state their reason in the UI | Should |
+
+### 3.1 Usability requirements
+
+FR-01 … FR-05 are the browse → cart path and must remain operable without
+training: one obvious action per screen, no account required, quantities editable
+in place. FR-19 is a usability requirement in functional clothing — a suggestion
+without a reason is not actionable, so the reason is rendered with every
+recommendation.
+
+### 3.2 Performance requirements
+
+FR-01, FR-02 and FR-03 are the rendered pages measured against NFR-01 (menu page
+under 200 ms). Recommendation queries (FR-10 … FR-13) run inside the item and cart
+requests and must not push either page over that target; measured values are in
+`docs/performance.md`.
+
+### 3.3 Supportability requirements
+
+FR-18 gives staff the only operational control needed in this release: hiding a
+dish. FR-14 and FR-15 produce the record that support questions are answered from
+(what was ordered, when, for how much).
+
+### 3.4 Security requirements
+
+FR-16 is a security requirement as much as a correctness one: the client may not
+determine the price or the calories. The session stores item ids and quantities
+only, and checkout re-reads every price from the database, so a tampered cart
+cannot change what is paid. FR-18 is deliberately unauthenticated and is
+documented as a demo screen (see `docs/requirements.md`).
+
+### 3.5 Interface requirements
+
+Server-rendered pages, one stylesheet, one navigation bar, cart count in the
+navigation. Mobile layout is a single column below 560 px (NFR-03). The dish
+photos and the 3D banner are decorative: no requirement in this document depends
+on JavaScript, WebGL or a CDN.
+
+### 3.6 Assumptions and constraints
+
+- "Personalised" means co-occurrence on the order history plus tag overlap from
+  the customer's own past orders; there is no learned model (rationale in report
+  Ch. 3 and Ch. 5).
+- With no accounts, recommendation quality is limited by the browser-bound
+  identity (FR-11).
+- Recommendation reasons are constrained to three fixed strings so they can be
+  asserted in tests.
+
+## 4.0 Compliance requirements
+
+No statutory or regulatory obligation applies to this prototype. Personal data is
+limited to a name typed at checkout and a session cookie; no payment data is
+processed. If the system were deployed commercially, data-protection and
+consumer-protection obligations (and a privacy notice) would apply, and the admin
+screen would need authentication before it could hold real orders.
+
+### 4.1 Assumptions and constraints
+
+- Names entered at checkout are demonstration data and are not verified.
+- The system must not be presented as handling payments or personal accounts,
+  because it does neither.
+
+## Appendix A: References
+
+| Document name | Description | Location |
+|---|---|---|
+| `docs/requirements.md` | Full FR/NFR set with priorities and stack decisions | repository |
+| `docs/rtm.md` | Requirement → code → test traceability | repository |
+| `docs/erd.md` | Data model | repository |
+| Course sheet (Project Practicum I) | Required features: recommendation, calorie counter | course materials |
+
+## Appendix B: Key terms
+
+| Term | Definition |
+|---|---|
+| Cart | The set of chosen item ids and quantities held in the signed session cookie |
+| Order | A persisted record of a cart at checkout, with money and calorie totals |
+| Co-occurrence | Count of past orders that contained both a cart item and a candidate item |
+| Calorie target | The customer's daily energy budget, clamped to 500–6000 kcal |
+| Reason | The single signal that produced a recommendation, shown in the UI |

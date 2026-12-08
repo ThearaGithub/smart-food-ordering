@@ -1,9 +1,51 @@
-# Chapter 4 — Results and Discussion
+# Chapter 4 — Data Analysis and Results
 
 Every number below was produced by running the code in this repository; the
 command that produced it is named. Nothing here is estimated.
 
-## 4.1 What was built
+## 4.1 Data sources and preprocessing
+
+**Sources.** The system has three data sources, all in `app/db.py`. The menu is a
+curated list of 16 dishes, each with a category, a price in integer cents, a
+calorie figure in kilocalories, free-text tags and a photograph. The customer
+records are five names used to give the historical orders an owner. The order
+history is 12 orders of two or three lines each, seeded so that co-occurrence has
+something to count. There is no external dataset and no collected user data, which
+is a scope decision stated in Chapter 3: the graded features are about computation
+over a menu, not about a dataset.
+
+**Exploratory analysis.** The numbers a customer would want before ordering, as
+computed from the seed: prices run from $1.20 to $5.50 (mean $3.24, median $3.00),
+calories from 60 to 700 kcal (mean 371, median 390). By category the menu is
+six mains averaging 582 kcal, four snacks averaging 248, three drinks averaging
+110, two desserts averaging 360, and one soup at 400. Calories per dollar range
+from 137.8 kcal/$ for Lok Lak Chicken down to a few tens of kcal/$ for drinks,
+which is the spread the calorie counter is meant to make visible: the cheapest
+item is not the lightest, and the heaviest dish is not the most expensive.
+
+**Cleaning and transformation.** None is required. The seed is authored in the
+repository, so it is corrected at source rather than cleaned downstream: money is
+integer cents and calories integer kilocalories from the outset, `CHECK`
+constraints reject negative or zero values, categories are constrained by the
+application's own list, and availability is a boolean rather than a parsed string.
+
+**Feature engineering.** Two derived features are the ones the algorithms use.
+*Co-occurrence counts* are computed at query time from `order_items` — how often a
+candidate dish appears in the same past order as something already in the cart.
+*Tag overlap* is the count of tags a candidate shares with the dishes in the
+customer's own order history, with tags stored as a comma-separated string and
+split in Python. Both are recomputed per request because the corpus is small; the
+cached category list is the only precomputed value in the system.
+
+**What this project does not have.** There is no train–test split, no
+cross-validation and no hyperparameter tuning, because the recommender learns no
+parameters: its three signals are fixed rules whose weights (3, 2, 1) are design
+choices, and with twelve historical orders any split would evaluate the seed rather
+than the algorithm. The corresponding evaluation is therefore by test and by
+measurement (§4.3, §4.4), and the recommender's accuracy is reported as
+unmeasurable at this corpus size rather than estimated (Chapter 5).
+
+## 4.2 What was built
 
 Group 06 delivered a server-rendered web application with the two features the
 course sheet requires — **personalised recommendation** and a **food calories
@@ -17,7 +59,7 @@ counter** — plus the surrounding ordering flow they need to be meaningful.
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
 | `app/templates/` + `style.css` | 7 templates | mobile-first layout, one stylesheet |
 
-## 4.2 Functional results
+## 4.3 Functional results
 
 19 planned functional requirements (FR-01 … FR-19), 19 implemented, 19 traced to
 code and to a test in `docs/rtm.md`.
@@ -33,7 +75,7 @@ Evidence that the requirements hold, not that the pages render:
 - **Calorie counter** — order total compared against a 500–6000 kcal target,
   clamped and tested at both bounds (`test_cart.py`).
 
-### 4.2.1 Manual pass in a real browser
+### 4.3.1 Manual pass in a real browser
 
 One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
 path a first-time user takes, driving the actual forms rather than the test
@@ -69,7 +111,7 @@ it. `prefers-reduced-motion` stops the spin and the fades; the carousel still
 advances, because the Windows "animations off" setting reports exactly this query
 and a frozen banner is not an accessibility win.
 
-## 4.3 Non-functional results
+## 4.4 Non-functional results
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
@@ -87,7 +129,7 @@ Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 — 3000
 requests, 0 failures — using the app's own `X-Response-Time-ms` header rather than
 the client's wall clock.
 
-## 4.4 Usability (SUS)
+## 4.5 Usability (SUS)
 
 **Not measured yet.** The instrument is ready (`docs/usability/`): protocol,
 three tasks, the standard ten SUS statements, a responses CSV and the scoring
@@ -99,7 +141,7 @@ item → cart → checkout, the calorie target is editable with no explanation
 needed, and nothing requires an account. Whether that reaches the rubric's 85 is
 an open question and is reported as open.
 
-## 4.5 Monitoring and environments
+## 4.6 Monitoring and environments
 
 - `GET /health` returns the environment and database state, and 503 with
   `"degraded"` on a database error.
@@ -131,7 +173,7 @@ an open question and is reported as open.
   test order placed above will be gone after the next deploy — acceptable for a
   demo environment, not acceptable for Prod.
 
-## 4.6 Discussion — what the numbers do and do not show
+## 4.7 Results summary and insights
 
 The functional side is solid: every requirement is implemented, tested, and
 traceable to a test, at 99 % coverage, and the totals are computed where they
@@ -157,11 +199,3 @@ Three gaps are real and are reported as gaps:
    a dashboard only means the process started. The evidence is the URL answering
    `/health` with `env: uat`, `scripts/smoke_uat.py` completing an order against
    it, and two CI runs recording both checks.
-
-## 4.7 Conclusion
-
-The required features are delivered, automated, and measured, and the performance
-target is met with the measurement method stated alongside the number. The UAT
-service is deployed and accepted from the outside, so the pipeline is described
-by what it does rather than by intent. What remains is one piece of evidence
-rather than construction: eight usability participants for the SUS score.
