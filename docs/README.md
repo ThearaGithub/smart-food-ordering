@@ -41,8 +41,8 @@ matter and Arabic numbering from Chapter 1. Word then updates the contents field
 and the two lists on open. Never edit the `.docx` directly: edit the Markdown and
 rebuild, or the next build silently discards the edit.
 
-Still outstanding in the report: the **Khmer abstract** (the group must write it),
-member names on the cover, and the usability score.
+Still outstanding in the report: the **Khmer abstract** (the group must write it)
+and the usability score. Member names and the roles table are filled in.
 
 ## Submission check
 

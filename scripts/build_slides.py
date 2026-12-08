@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 OUT = ROOT / "docs" / "slides" / "Group06_Smart_Food_Ordering.pptx"
 
+MEMBERS = "Khon Sotheara · Chea Sela · Khann Udomviak · Theng Sivcheng"
+
 INK = RGBColor(0x26, 0x19, 0x0F)
 CREAM = RGBColor(0xFD, 0xF4, 0xE8)
 WARM = RGBColor(0xFF, 0xE9, 0xD3)
@@ -160,7 +162,9 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.7), Inches(11), Inches(1.0),
          ["Personalised recommendation and a calorie counter, in one ordering flow",
           "DSE Year 3, Semester 1 · Royal University of Phnom Penh"], size=18, color=WARM)
-    text(s, Inches(0.9), Inches(5.5), Inches(11), Inches(0.4),
+    text(s, Inches(0.9), Inches(5.1), Inches(11), Inches(0.4),
+         MEMBERS, size=14, color=WARM)
+    text(s, Inches(0.9), Inches(5.6), Inches(11), Inches(0.4),
          "Live: smart-food-ordering-uat.onrender.com", size=15, color=ACCENT, bold=True)
 
     # 2 — the problem

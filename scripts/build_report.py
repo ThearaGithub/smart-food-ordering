@@ -29,6 +29,8 @@ TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie C
 KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
 KHMER_TITLE_PLACEHOLDER = "ប្រធានបទរបាយការណ៍ស្រាវជ្រាវ"
 GROUP = "Group 06 — Data Science and Engineering, Year 3, Semester 1"
+MEMBERS = ["Khon Sotheara", "Chea Sela", "Khann Udomviak", "Theng Sivcheng"]
+MEMBERS_LINE = ", ".join(MEMBERS[:-1]) + " and " + MEMBERS[-1]
 DATE = "January 2027"
 
 ABSTRACT_EN = """\
@@ -289,7 +291,7 @@ def cover_pages(doc):
     centred(doc, "In Partial Fulfilment of the Requirement for the Degree of", size=13, space_after=0)
     centred(doc, "Bachelor of Engineering in Data Science and Engineering", size=13, space_after=30)
     centred(doc, "Group 06", size=14, bold=True, space_after=0)
-    centred(doc, "<<member names>>", size=13, space_after=30)
+    centred(doc, MEMBERS_LINE, size=13, space_after=30)
     centred(doc, DATE, size=20, bold=True, space_after=0)
 
     add_page_break(doc)
@@ -299,7 +301,8 @@ def cover_pages(doc):
     centred(doc, "A Final Report", size=14, space_after=0)
     centred(doc, "In Partial Fulfilment of the Requirement for the Degree of", size=13, space_after=0)
     centred(doc, "Bachelor of Engineering in Data Science and Engineering", size=13, space_after=18)
-    centred(doc, "Group 06", size=14, bold=True, space_after=12)
+    centred(doc, "Group 06", size=14, bold=True, space_after=0)
+    centred(doc, MEMBERS_LINE, size=12, space_after=12)
     p = doc.add_paragraph()
     set_font(p.add_run("Examination committee: Dr. Srun Sovila (Chairperson)"), size=12)
     p = doc.add_paragraph()
@@ -330,7 +333,7 @@ def preliminary_pages(doc):
     centred(doc, "SUPERVISOR’S RESEARCH SUPERVISION STATEMENT", size=12, bold=True)
     centred(doc, "TO WHOM IT MAY CONCERN", size=12, space_after=12)
     for label in ("Name of program: Bachelor of Engineering in Data Science and Engineering",
-                  "Name of candidate: Group 06, <<member names>>",
+                  "Name of candidate: " + MEMBERS_LINE,
                   "Title of research report: " + TITLE):
         p = doc.add_paragraph()
         set_font(p.add_run(label), size=12)
@@ -351,20 +354,21 @@ def preliminary_pages(doc):
     centred(doc, "TO WHOM IT MAY CONCERN", size=12, space_after=12)
     body_paragraph(
         doc,
-        "This is to certify that the research report that I, <<name>>, hereby present entitled "
+        "This is to certify that the research report that we, " + MEMBERS_LINE +
+        ", hereby present entitled "
         f"“{TITLE}” for the degree of Bachelor of Engineering at the Royal University of Phnom "
-        "Penh is entirely my own work and, furthermore, that it has not been used to fulfill "
+        "Penh is entirely our own work and, furthermore, that it has not been used to fulfill "
         "the requirements of any other qualification in whole or in part, at this or any other "
         "University or equivalent institution.",
     )
     body_paragraph(
         doc,
         "No reference to, or quotation from, this document may be made without the written "
-        "approval of the author.",
+        "approval of the authors.",
     )
-    for label in ("Signed by (the candidate): …………………………", "Date: ………………………………"):
+    for name in MEMBERS:
         p = doc.add_paragraph()
-        set_font(p.add_run(label), size=12)
+        set_font(p.add_run(f"Signed by {name}: …………………………     Date: ………………………"), size=12)
 
     add_page_break(doc)
     centred(doc, "ACKNOWLEDGEMENTS", size=12, bold=True, space_after=12)
