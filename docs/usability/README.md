@@ -15,7 +15,9 @@ classmates from other groups are fine, group members are not.
 1. Open the UAT URL on the participant's own phone or the demo laptop.
 2. Read the task sheet aloud — no explanation of the UI, no pointing.
 3. Say nothing while they work. Note where they hesitate, in the table.
-4. After the three tasks, hand over the ten SUS statements (Google Form version
+4. Print one set of `forms/Group06_SUS_forms.docx` per participant (briefing,
+   ten statements, facilitator sheet) — regenerate with
+   `python scripts/make_usability_forms.py`. After the three tasks, hand over the ten SUS statements (Google Form version
    of `sus-questions.md`, or paper) and let them answer alone.
 5. Ask the two follow-up questions and write the answers down.
 

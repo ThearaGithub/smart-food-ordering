@@ -76,9 +76,12 @@ Fixed now:
    statement and the deck, and the roles table is filled; the supervisor's name and
    all signatures are still blank, as is the FR document's authorisation memorandum
    (`<<Project Manager>>`, `<<date>>`).
-2. **Khmer abstract** — the format requires one; it has to be written by the group
-   (a machine translation is not acceptable for a graded document).
-3. **SUS data** — eight participants; no score may be quoted until then.
+2. **Khmer abstract** — drafted in `docs/report-abstract-kh.md` and included as page
+   i. It needs a Khmer speaker's review before submission; a wrong word is a
+   formatting deduction the rest of the report does not deserve.
+3. **SUS data** — eight participants, and everything needed to run them now exists:
+   protocol, facilitator guide, printable forms (`docs/usability/forms/`) and the
+   scorer. No score may be quoted until the responses are in.
 4. **Rehearsal** — 15 minutes including Q&A, on the live instance.
 5. **Alert webhook** — one secret (`ALERT_WEBHOOK`) turns "alerts" from a tested
    code path into a real notification.

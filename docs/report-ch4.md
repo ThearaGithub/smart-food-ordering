@@ -59,6 +59,14 @@ counter** — plus the surrounding ordering flow they need to be meaningful.
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
 | `app/templates/` + `style.css` | 7 templates | mobile-first layout, one stylesheet |
 
+The interface the requirements describe, on the deployed instance:
+
+![Figure 4.1 — Menu page at 1280 px: category filter, search, per-dish price and calorie badge.](screenshots/menu-desktop.png)
+
+![Figure 4.2 — Item page: calories, tags, and recommendations with their stated reason.](screenshots/item-detail.png)
+
+![Figure 4.3 — Cart at 390 px: one column, quantity controls, money and calorie totals, and the target comparison.](screenshots/cart-mobile.png)
+
 ## 4.3 Functional results
 
 19 planned functional requirements (FR-01 … FR-19), 19 implemented, 19 traced to
