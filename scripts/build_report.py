@@ -31,6 +31,7 @@ KHMER_TITLE_PLACEHOLDER = "ប្រធានបទរបាយការណ៍�
 GROUP = "Group 06 — Data Science and Engineering, Year 3, Semester 1"
 MEMBERS = ["Khon Sotheara", "Chea Sela", "Khann Udomviak", "Theng Sivcheng"]
 MEMBERS_LINE = ", ".join(MEMBERS[:-1]) + " and " + MEMBERS[-1]
+SUPERVISOR = "Chap Chanpiseth"
 DATE = "January 2027"
 
 ABSTRACT_EN = """\
@@ -437,7 +438,7 @@ def preliminary_pages(doc, figures, tables):
         "supervision. This thesis material has not been used for any other degree. I played "
         "the following part in the preparation of this research report:",
     )
-    for label in ("Supervisor's name: …………………………", "Supervisor’s signature: ………………………",
+    for label in (f"Supervisor's name: {SUPERVISOR}", "Supervisor’s signature: ………………………",
                   "Date: ………………………………"):
         p = doc.add_paragraph()
         set_font(p.add_run(label), size=12)
