@@ -14,7 +14,7 @@ against a daily target).
 
 ```
 $ python -m pytest
-67 passed
+70 passed
 
 $ python -m pytest --cov=app
 TOTAL    355 stmts    3 miss    99%
@@ -94,7 +94,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart and customer identity) |
-| Tests | pytest + httpx TestClient, 69 tests, 99% line coverage |
+| Tests | pytest + httpx TestClient, 70 tests, 99% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -117,7 +117,9 @@ scripts/
   smoke_uat.py       acceptance test: one order against a deployed URL
   bench.py           response-time measurements for NFR-01
   sus_score.py       SUS scoring from a responses CSV
-tests/               66 tests over routes, config and the scripts
+  fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
+  build_slides.py    builds the presentation deck (needs python-pptx)
+tests/               70 tests over routes, config and the scripts
 docs/
   requirements.md    19 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
@@ -126,8 +128,14 @@ docs/
   environments.md    dev / uat / prod, Render blueprint, promotion
   monitoring.md      health endpoint, access log, probe and alerts
   performance.md     measured response times (NFR-01)
-  usability/         SUS protocol, statements, responses CSV
+  usability/         SUS protocol, facilitator guide, statements, responses CSV
+  report-ch1.md      introduction
+  report-ch2.md      literature review with the reference list
+  report-ch3.md      methodology: architecture, algorithms, measurement
   report-ch4.md      results chapter, every number from a real run
+  report-ch5.md      discussion, limitations, future work
+  demo-script.md     timed 8-minute demo of the live UAT
+  slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
 ```
@@ -160,8 +168,9 @@ factor" of three or more people able to cover each task.
 
 ## Next
 
-- Run the SUS test with eight participants (`docs/usability/`) — the one scored
-  item still missing evidence
+- Run the SUS test with eight participants (`docs/usability/`, start with
+  `facilitator-guide.md`) — the one scored item still missing evidence
+- Rehearse the demo twice against the live URL (`docs/demo-script.md`)
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column
 
