@@ -1,4 +1,4 @@
-# Requirements — Smart Food Ordering System
+# Requirements - Smart Food Ordering System
 
 Group 06, Project Practicum I. Two features are fixed by the course sheet and
 drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
@@ -57,7 +57,7 @@ login and is documented as a demo screen.
 - **Sessions instead of accounts.** Starlette's signed cookie session keeps the
   cart and the customer identity without a login screen, which is not in the
   requirements. The trade-off is that the history follows the browser, not the
-  person — noted in the report as future work.
+  person - noted in the report as future work.
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

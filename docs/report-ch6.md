@@ -1,15 +1,15 @@
-# Chapter 6 — Conclusion
+# Chapter 6: Conclusion
 
 ## 6.1 Summary of the study
 
-The project took two requirements fixed by the course sheet — a personalised food
-recommendation and a food calorie counter — and built an ordering system in which
+The project took two requirements fixed by the course sheet - a personalised food
+recommendation and a food calorie counter - and built an ordering system in which
 both are properties of one flow rather than separate features. Chapter 1 set out the
 problem (a menu that tells a customer neither what they might want nor what an order
 costs them in energy) and eight objectives; Chapter 2 established that the relevant
 research is mature on recommendation and on calorie tracking, and that the gap is
 integration and evidence rather than algorithmic novelty; Chapter 3 described the
-design that follows from that — a server-rendered FastAPI application over SQLite,
+design that follows from that - a server-rendered FastAPI application over SQLite,
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
 pipeline; Chapter 4 reported what that produced: 19 functional and 10 non-functional
@@ -26,7 +26,7 @@ Four conclusions are worth stating separately from the results.
 
 **Integration, not novelty, was the achievable contribution.** A recommender on
 sixteen dishes cannot beat published accuracy figures, and attempting to would have
-produced a weaker system. What could be done well — and was — is placing
+produced a weaker system. What could be done well - and was - is placing
 recommendation and calorie accounting inside an ordering flow where both are
 computed from data the flow already has, and then demonstrating that with tests, a
 measurement and a live deployment.
@@ -40,9 +40,9 @@ which is the trade the requirements asked for.
 **Measurement must be aimed at the system, not at the harness.** The first benchmark
 indicated a breached performance target; measuring the application's own handler time
 showed roughly 4 ms of work and two genuine defects instead. The methodological
-conclusion — that a client-side timer can be the slowest component in the
+conclusion - that a client-side timer can be the slowest component in the
 measurement, and that reporting its number as the system's number is a common and
-specific error — is transferable beyond this project.
+specific error - is transferable beyond this project.
 
 **"Done" has to be defined outside the repository.** Local tests passing is not the
 same claim as a deployed service completing a customer's order. Defining acceptance
@@ -66,7 +66,7 @@ Ordered by value per unit of effort, not by ambition.
    signal (FR-11) from a demonstration to real personalisation.
 3. **A managed database in UAT and production** with a migration step, which removes
    the ephemeral-disk limitation and makes the deployment defensible beyond a demo.
-4. **Offline evaluation of the recommender** — precision@k and catalogue coverage —
+4. **Offline evaluation of the recommender** - precision@k and catalogue coverage -
    on a larger collected or synthetic order history, before considering a learned
    ranker. Without such a measurement, adding machine learning would be a change of
    architecture with nothing to justify it.

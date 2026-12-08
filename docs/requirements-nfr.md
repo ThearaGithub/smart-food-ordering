@@ -1,8 +1,8 @@
-# Non-Functional Requirements — Smart Food Ordering System
+# Non-Functional Requirements - Smart Food Ordering System
 
 Structure follows `Non-FunctionalRequirementsTemplate.docx`: document history,
-referenced documents, then one five-field block per requirement — **Scenario,
-Requirement, Constraints, Verification Method, Notes** — grouped by category
+referenced documents, then one five-field block per requirement - **Scenario,
+Requirement, Constraints, Verification Method, Notes** - grouped by category
 (Performance, Security, Compatibility, Maintainability, Operational).
 
 Each block keeps its original ID (`NFR-xx`) so `docs/rtm.md` still traces it, with
@@ -17,16 +17,16 @@ the template's group ID in front.
 
 ## Referenced documents
 
-- ISO/IEC/IEEE 24765 — systems and software engineering vocabulary.
-- ISO 9241-11:2018 — usability definitions (used for NFR-04).
-- `docs/performance.md` — measurement method and results for NFR-01.
-- `docs/environments.md` — stage configuration for NFR-10.
+- ISO/IEC/IEEE 24765 - systems and software engineering vocabulary.
+- ISO 9241-11:2018 - usability definitions (used for NFR-04).
+- `docs/performance.md` - measurement method and results for NFR-01.
+- `docs/environments.md` - stage configuration for NFR-10.
 
 ---
 
 ## 4.1 Performance
 
-### NF-PU-01 (NFR-01) — Menu page response time
+### NF-PU-01 (NFR-01) - Menu page response time
 
 | Field | Content |
 |---|---|
@@ -34,13 +34,13 @@ the template's group ID in front.
 | **Requirement** | The menu page shall respond in under 200 ms, measured as time inside the application, for at least 95% of requests at concurrency up to 20. |
 | **Constraints** | Network time and browser rendering are outside the measurement; the figure reported is the application's own `X-Response-Time-ms` header. A free cloud instance adds a network hop and is reported separately, not counted against this requirement. |
 | **Verification Method** | `python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 1|5|20`, which reads the response-time header and prints p50/p95/max per endpoint. Results recorded in `docs/performance.md`. |
-| **Notes** | Measured p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target — see the note in `docs/performance.md`. |
+| **Notes** | Measured p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target - see the note in `docs/performance.md`. |
 
 ---
 
 ## 4.2 Security
 
-### NF-SA-01 (NFR-07) — No secret in the repository
+### NF-SA-01 (NFR-07) - No secret in the repository
 
 | Field | Content |
 |---|---|
@@ -50,7 +50,7 @@ the template's group ID in front.
 | **Verification Method** | Code review of `app/config.py` (`secret_key()`, `https_only()`); `tests/test_environment.py` asserts prod raises without the variable; `git grep` for the fallback value in tracked files returns nothing; `.env` and `*.db` are gitignored. |
 | **Notes** | There is no `.env` loader by design, so a deployment cannot silently inherit a developer's file. |
 
-### NF-SE-01 (NFR-06) — Money and calories are exact
+### NF-SE-01 (NFR-06) - Money and calories are exact
 
 | Field | Content |
 |---|---|
@@ -64,7 +64,7 @@ the template's group ID in front.
 
 ## 4.3 Compatibility
 
-### NF-CB-01 (NFR-03) — Usable on a phone
+### NF-CB-01 (NFR-03) - Usable on a phone
 
 | Field | Content |
 |---|---|
@@ -74,7 +74,7 @@ the template's group ID in front.
 | **Verification Method** | Screenshots at 1280×900 and 390×844 (`docs/screenshots/menu-desktop.png`, `menu-mobile.png`); manual pass recorded in report Ch. 4. |
 | **Notes** | Accessibility (contrast, focus order) has not been audited; stated as a limitation. |
 
-### NF-CB-02 (NFR-10) — Same code, three stages
+### NF-CB-02 (NFR-10) - Same code, three stages
 
 | Field | Content |
 |---|---|
@@ -88,7 +88,7 @@ the template's group ID in front.
 
 ## 4.4 Maintainability
 
-### NF-MT-01 (NFR-02) — Automated tests gate the build
+### NF-MT-01 (NFR-02) - Automated tests gate the build
 
 | Field | Content |
 |---|---|
@@ -98,17 +98,17 @@ the template's group ID in front.
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
 | **Notes** | Current state: 70 tests, 99% coverage (355 statements, 3 missed), suite under 8 s. |
 
-### NF-MT-02 (NFR-05) — Normalised data
+### NF-MT-02 (NFR-05) - Normalised data
 
 | Field | Content |
 |---|---|
 | **Scenario** | A reviewer inspects the schema while adding a feature that touches orders. |
 | **Requirement** | The schema shall be in third normal form, with every departure documented and justified. |
 | **Constraints** | `order_items` deliberately snapshots unit price and calories at checkout so history is immutable; `items.tags` is a comma-separated string used only for search. |
-| **Verification Method** | `docs/erd.md` — ERD plus the 1NF/2NF/3NF argument and the named deviation; schema review in `app/db.py`. |
+| **Verification Method** | `docs/erd.md` - ERD plus the 1NF/2NF/3NF argument and the named deviation; schema review in `app/db.py`. |
 | **Notes** | Normalising `tags` into `item_tags` is the first change on the roadmap. |
 
-### NF-MT-03 (NFR-08) — Starts with one command, no manual setup
+### NF-MT-03 (NFR-08) - Starts with one command, no manual setup
 
 | Field | Content |
 |---|---|
@@ -122,7 +122,7 @@ the template's group ID in front.
 
 ## 4.5 Operational
 
-### NF-OP-01 (NFR-04) — Usable without training
+### NF-OP-01 (NFR-04) - Usable without training
 
 | Field | Content |
 |---|---|
@@ -132,7 +132,7 @@ the template's group ID in front.
 | **Verification Method** | `docs/usability/README.md` (protocol, tasks, statements), `docs/usability/facilitator-guide.md` (session script), `python scripts/sus_score.py docs/usability/responses.csv` (standard formula, mean and SD). |
 | **Notes** | **Not yet measured.** Instrument and scorer are complete; no participants have been run, so no score is claimed anywhere in this project. |
 
-### NF-OP-02 (NFR-09) — Failure is noticed without a user reporting it
+### NF-OP-02 (NFR-09) - Failure is noticed without a user reporting it
 
 | Field | Content |
 |---|---|

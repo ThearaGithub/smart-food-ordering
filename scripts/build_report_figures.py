@@ -68,7 +68,7 @@ def main():
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
-    d.text((W / 2, 36), "Smart Food Ordering System — component and request flow",
+    d.text((W / 2, 36), "Smart Food Ordering System - component and request flow",
            font=font(38, bold=True), fill=INK, anchor="ma")
 
     # tier 1
@@ -78,7 +78,7 @@ def main():
     # tier 2
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
-    box(d, (560, 320, 1240, 475), "FastAPI application — app/main.py",
+    box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
         ["13 routes · session cart · totals recomputed", "from the database at checkout"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
         ["7 templates + style.css", "decorative 3D banner"])
@@ -90,7 +90,7 @@ def main():
         ["schema, seed, queries,", "category cache"])
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
-    box(d, (1330, 560, 1730, 700), "CI — pytest",
+    box(d, (1330, 560, 1730, 700), "CI - pytest",
         ["70 tests, 99% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4

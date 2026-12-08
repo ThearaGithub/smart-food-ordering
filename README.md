@@ -1,9 +1,23 @@
 # Smart Food Ordering System
 
-Project Practicum I (DSE Year 3, Semester 1) — **Group 06**.
+Project Practicum I (DSE Year 3, Semester 1) - **Group 06**.
 
 A web application where customers browse a menu, order food, and get suggestions,
 with a calorie counter for the whole order.
+
+## Screens
+
+| Menu, desktop | Item page with reasons |
+|---|---|
+| ![Menu](docs/screenshots/menu-desktop.png) | ![Item page](docs/screenshots/item-detail.png) |
+
+| Cart, phone (390 px) | 3D banner (extra, not a requirement) |
+|---|---|
+| ![Cart on a phone](docs/screenshots/cart-mobile.png) | ![3D banner](docs/screenshots/hero-banner.png) |
+
+Live instance after the acceptance test placed a real order:
+
+![Deployed UAT](docs/screenshots/uat-live.png)
 
 ## Status
 
@@ -29,7 +43,7 @@ has **no authentication** and is a demo screen only.
 
 ## Stages
 
-One codebase, three stages, chosen with `FOOD_ENV` — separate database file each,
+One codebase, three stages, chosen with `FOOD_ENV` - separate database file each,
 `SECRET_KEY` required in `prod`, Secure cookies in `prod`. See
 `docs/environments.md`.
 
@@ -43,7 +57,7 @@ and alerts a webhook (`docs/monitoring.md`).
 
 ## Run it
 
-Windows: double-click **`run.bat`** — it creates `.venv` on first run, installs
+Windows: double-click **`run.bat`** - it creates `.venv` on first run, installs
 the dependencies, serves on http://127.0.0.1:8000 and opens your browser.
 
 Or by hand:
@@ -61,28 +75,28 @@ seeded on first start, in `data/food.db` (ignored by git).
 Tests:
 
 ```bash
-python -m pytest                # 40 tests
+python -m pytest                # 70 tests
 python -m pytest --cov=app      # with coverage
 ```
 
 ## What it does
 
-- **Menu** — 16 dishes by category, search by name or tag, calorie badge on every
+- **Menu** - 16 dishes by category, search by name or tag, calorie badge on every
   item, and a photo per dish (openly licensed, credited in
   `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
-- **Item page** — description, price, calories, tags, and "goes well with"
+- **Item page** - description, price, calories, tags, and "goes well with"
   suggestions that state why they were picked.
-- **Cart** — change quantity or remove a line; running money total; calorie total
+- **Cart** - change quantity or remove a line; running money total; calorie total
   against a daily target you can change (500–6000 kcal), showing what is left or
   how far over you are.
-- **Recommendations** — three signals, in order: items other customers ordered in
+- **Recommendations** - three signals, in order: items other customers ordered in
   the same order as your cart, items sharing tags with your past orders, and
   popularity as a cold-start fallback. Every suggestion carries its reason.
-- **Checkout** — name, then an order confirmation; totals are recomputed from the
+- **Checkout** - name, then an order confirmation; totals are recomputed from the
   database, so a tampered cart cannot change the price or the calories.
-- **Orders** — history for this browser, per order detail with lines and totals.
-- **Admin** — recent orders across customers and a hide/show toggle per dish.
-- **3D hero banner** (extra, not a course requirement) — the menu opens with a real
+- **Orders** - history for this browser, per order detail with lines and totals.
+- **Admin** - recent orders across customers and a hide/show toggle per dish.
+- **3D hero banner** (extra, not a course requirement) - the menu opens with a real
   dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
   or let it auto-advance through five dishes. Three.js loads from a pinned CDN **on the
   menu page only**, and the photo does not depend on it at all.
@@ -96,7 +110,7 @@ python -m pytest --cov=app      # with coverage
 | Session | Starlette signed-cookie session (cart and customer identity) |
 | Tests | pytest + httpx TestClient, 70 tests, 99% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
-| CI | GitHub Actions — tests, coverage gate at 80%, then a live health check |
+| CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
 Chosen for one language end to end, no build step for the grader to reproduce,
@@ -112,6 +126,8 @@ app/
   config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, order, orders, admin
   static/style.css   one stylesheet, responsive below 560px
+  static/js/         banner3d.js (decorative), reveal.js
+  static/img/dishes/ 16 photos, credits in CREDITS.md
 scripts/
   monitor.py         probe /health, JSON log, webhook alert, cold-start retries
   smoke_uat.py       acceptance test: one order against a deployed URL
@@ -130,7 +146,7 @@ docs/
   performance.md     measured response times (NFR-01)
   usability/         SUS protocol, facilitator guide, statements, responses CSV
   report-ch1.md      introduction
-  report-ch2.md      literature review with the reference list
+  report-ch2.md      literature review, IEEE-numbered citations
   report-ch3.md      methodology: architecture, algorithms, measurement
   report-ch4.md      results chapter, every number from a real run
   report-ch5.md      discussion: objectives, implications, challenges, limitations
@@ -143,7 +159,8 @@ docs/
   team-roles.md      roles, right-person-for-task, bus factor, proof of work
   submission-checklist.md  mid-term compliance check against the course files
   requirements-fr.md / requirements-nfr.md  the course templates, filled in
-  demo-script.md     timed 8-minute demo of the live UAT
+  demo-script.md     timed demo of the live UAT (talk plan in the deck notes)
+  screenshots/       menu, item, cart, banner and live-UAT images
   slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
@@ -178,11 +195,11 @@ factor" of three or more people able to cover each task.
 ## Next
 
 - Run the SUS test with eight participants (`docs/usability/`, start with
-  `facilitator-guide.md`) — the one scored item still missing evidence
+  `facilitator-guide.md`) - the one scored item still missing evidence
 - Rehearse the demo twice against the live URL (`docs/demo-script.md`)
 - Accounts, so order history follows the person
 - `item_tags` table, normalising the one flat column
 
 ## Team
 
-Group 06 — Khon Sotheara, Khann Udomvirak, Chea Sela, Theng Sivchheng.
+Group 06 - Khon Sotheara, Chea Sela, Khann Udomviak, Theng Sivcheng.

@@ -44,16 +44,16 @@ once in an order and keeps the line-level price auditable.
 
 ## Normalisation
 
-**1NF** — no repeating groups. An order is not a list of items in a column; each
+**1NF** - no repeating groups. An order is not a list of items in a column; each
 line is its own row in `ORDER_ITEMS`. Every column holds a single atomic value
 (the comma-separated `items.tags` is the one deliberate exception, treated as a
-search hint, not as data the app reasons over — see "Known deviation").
+search hint, not as data the app reasons over - see "Known deviation").
 
-**2NF** — every non-key column depends on the whole key. In `ORDER_ITEMS` the
+**2NF** - every non-key column depends on the whole key. In `ORDER_ITEMS` the
 key is `(order_id, item_id)`, and `quantity`, `unit_price_cents` and
 `unit_calories` each describe that pair, not part of it.
 
-**3NF** — no transitive dependencies. The price and calories of an item live in
+**3NF** - no transitive dependencies. The price and calories of an item live in
 `items`; the copies in `ORDER_ITEMS` are the historical snapshot taken at
 checkout, which is required so that a later price change does not rewrite past
 orders. `ORDERS.total_cents` and `total_calories` are likewise derived at

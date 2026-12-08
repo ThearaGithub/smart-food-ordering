@@ -32,7 +32,7 @@ log stream without adding a logging service.
 `logs/monitor.jsonl`, and posts an alert when the probe fails.
 
 ```bash
-# one shot — exits 1 if the app is down, so CI can gate on it
+# one shot - exits 1 if the app is down, so CI can gate on it
 python scripts/monitor.py --url https://smart-food-ordering-uat.onrender.com/health
 
 # watch every 60 s and alert a Telegram chat
@@ -42,7 +42,7 @@ python scripts/monitor.py \
   --webhook "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>"
 ```
 
-The webhook body is `{"text": "..."}` — the shape both Telegram and Discord's
+The webhook body is `{"text": "..."}` - the shape both Telegram and Discord's
 `/slack`-style endpoints accept. `.github/workflows/monitor.yml` runs the same
 script every 30 minutes against the URL in the repository variable
 `UAT_URL`; the job skips itself while that variable is unset, and turns red (and

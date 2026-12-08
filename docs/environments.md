@@ -9,10 +9,10 @@ that differs lives in `app/config.py`; routes never check the environment.
 | `FOOD_ENV` | `dev` | `uat` | `prod` |
 | Database | `data/food-dev.db` | `data/food-uat.db` | `data/food-prod.db` |
 | Seed data | demo menu and 12 historical orders | same demo seed, disposable | **would** be real data; never seeded by hand |
-| `SECRET_KEY` | fallback key is allowed | fallback key is allowed | **required** — startup fails without it |
+| `SECRET_KEY` | fallback key is allowed | fallback key is allowed | **required** - startup fails without it |
 | Session cookie `Secure` | off | off (plain HTTP on the laptop) | on (`SESSION_HTTPS_ONLY=1`) |
 | `--reload` | on | off | off |
-| Where it runs | `localhost:8000` | Render web service, free plan — <https://smart-food-ordering-uat.onrender.com> | Render standard plan |
+| Where it runs | `localhost:8000` | Render web service, free plan - <https://smart-food-ordering-uat.onrender.com> | Render standard plan |
 
 A database file per stage means a UAT test order can never appear in the data you
 demo, and rebuilding one stage (`python -c "from app import db; db.init_db(force=True)"`)
@@ -21,13 +21,13 @@ does not touch the others.
 ## Run each stage locally
 
 ```bash
-# Dev — the default
+# Dev - the default
 run.bat                        # or: FOOD_ENV=dev python -m uvicorn app.main:app --reload --port 8000
 
-# UAT replica — same build settings as the deployed service, separate database
+# UAT replica - same build settings as the deployed service, separate database
 FOOD_ENV=uat SECRET_KEY=local-uat-key python -m uvicorn app.main:app --port 8001
 
-# Prod smoke test — refuses to start without a real key, Secure cookies
+# Prod smoke test - refuses to start without a real key, Secure cookies
 FOOD_ENV=prod SECRET_KEY=... python -m uvicorn app.main:app --port 8002
 ```
 
@@ -61,7 +61,7 @@ on the 30-minute probe so the same URL is watched afterwards.
 
 Note the free plan's filesystem is ephemeral: the SQLite file is rebuilt and
 re-seeded on each deploy or restart. That is acceptable for UAT (a demo
-environment) and is exactly why Prod would need a managed database — a known,
+environment) and is exactly why Prod would need a managed database - a known,
 documented limitation rather than a surprise.
 
 ## Promotion

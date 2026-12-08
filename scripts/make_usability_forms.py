@@ -69,7 +69,7 @@ def main():
     section.bottom_margin = Cm(2.0)
 
     # ---- page 1: briefing -------------------------------------------------
-    heading(doc, "USABILITY SESSION — SMART FOOD ORDERING SYSTEM")
+    heading(doc, "USABILITY SESSION - SMART FOOD ORDERING SYSTEM")
     para(doc, "Group 06, DSE Year 3 Semester 1, Royal University of Phnom Penh", size=10)
     para(doc, "")
     para(doc, "Participant code:  P____        Date: ____ / ____ / 2027        "
@@ -96,7 +96,7 @@ def main():
 
     # ---- page 2: SUS ------------------------------------------------------
     doc.add_page_break()
-    heading(doc, "AFTER THE TASKS — TEN STATEMENTS")
+    heading(doc, "AFTER THE TASKS - TEN STATEMENTS")
     para(doc, "Tick one box per statement. 1 = strongly disagree, 5 = strongly agree.",
          size=10)
     para(doc, "")
@@ -136,7 +136,7 @@ def main():
 
     # ---- page 3: facilitator ---------------------------------------------
     doc.add_page_break()
-    heading(doc, "FACILITATOR SHEET — DO NOT SHOW THE PARTICIPANT")
+    heading(doc, "FACILITATOR SHEET - DO NOT SHOW THE PARTICIPANT")
     para(doc, "Participant code:  P____        Facilitator: ____________________")
     para(doc, "")
     para(doc, "Task record", bold=True)
@@ -164,7 +164,7 @@ def main():
         column.width = width
 
     para(doc, "")
-    para(doc, "Scoring (standard SUS formula — or run scripts/sus_score.py)", bold=True)
+    para(doc, "Scoring (standard SUS formula - or run scripts/sus_score.py)", bold=True)
     para(doc, "Sum(odd items − 1) = ______        Sum(5 − even items) = ______")
     para(doc, "Score = (odd sum + even sum) × 2.5 = ______ / 100")
     para(doc, "")

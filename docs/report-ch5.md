@@ -1,4 +1,4 @@
-# Chapter 5 — Discussion
+# Chapter 5: Discussion
 
 ## 5.1 Objectives revisited
 
@@ -9,7 +9,7 @@
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** recomputed from the database at checkout, asserted by test |
 | O5 | Automated verification with a gate in CI | **Met.** 70 tests, 99% line coverage, CI fails below 80% |
-| O6 | Measured, not asserted, performance | **Met.** server-side p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 — all under the 200 ms target |
+| O6 | Measured, not asserted, performance | **Met.** server-side p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke 10/10 |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
 
@@ -39,7 +39,7 @@ the trade the requirements (FR-19) ask for.
 
 **Recommendation.** The system implements the item-based, implicit-feedback,
 top-N formulation described by [4] and
-[5] — with one difference that the
+[5] - with one difference that the
 literature makes easy to overlook: there is no similarity matrix. With twelve
 historical orders, the co-occurrence count *is* the similarity, and precomputing it
 would add machinery without adding signal. The decision to explain every
@@ -58,7 +58,7 @@ published failure modes, which is a stronger justification than "it seemed
 convenient".
 
 **Usability.** The instrument and threshold come from [11] and [12],
-and the protocol respects the methodological caution in §2.3 — post-task
+and the protocol respects the methodological caution in §2.3 - post-task
 administration with eight outside participants. The honest position in this report
 is that the *design* was informed by usability literature and the *measurement* is
 absent.
@@ -73,8 +73,8 @@ a system that a grader, a supervisor or a teammate can run with one command.
 
 **Measurement corrected a conclusion.** The first benchmark suggested the
 performance target was breached at 182 ms p95. Measuring the application's own time
-showed ~4 ms of handler work and exposed two real defects — a connection opened and
-never closed on every render, and a category query repeated per page — whose fix is
+showed ~4 ms of handler work and exposed two real defects - a connection opened and
+never closed on every render, and a category query repeated per page - whose fix is
 worth ~0.7 ms. The lesson, recorded in `docs/performance.md`, is methodological: a
 harness can be the slowest component, and reporting the harness's number as the
 system's number is a specific, common error.

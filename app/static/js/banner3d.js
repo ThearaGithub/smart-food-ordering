@@ -7,7 +7,7 @@
  *
  * Controls: drag to spin (orbit), dot, or the ‹ › buttons; the dish also advances
  * on its own every CYCLE_MS. `prefers-reduced-motion` stops the spin and the fade
- * but not the advance — a Windows "animations off" setting should not freeze the
+ * but not the advance - a Windows "animations off" setting should not freeze the
  * banner.
  */
 

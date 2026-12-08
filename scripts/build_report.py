@@ -28,7 +28,7 @@ OUT = ROOT / "docs" / "report" / "Group06_Final_Report.docx"
 TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie Counter"
 KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
 KHMER_TITLE_PLACEHOLDER = "ប្រធានបទរបាយការណ៍ស្រាវជ្រាវ"
-GROUP = "Group 06 — Data Science and Engineering, Year 3, Semester 1"
+GROUP = "Group 06 - Data Science and Engineering, Year 3, Semester 1"
 MEMBERS = ["Khon Sotheara", "Chea Sela", "Khann Udomviak", "Theng Sivcheng"]
 MEMBERS_LINE = ", ".join(MEMBERS[:-1]) + " and " + MEMBERS[-1]
 SUPERVISOR = "Chap Chanpiseth"
@@ -42,8 +42,8 @@ provides both inside a single ordering flow. The system is a server-rendered
 FastAPI application over SQLite, with the cart held in a signed session cookie,
 prices and calories stored as integers, and totals recomputed from the database at
 checkout so that a client cannot forge them. The recommendation blends three
-signals — co-occurrence in past orders, tag overlap with the customer's own
-history, and popularity — combined by a maximum over weighted scores so that every
+signals - co-occurrence in past orders, tag overlap with the customer's own
+history, and popularity - combined by a maximum over weighted scores so that every
 suggestion carries one readable reason, with explicit fallbacks so the area is
 never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
@@ -272,7 +272,7 @@ def render_markdown(doc, text: str, first_chapter: bool = False, chapter: int | 
             table_no += 1
             caption = None
             if chapter is not None:
-                caption = f"Table {chapter}.{table_no}" + (f" — {section}" if section else "")
+                caption = f"Table {chapter}.{table_no}" + (f" - {section}" if section else "")
             add_table(doc, rows, caption)
             continue
 
@@ -398,7 +398,7 @@ def prescan(chapter_files):
                 table_no += 1
                 entry = f"Table {chapter}.{table_no}"
                 if section:
-                    entry += f" — {section}"
+                    entry += f" - {section}"
                 tables.append(entry)
     return figures, tables
 

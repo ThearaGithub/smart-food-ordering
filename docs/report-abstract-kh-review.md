@@ -1,4 +1,4 @@
-# Khmer abstract — review sheet
+# Khmer abstract - review sheet
 
 This is **not** part of the report. It exists so a Khmer speaker can check page i
 sentence by sentence: the Khmer line, then what it is supposed to say in English.
@@ -13,7 +13,7 @@ python scripts/build_report.py
 |---|---|---|
 | 1 | របាយការណ៍នេះបង្ហាញពីការរចនា និងការបង្កើតប្រព័ន្ធកម្ម៉ង់អាហារឆ្លាតវៃ ដែលដាក់មុខងារពីរសំខាន់ក្នុងលំហូរកម្ម៉ង់តែមួយ៖ ការណែនាំមុខម្ហូបសម្រាប់អតិថិជន និងការគណនាកាឡូរីនៃការកម្ម៉ង់។ | This report presents the design and construction of a smart food ordering system that places two main functions in a single ordering flow: recommending dishes to the customer, and calculating the calories of the order. |
 | 2 | ប្រព័ន្ធសរសេរដោយ Python ជាមួយ FastAPI និង SQLite ហើយដាក់ឲ្យដំណើរការនៅលើ Render។ | The system is written in Python with FastAPI and SQLite, and is deployed on Render. |
-| 3 | ការណែនាំប្រើសញ្ញាបីយ៉ាង គឺការកម្ម៉ង់ជាមួយគ្នាក្នុងអតីតកាល ភាពស្រដៀងនៃស្លាកមុខម្ហូប និងភាពពេញនិយម ហើយរាល់ការណែនាំបង្ហាញហេតុផលរបស់ខ្លួន។ | The recommendation uses three signals — past co-ordering, similarity of dish tags, and popularity — and every suggestion shows its own reason. |
+| 3 | ការណែនាំប្រើសញ្ញាបីយ៉ាង គឺការកម្ម៉ង់ជាមួយគ្នាក្នុងអតីតកាល ភាពស្រដៀងនៃស្លាកមុខម្ហូប និងភាពពេញនិយម ហើយរាល់ការណែនាំបង្ហាញហេតុផលរបស់ខ្លួន។ | The recommendation uses three signals - past co-ordering, similarity of dish tags, and popularity - and every suggestion shows its own reason. |
 | 4 | ការគណនាកាឡូរីបង្ហាញកាឡូរីក្នុងមួយមុខ សរុបនៃការកម្ម៉ង់ និងការប្រៀបធៀបជាមួយគោលដៅប្រចាំថ្ងៃរបស់អតិថិជន។ | The calorie calculation shows the calories per dish, the total for the order, and the comparison with the customer's daily target. |
 | 5 | តម្លៃ និងកាឡូរីគណនាឡើងវិញពីមូលដ្ឋានទិន្នន័យនៅពេលបញ្ជាទិញ ដូច្នេះអតិថិជនមិនអាចកែប្រែវាបានទេ។ | Price and calories are recomputed from the database at checkout, so the customer cannot alter them. |
 | 6 | យើងផ្ទៀងផ្ទាត់ប្រព័ន្ធដោយការធ្វើតេស្តស្វ័យប្រវត្តិចំនួន 70 ដែលគ្របដណ្តប់ 99% នៃកូដ និងដោយការវាស់ពេលវេលាឆ្លើយតប ដែលបាន p95 ត្រឹម 6.1 មីលីវិនាទី ធៀបនឹងគោលដៅ 200 មីលីវិនាទី។ | We verified the system with 70 automated tests covering 99% of the code, and by measuring response time, which reached p95 of 6.1 ms against a target of 200 ms. |
@@ -25,7 +25,7 @@ python scripts/build_report.py
 
 - **Register.** The wording is plain, written for a reader who knows the project.
   If your department expects a more formal register (e.g. ការសិក្សាស្រាវជ្រាវ style
-  phrasing instead of របាយការណ៍នេះបង្ហាញពី), change it — meaning stays the same.
+  phrasing instead of របាយការណ៍នេះបង្ហាញពី), change it - meaning stays the same.
 - **Technical terms.** I left *FastAPI*, *SQLite*, *Render*, *SUS*, *p95* in Latin
   script, which is normal in Khmer technical writing. If you prefer a Khmer gloss
   for *recommendation* (ប្រព័ន្ធណែនាំ) or *calorie* (កាឡូរី), pick one form and use it

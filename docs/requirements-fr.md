@@ -1,4 +1,4 @@
-# Functional Requirements — Smart Food Ordering System
+# Functional Requirements - Smart Food Ordering System
 
 Structure follows `Functional Requirements Template.docx` (the instructor's file):
 cover data, version history, authorisation memorandum, 1.0 Introduction,
@@ -14,7 +14,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 |---|---|
 | Project | Smart Food Ordering System |
 | Document | Functional Requirements |
-| Group | DSE Year 3, Semester 1 — Group 06 |
+| Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
 | Date | 8 December 2026 |
 | Version | 1.0.0 |
@@ -32,7 +32,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 I have carefully assessed the Functional Requirements Document for the **Smart
 Food Ordering System**.
 
-MANAGEMENT CERTIFICATION — check the appropriate statement.
+MANAGEMENT CERTIFICATION - check the appropriate statement.
 
 - ______ The document is accepted.
 - ______ The document is accepted pending the changes noted.
@@ -59,8 +59,8 @@ Director (technical lead)
 This document states what the Smart Food Ordering System must do, in a form that
 can be verified. It is the baseline for the code in `app/`, the tests in `tests/`
 and the traceability matrix in `docs/rtm.md`. Two requirements areas are fixed by
-the course sheet — a personalised recommendation (FR-10 … FR-13, FR-19) and a food
-calorie counter (FR-07 … FR-09) — and the remaining requirements exist because
+the course sheet - a personalised recommendation (FR-10 … FR-13, FR-19) and a food
+calorie counter (FR-07 … FR-09) - and the remaining requirements exist because
 those two are only meaningful inside a working ordering flow.
 
 ## 2.0 Business Requirements Overview
@@ -112,7 +112,7 @@ step (a comment thread and a hand-calculated total) rather than the point of sal
 
 FR-01 … FR-05 are the browse → cart path and must remain operable without
 training: one obvious action per screen, no account required, quantities editable
-in place. FR-19 is a usability requirement in functional clothing — a suggestion
+in place. FR-19 is a usability requirement in functional clothing - a suggestion
 without a reason is not actionable, so the reason is rendered with every
 recommendation.
 
