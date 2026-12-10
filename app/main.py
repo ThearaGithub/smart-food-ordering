@@ -31,6 +31,24 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
+
+#: Browsing is public; these prefixes need an account.
+PROTECTED_PREFIXES = ("/cart", "/checkout", "/orders", "/admin")
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    """Let anyone browse the menu, but require an account to buy or see orders."""
+    path = request.url.path
+    needs_login = any(
+        path == prefix or path.startswith(prefix + "/")
+        for prefix in PROTECTED_PREFIXES
+    )
+    if needs_login and not request.session.get("user_id"):
+        return RedirectResponse("/login", status_code=303)
+    return await call_next(request)
+
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=config.secret_key(),
@@ -45,7 +63,52 @@ def money(cents: int) -> str:
     return f"${cents / 100:,.2f}"
 
 
+def rating(tenths: int) -> str:
+    """4.6 is stored as 46 so the schema stays integer-only."""
+    return f"{tenths / 10:.1f}"
+
+
+def distance(meters: int) -> str:
+    if meters < 1000:
+        return f"{meters} m"
+    return f"{meters / 1000:.1f} km"
+
+
 templates.env.filters["money"] = money
+templates.env.filters["rating"] = rating
+templates.env.filters["distance"] = distance
+
+
+# --- accounts --------------------------------------------------------------
+
+
+def current_user(request: Request) -> dict | None:
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return None
+    return {
+        "id": user_id,
+        "name": request.session.get("user_name", ""),
+        "role": request.session.get("role", "customer"),
+    }
+
+
+def start_session(request: Request, user: sqlite3.Row, customer_id: int) -> None:
+    request.session["user_id"] = int(user["id"])
+    request.session["user_name"] = user["username"]
+    request.session["role"] = user["role"]
+    request.session["customer_id"] = customer_id
+    request.session["customer_name"] = user["username"]
+
+
+def require_admin(request: Request) -> None:
+    if request.session.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+
+def safe_next(target: str) -> str:
+    """Only follow local paths, never an absolute URL."""
+    return target if target.startswith("/") and not target.startswith("//") else "/"
 
 
 @app.middleware("http")
@@ -128,19 +191,104 @@ def page(request: Request, template: str, **extra):
     context = {
         "cart_count": sum(cart.values()),
         "categories": db.categories(),
+        "user": current_user(request),
         **extra,
     }
     return templates.TemplateResponse(request, template, context)
+
+
+# --- login and sign up -----------------------------------------------------
+
+
+@app.get("/login")
+def login_page(request: Request, tab: str = "login", next: str = "/"):
+    mode = "signup" if tab == "signup" else "login"
+    return page(request, "login.html", mode=mode, next=safe_next(next))
+
+
+@app.post("/login")
+def login_submit(
+    request: Request,
+    username: str = Form(""),
+    password: str = Form(""),
+    next: str = Form("/"),
+):
+    username = username.strip()
+    with db.session() as conn:
+        user = db.get_user_by_username(conn, username)
+        if user is None or not db.verify_password(password, user["password_hash"]):
+            return page(
+                request,
+                "login.html",
+                mode="login",
+                next=safe_next(next),
+                username=username,
+                error="Wrong username or password.",
+            )
+        customer_id = db.get_or_create_customer(conn, user["username"])
+    start_session(request, user, customer_id)
+    return RedirectResponse(safe_next(next), status_code=303)
+
+
+@app.get("/signup")
+def signup_page(request: Request, next: str = "/"):
+    return page(request, "login.html", mode="signup", next=safe_next(next))
+
+
+@app.post("/signup")
+def signup_submit(
+    request: Request,
+    username: str = Form(""),
+    password: str = Form(""),
+    confirm: str = Form(""),
+    next: str = Form("/"),
+):
+    username = username.strip()
+    error = None
+    if len(username) < 3:
+        error = "Username must be at least 3 characters."
+    elif len(password) < 6:
+        error = "Password must be at least 6 characters."
+    elif password != confirm:
+        error = "The two passwords do not match."
+    if error is None:
+        with db.session() as conn:
+            if db.get_user_by_username(conn, username) is not None:
+                error = "That username is already taken."
+            else:
+                user_id = db.create_user(conn, username, password)
+                user = db.get_user(conn, user_id)
+                customer_id = db.get_or_create_customer(conn, username)
+        if error is None:
+            start_session(request, user, customer_id)
+            return RedirectResponse(safe_next(next), status_code=303)
+    return page(
+        request,
+        "login.html",
+        mode="signup",
+        next=safe_next(next),
+        username=username,
+        error=error,
+    )
+
+
+@app.get("/logout")
+def logout(request: Request):
+    for key in ("user_id", "user_name", "role", "customer_id", "customer_name"):
+        request.session.pop(key, None)
+    return RedirectResponse("/login", status_code=303)
 
 
 # --- menu ------------------------------------------------------------------
 
 
 @app.get("/")
-def menu(request: Request, q: str = "", category: str = ""):
+def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
+    if sort not in db.SORTS:
+        sort = "relevance"
     with db.session() as conn:
-        items = db.list_items(conn, search=q.strip(), category=category)
-    return page(request, "menu.html", items=items, q=q, active_category=category)
+        items = db.list_items(conn, search=q.strip(), category=category, sort=sort)
+    return page(request, "menu.html", items=items, q=q, active_category=category, sort=sort)
 
 
 @app.get("/items/{item_id}")
@@ -235,12 +383,13 @@ def checkout(request: Request, name: str = Form("")):
         if not lines:
             return RedirectResponse("/cart", status_code=303)
         try:
-            customer_id = db.get_or_create_customer(conn, name.strip() or "Guest")
+            customer_name = name.strip() or request.session.get("customer_name") or "Guest"
+            customer_id = db.get_or_create_customer(conn, customer_name)
             order_id = db.create_order(conn, customer_id, lines)
         except ValueError:
             raise HTTPException(status_code=409, detail="An item in your cart is no longer available")
     request.session["customer_id"] = customer_id
-    request.session["customer_name"] = name.strip() or "Guest"
+    request.session["customer_name"] = customer_name
     save_cart(request, {})
     return RedirectResponse(f"/orders/{order_id}", status_code=303)
 
@@ -268,11 +417,12 @@ def order_detail(request: Request, order_id: int):
     return page(request, "order.html", order=order, lines=lines)
 
 
-# --- admin (demo only, no authentication) ----------------------------------
+# --- admin (requires an admin account) -------------------------------------
 
 
 @app.get("/admin")
 def admin(request: Request):
+    require_admin(request)
     with db.session() as conn:
         rows = db.recent_orders(conn, limit=25)
         items = conn.execute("SELECT * FROM items ORDER BY name").fetchall()
@@ -281,6 +431,7 @@ def admin(request: Request):
 
 @app.post("/admin/items/{item_id}/availability")
 def admin_availability(request: Request, item_id: int, available: int = Form(...)):
+    require_admin(request)
     with db.session() as conn:
         db.set_availability(conn, item_id, bool(available))
     return RedirectResponse("/admin", status_code=303)

@@ -27,6 +27,10 @@ def test_order_appears_in_history(client, ids):
 def test_history_is_per_browser_session(client, ids):
     order(client, ids("Fish Amok"))
     other = client.__class__(client.app)  # fresh session, same database
+    other.post(
+        "/signup",
+        data={"username": "someone-else", "password": "secret123", "confirm": "secret123"},
+    )
     assert "No orders yet" in other.get("/orders").text
 
 
@@ -58,15 +62,15 @@ def test_unknown_order_returns_404(client):
     assert client.get("/orders/9999").status_code == 404
 
 
-def test_admin_lists_orders_and_toggles_availability(client, ids):
-    order(client, ids("Mango Sticky Rice"), 1, name="Dara")
-    admin = client.get("/admin")
+def test_admin_lists_orders_and_toggles_availability(admin_client, ids):
+    order(admin_client, ids("Mango Sticky Rice"), 1, name="Dara")
+    admin = admin_client.get("/admin")
     assert admin.status_code == 200
     assert "Dara" in admin.text
 
     mango = ids("Mango Sticky Rice")
-    client.post(f"/admin/items/{mango}/availability", data={"available": 0}, follow_redirects=True)
-    assert "Mango Sticky Rice" not in client.get("/").text
+    admin_client.post(f"/admin/items/{mango}/availability", data={"available": 0}, follow_redirects=True)
+    assert "Mango Sticky Rice" not in admin_client.get("/").text
 
-    client.post(f"/admin/items/{mango}/availability", data={"available": 1}, follow_redirects=True)
-    assert "Mango Sticky Rice" in client.get("/").text
+    admin_client.post(f"/admin/items/{mango}/availability", data={"available": 1}, follow_redirects=True)
+    assert "Mango Sticky Rice" in admin_client.get("/").text

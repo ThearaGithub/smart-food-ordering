@@ -10,13 +10,37 @@ os.environ["SECRET_KEY"] = "test-secret"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import db  # noqa: E402
+from app import config, db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest.fixture()
 def client():
-    """A test client with a freshly seeded database and its own session cookie."""
+    """A signed-in customer with a freshly seeded database."""
+    db.init_db(force=True)
+    with TestClient(app) as test_client:
+        test_client.post(
+            "/signup",
+            data={"username": "tester", "password": "secret123", "confirm": "secret123"},
+        )
+        yield test_client
+
+
+@pytest.fixture()
+def admin_client():
+    """A client signed in with the seeded admin account."""
+    db.init_db(force=True)
+    with TestClient(app) as test_client:
+        test_client.post(
+            "/login",
+            data={"username": config.admin_username(), "password": config.admin_password()},
+        )
+        yield test_client
+
+
+@pytest.fixture()
+def guest():
+    """A client with no session, for testing the login gate."""
     db.init_db(force=True)
     with TestClient(app) as test_client:
         yield test_client

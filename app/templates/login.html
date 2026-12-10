@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "signup" %}Sign up{% else %}Log in{% endif %} &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-card">
+    <div class="auth-tabs" role="tablist" aria-label="Account">
+      <a class="auth-tab {% if mode != 'signup' %}active{% endif %}" role="tab"
+         aria-selected="{{ 'true' if mode != 'signup' else 'false' }}"
+         href="/login?tab=login&amp;next={{ next }}">Log in</a>
+      <a class="auth-tab {% if mode == 'signup' %}active{% endif %}" role="tab"
+         aria-selected="{{ 'true' if mode == 'signup' else 'false' }}"
+         href="/login?tab=signup&amp;next={{ next }}">Sign up</a>
+    </div>
+
+    {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
+
+    {% if mode == "signup" %}
+      <h1>Create an account</h1>
+      <p class="auth-lead">Sign up to order, track calories and get suggestions.</p>
+      <form class="auth-form" method="post" action="/signup">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="signup-username">Username</label>
+        <input id="signup-username" type="text" name="username" value="{{ username or '' }}"
+               minlength="3" autocomplete="username" required>
+        <label for="signup-password">Password</label>
+        <input id="signup-password" type="password" name="password"
+               minlength="6" autocomplete="new-password" required>
+        <label for="signup-confirm">Confirm password</label>
+        <input id="signup-confirm" type="password" name="confirm"
+               minlength="6" autocomplete="new-password" required>
+        <button class="primary" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account?
+        <a href="/login?tab=login&amp;next={{ next }}">Log in</a>
+      </p>
+    {% else %}
+      <h1>Welcome back</h1>
+      <p class="auth-lead">Log in to see the menu and place an order.</p>
+      <form class="auth-form" method="post" action="/login">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="login-username">Username</label>
+        <input id="login-username" type="text" name="username" value="{{ username or '' }}"
+               autocomplete="username" required autofocus>
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" name="password"
+               autocomplete="current-password" required>
+        <button class="primary" type="submit">Log in</button>
+      </form>
+      <p class="auth-switch">New here?
+        <a href="/login?tab=signup&amp;next={{ next }}">Create an account</a>
+      </p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

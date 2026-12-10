@@ -59,7 +59,7 @@
     <div class="sum"><span>Total</span><strong>{{ total_cents | money }}</strong></div>
     <form method="post" action="/checkout">
       <label>Your name
-        <input type="text" name="name" placeholder="So orders appear under your name" required>
+        <input type="text" name="name" value="{{ user.name if user else '' }}" placeholder="So orders appear under your name" required>
       </label>
       <button type="submit" class="primary">Place order</button>
     </form>
