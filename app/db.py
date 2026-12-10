@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -10,7 +13,17 @@ from pathlib import Path
 
 from . import config
 
+PASSWORD_ITERATIONS = 120_000
+
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'customer',
+    created_at    TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS customers (
     id    INTEGER PRIMARY KEY AUTOINCREMENT,
     name  TEXT NOT NULL UNIQUE
@@ -25,6 +38,9 @@ CREATE TABLE IF NOT EXISTS items (
     calories    INTEGER NOT NULL CHECK (calories >= 0),
     tags        TEXT NOT NULL DEFAULT '',
     image       TEXT NOT NULL DEFAULT '',
+    rating_tenths INTEGER NOT NULL DEFAULT 45 CHECK (rating_tenths BETWEEN 0 AND 50),
+    delivery_mins INTEGER NOT NULL DEFAULT 20 CHECK (delivery_mins > 0),
+    distance_m    INTEGER NOT NULL DEFAULT 1000 CHECK (distance_m >= 0),
     available   INTEGER NOT NULL DEFAULT 1
 );
 
@@ -49,24 +65,25 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE INDEX IF NOT EXISTS idx_order_items_item ON order_items(item_id);
 """
 
-# name, description, category, price_cents, calories, tags, image
+# name, description, category, price_cents, calories, tags, image,
+# rating_tenths (4.6 -> 46), delivery_mins, distance_m
 MENU = [
-    ("Lok Lak Chicken", "Stir-fried chicken, pepper-lime dip, rice", "Mains", 450, 620, "grilled,rice,chicken", "/static/img/dishes/lok-lak-chicken.jpg"),
-    ("Lok Lak Beef", "Stir-fried beef, pepper-lime dip, rice", "Mains", 550, 700, "grilled,rice,beef", "/static/img/dishes/lok-lak-beef.jpg"),
-    ("Fish Amok", "Steamed fish curry in coconut custard", "Mains", 500, 450, "curry,fish,coconut", "/static/img/dishes/fish-amok.jpg"),
-    ("Khmer Red Curry", "Red curry with pork, pumpkin and rice", "Mains", 480, 520, "curry,pork,rice", "/static/img/dishes/khmer-red-curry.jpg"),
-    ("Kuy Teav", "Rice noodle soup with pork and herbs", "Soups", 350, 400, "soup,noodle,pork", "/static/img/dishes/kuy-teav.jpg"),
-    ("Vegetable Fried Rice", "Wok-fried rice with egg and seasonal vegetables", "Mains", 380, 550, "rice,vegetarian,egg", "/static/img/dishes/vegetable-fried-rice.jpg"),
-    ("Grilled Chicken Rice", "Grilled chicken thigh with rice and pickles", "Mains", 420, 650, "grilled,rice,chicken", "/static/img/dishes/grilled-chicken-rice.jpg"),
-    ("Beef Skewers", "Two grilled beef skewers with dipping sauce", "Snacks", 300, 380, "grilled,beef,spicy", "/static/img/dishes/beef-skewers.jpg"),
-    ("Fresh Spring Rolls", "Rice-paper rolls with prawn and herbs", "Snacks", 280, 200, "cold,prawn,healthy", "/static/img/dishes/fresh-spring-rolls.jpg"),
-    ("Fried Spring Rolls", "Crispy pork spring rolls, four pieces", "Snacks", 260, 260, "fried,pork", "/static/img/dishes/fried-spring-rolls.jpg"),
-    ("Papaya Salad", "Green papaya salad with lime and peanuts", "Snacks", 250, 150, "cold,spicy,healthy", "/static/img/dishes/papaya-salad.jpg"),
-    ("Mango Sticky Rice", "Sweet coconut sticky rice with ripe mango", "Desserts", 300, 420, "dessert,sweet,coconut", "/static/img/dishes/mango-sticky-rice.jpg"),
-    ("Coconut Ice Cream", "Coconut ice cream with peanuts", "Desserts", 220, 300, "dessert,cold,sweet", "/static/img/dishes/coconut-ice-cream.jpg"),
-    ("Cambodian Iced Coffee", "Strong coffee with condensed milk over ice", "Drinks", 180, 180, "drink,cold,coffee", "/static/img/dishes/cambodian-iced-coffee.jpg"),
-    ("Iced Green Tea", "Unsweetened green tea with lime", "Drinks", 120, 60, "drink,cold,healthy", "/static/img/dishes/iced-green-tea.jpg"),
-    ("Coconut Water", "Fresh coconut, served cold", "Drinks", 150, 90, "drink,cold,healthy", "/static/img/dishes/coconut-water.jpg"),
+    ("Lok Lak Chicken", "Stir-fried chicken, pepper-lime dip, rice", "Mains", 450, 620, "grilled,rice,chicken", "/static/img/dishes/lok-lak-chicken.jpg", 46, 25, 1200),
+    ("Lok Lak Beef", "Stir-fried beef, pepper-lime dip, rice", "Mains", 550, 700, "grilled,rice,beef", "/static/img/dishes/lok-lak-beef.jpg", 48, 22, 1100),
+    ("Fish Amok", "Steamed fish curry in coconut custard", "Mains", 500, 450, "curry,fish,coconut", "/static/img/dishes/fish-amok.jpg", 47, 30, 1800),
+    ("Khmer Red Curry", "Red curry with pork, pumpkin and rice", "Mains", 480, 520, "curry,pork,rice", "/static/img/dishes/khmer-red-curry.jpg", 45, 28, 1600),
+    ("Kuy Teav", "Rice noodle soup with pork and herbs", "Soups", 350, 400, "soup,noodle,pork", "/static/img/dishes/kuy-teav.jpg", 44, 20, 900),
+    ("Vegetable Fried Rice", "Wok-fried rice with egg and seasonal vegetables", "Mains", 380, 550, "rice,vegetarian,egg", "/static/img/dishes/vegetable-fried-rice.jpg", 43, 24, 1400),
+    ("Grilled Chicken Rice", "Grilled chicken thigh with rice and pickles", "Mains", 420, 650, "grilled,rice,chicken", "/static/img/dishes/grilled-chicken-rice.jpg", 49, 18, 800),
+    ("Beef Skewers", "Two grilled beef skewers with dipping sauce", "Snacks", 300, 380, "grilled,beef,spicy", "/static/img/dishes/beef-skewers.jpg", 46, 15, 700),
+    ("Fresh Spring Rolls", "Rice-paper rolls with prawn and herbs", "Snacks", 280, 200, "cold,prawn,healthy", "/static/img/dishes/fresh-spring-rolls.jpg", 42, 12, 500),
+    ("Fried Spring Rolls", "Crispy pork spring rolls, four pieces", "Snacks", 260, 260, "fried,pork", "/static/img/dishes/fried-spring-rolls.jpg", 47, 14, 600),
+    ("Papaya Salad", "Green papaya salad with lime and peanuts", "Snacks", 250, 150, "cold,spicy,healthy", "/static/img/dishes/papaya-salad.jpg", 45, 16, 750),
+    ("Mango Sticky Rice", "Sweet coconut sticky rice with ripe mango", "Desserts", 300, 420, "dessert,sweet,coconut", "/static/img/dishes/mango-sticky-rice.jpg", 48, 20, 1000),
+    ("Coconut Ice Cream", "Coconut ice cream with peanuts", "Desserts", 220, 300, "dessert,cold,sweet", "/static/img/dishes/coconut-ice-cream.jpg", 44, 10, 400),
+    ("Cambodian Iced Coffee", "Strong coffee with condensed milk over ice", "Drinks", 180, 180, "drink,cold,coffee", "/static/img/dishes/cambodian-iced-coffee.jpg", 49, 8, 300),
+    ("Iced Green Tea", "Unsweetened green tea with lime", "Drinks", 120, 60, "drink,cold,healthy", "/static/img/dishes/iced-green-tea.jpg", 41, 9, 350),
+    ("Coconut Water", "Fresh coconut, served cold", "Drinks", 150, 90, "drink,cold,healthy", "/static/img/dishes/coconut-water.jpg", 40, 11, 450),
 ]
 
 # name, days ago, [(item name, quantity), ...]
@@ -121,9 +138,11 @@ def init_db(force: bool = False) -> None:
                 "DROP TABLE IF EXISTS orders;"
                 "DROP TABLE IF EXISTS items;"
                 "DROP TABLE IF EXISTS customers;"
+                "DROP TABLE IF EXISTS users;"
             )
         conn.executescript(SCHEMA)
         _migrate(conn)
+        ensure_admin(conn)
         if conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"] == 0:
             _seed(conn)
 
@@ -133,16 +152,35 @@ def _migrate(conn: sqlite3.Connection) -> None:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(items)")}
     if "image" not in columns:
         conn.execute("ALTER TABLE items ADD COLUMN image TEXT NOT NULL DEFAULT ''")
+    if "rating_tenths" not in columns:
+        conn.execute(
+            "ALTER TABLE items ADD COLUMN rating_tenths INTEGER NOT NULL DEFAULT 45"
+        )
+    if "delivery_mins" not in columns:
+        conn.execute(
+            "ALTER TABLE items ADD COLUMN delivery_mins INTEGER NOT NULL DEFAULT 20"
+        )
+    if "distance_m" not in columns:
+        conn.execute(
+            "ALTER TABLE items ADD COLUMN distance_m INTEGER NOT NULL DEFAULT 1000"
+        )
     conn.executemany(
         "UPDATE items SET image = ? WHERE name = ? AND (image IS NULL OR image = '')",
         [(row[6], row[0]) for row in MENU],
+    )
+    # Existing rows also need the delivery/sort fields, which no older schema had.
+    conn.executemany(
+        "UPDATE items SET rating_tenths = ?, delivery_mins = ?, distance_m = ?"
+        " WHERE name = ?",
+        [(row[7], row[8], row[9], row[0]) for row in MENU],
     )
 
 
 def _seed(conn: sqlite3.Connection) -> None:
     conn.executemany(
-        "INSERT INTO items (name, description, category, price_cents, calories, tags, image)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO items (name, description, category, price_cents, calories, tags,"
+        " image, rating_tenths, delivery_mins, distance_m)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         MENU,
     )
     names = sorted({order[0] for order in HISTORY})
@@ -171,10 +209,80 @@ def _seed(conn: sqlite3.Connection) -> None:
         )
 
 
+# --- accounts --------------------------------------------------------------
+
+
+def hash_password(password: str) -> str:
+    """PBKDF2-HMAC-SHA256, stdlib only, so there is nothing extra to install."""
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode(), salt.encode(), PASSWORD_ITERATIONS
+    )
+    return f"pbkdf2_sha256${PASSWORD_ITERATIONS}${salt}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        algorithm, iterations, salt, expected_hex = stored.split("$")
+        if algorithm != "pbkdf2_sha256":
+            return False
+        expected = bytes.fromhex(expected_hex)
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode(), salt.encode(), int(iterations)
+        )
+    except (AttributeError, ValueError):
+        return False
+    return hmac.compare_digest(digest, expected)
+
+
+def ensure_admin(conn: sqlite3.Connection) -> None:
+    """Seed the demo admin once; an existing account is never overwritten."""
+    exists = conn.execute(
+        "SELECT 1 FROM users WHERE role = 'admin' LIMIT 1"
+    ).fetchone()
+    if exists is None:
+        create_user(conn, config.admin_username(), config.admin_password(), role="admin")
+
+
+def create_user(
+    conn: sqlite3.Connection, username: str, password: str, role: str = "customer"
+) -> int:
+    return int(
+        conn.execute(
+            "INSERT INTO users (username, password_hash, role, created_at)"
+            " VALUES (?, ?, ?, ?)",
+            (
+                username,
+                hash_password(password),
+                role,
+                datetime.now().isoformat(timespec="seconds"),
+            ),
+        ).lastrowid
+    )
+
+
+def get_user_by_username(conn: sqlite3.Connection, username: str) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+
+
+def get_user(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
 # --- queries ---------------------------------------------------------------
 
+# Whitelist of sort keys -> SQL. Never interpolate the raw query parameter.
+SORTS = {
+    "relevance": "category, name",
+    "fastest": "delivery_mins, name",
+    "distance": "distance_m, name",
+    "top_rated": "rating_tenths DESC, name",
+}
 
-def list_items(conn: sqlite3.Connection, *, search: str = "", category: str = "") -> list[sqlite3.Row]:
+
+def list_items(
+    conn: sqlite3.Connection, *, search: str = "", category: str = "", sort: str = "relevance"
+) -> list[sqlite3.Row]:
     sql = "SELECT * FROM items WHERE available = 1"
     params: list[object] = []
     if search:
@@ -184,7 +292,7 @@ def list_items(conn: sqlite3.Connection, *, search: str = "", category: str = ""
     if category:
         sql += " AND category = ?"
         params.append(category)
-    sql += " ORDER BY category, name"
+    sql += f" ORDER BY {SORTS.get(sort, SORTS['relevance'])}"
     return conn.execute(sql, params).fetchall()
 
 

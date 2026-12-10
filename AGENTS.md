@@ -15,12 +15,15 @@ the choice.
 
 Entrypoints:
 
-- `app/main.py`: all routes, the `X-Response-Time-ms` middleware, and the `lifespan`
-  hook that runs `db.init_db()` (schema and seed on first start).
-- `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`.
+- `app/main.py`: all routes, the login gate middleware, the `X-Response-Time-ms`
+  middleware, and the `lifespan` hook that runs `db.init_db()` (schema and seed on
+  first start).
+- `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, and the
+  PBKDF2 password helpers (`hash_password` / `verify_password`).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
 - `app/config.py`: the only place environment variables are read.
 - `app/templates/`, `app/static/style.css`: server-rendered pages, one stylesheet.
+  `login.html` holds both the Log in and Sign up tabs.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
@@ -35,11 +38,11 @@ Entrypoints:
 
 ```bash
 run.bat                              # Windows: create .venv, install, serve, open browser
-source .venv/Scripts/activate        # .venv/bin/activate on Linux
+.venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
-FOOD_ENV=uat SECRET_KEY=x python -m uvicorn app.main:app --port 8001   # UAT replica
-python -m pytest                     # 70 tests, must stay green
-python -m pytest --cov=app           # 355 statements, 3 missed, 99%; CI fails below 80%
+$env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
+python -m pytest                     # 87 tests, must stay green
+python -m pytest --cov=app           # 476 statements, 11 missed, 98%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -63,11 +66,17 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   documentation only.
 - One database file per stage: `data/food-dev.db`, `food-uat.db`, `food-prod.db`,
   re-seeded on start, gitignored. Never commit a database, `SECRET_KEY` or `.env`.
-- Windows shell is Git Bash. Kill a server with
-  `netstat -ano | grep ":8000 .*LISTENING"` then `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F`
-  (the `//PID` form fails). Run `uvicorn` as a background process; a long-lived
-  foreground run hangs on the open pipe. A stale listener keeps answering with the
-  old code, which looks like "my new route 404s".
+- The agent shell is **PowerShell**, not Git Bash (Git Bash is at
+  `C:\Program Files\Git\bin\bash.exe` if needed). Kill a server with
+  `netstat -ano | Select-String ":8000 .*LISTENING"` then
+  `taskkill /PID <pid> /F`; in Git Bash the equivalent is
+  `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F` (the `//PID` form fails).
+- Run `uvicorn` as a background process; a long-lived foreground run hangs on the
+  open pipe. A stale listener keeps answering with the old code, which looks like
+  "my new route 404s" - check `netstat` before debugging.
+- The local `.venv` is gitignored and starts without dependencies; run
+  `python -m pip install -r requirements.txt` before `pytest`. The bare system
+  `python` has no pytest either.
 - `run.bat` stays ASCII with CRLF; `.sh` files stay LF.
 
 ## The submitted documents
@@ -97,7 +106,8 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
 - **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
 - **Schema:** `docs/erd.md` (ERD and the 1NF/2NF/3NF argument move with any schema
-  change). `items.tags` is the one documented deviation.
+  change). It covers `users` and the item sort/filter columns; `items.tags` is the
+  one documented normalisation deviation.
 - **Environments:** `docs/environments.md` plus `app/config.py`. A setting that
   differs between stages goes there, never inline in a route.
 - **Operations:** `docs/monitoring.md`, `docs/performance.md`, `docs/deploy.md`.
@@ -125,7 +135,14 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   (`test_menu.py::test_hiding_the_last_item_of_a_category_refreshes_the_nav`).
 - **Schema changes must be additive in `db._migrate()`.** `CREATE TABLE IF NOT EXISTS`
   does not alter an existing `data/*.db`; add a column with `ALTER TABLE` plus a
-  backfill (that is how `items.image` shipped). A fresh seed hides the bug.
+  backfill. That is how `items.image` and the sort/filter columns
+  (`rating_tenths`, `delivery_mins`, `distance_m`) shipped. A fresh seed hides the
+  bug; an existing dev database does not.
+- **Menu sort values are whitelisted in `db.SORTS`** (`relevance`, `fastest`,
+  `distance`, `top_rated`); never interpolate an unknown `sort` query value into SQL.
+  Ratings are integer tenths (`46` displays as `4.6`); the Jinja `rating` / `distance`
+  filters format them. The menu is a two-column `.menu-layout`: Filters rail (sort
+  radios + Cuisines) on the left, grid on the right.
 - **Latency comes from `X-Response-Time-ms`** (middleware). Never quote a client-side
   wall clock as the app's response time; that mistake is written up in
   `docs/performance.md`.
@@ -138,12 +155,19 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   Windows box with animations off report `reduce`, so the banner does not spin or
   auto-advance. That is correct: do not hard-code motion on. The carousel advance is
   deliberately not gated on the media query; only the spin and fades are.
-- **Local `.venv` is Python 3.14; CI and `render.yaml` pin 3.13.** Anything 3.14-only
-  passes here and fails the build.
+- **Target Python 3.13.** CI and `render.yaml` pin 3.13, and the local `.venv` is
+  3.13.15; still avoid 3.14-only syntax so the build stays green.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
-- The admin screen has **no authentication** by design (FR-18). Never describe it as
-  secure, and do not turn it into a login feature.
+- Browsing is public, but `/cart`, `/checkout`, `/orders` and `/admin` require
+  an account, and guests are redirected to `/login`. The gate middleware
+  (`require_login`) is registered **before** `SessionMiddleware` so the session is
+  populated; adding it after would read an empty session. The admin screen is
+  limited to `role = 'admin'`; the account is seeded from
+  `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
+  password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
+- Accounts are matched to order history by the `customers` row with the same
+  username, not a foreign key; sign-up creates both rows.
 
 ## Git
 
@@ -169,6 +193,12 @@ gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and we
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
 printable usability forms, deploy runbook, acceptance test.
+
+Also built after the requirements baseline: login/sign-up accounts with an
+admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
+delivery / distance / top rated, plus cuisines). These are **not yet traced** in
+`docs/requirements.md` or `docs/rtm.md`, so add the FR rows before submission; do
+not claim they are part of FR-01...FR-19.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).

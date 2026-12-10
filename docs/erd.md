@@ -6,6 +6,14 @@ erDiagram
     ORDERS ||--|{ ORDER_ITEMS : contains
     ITEMS ||--o{ ORDER_ITEMS : "appears in"
 
+    USERS {
+        integer id PK
+        text    username UK
+        text    password_hash
+        text    role
+        text    created_at
+    }
+
     CUSTOMERS {
         integer id PK
         text    name UK
@@ -19,6 +27,9 @@ erDiagram
         integer calories
         text    tags
         text    image
+        integer rating_tenths
+        integer delivery_mins
+        integer distance_m
         integer available
     }
     ORDERS {
@@ -59,6 +70,20 @@ checkout, which is required so that a later price change does not rewrite past
 orders. `ORDERS.total_cents` and `total_calories` are likewise derived at
 checkout and stored for the order history, which is the standard exception for
 immutable financial records.
+
+## Data dictionary notes
+
+`users` holds the login accounts. `password_hash` is PBKDF2-HMAC-SHA256 with a
+per-user salt; `role` is `customer` or `admin`. An account is matched to its order
+history by the `customers` row with the same username, rather than a foreign key,
+so the existing order tables did not have to change.
+
+`items.rating_tenths` stores the rating as an integer (46 means 4.6), like the
+money and calorie columns, so the schema has no floats. `items.delivery_mins` and
+`items.distance_m` are the demo values behind the menu's "Fastest delivery" and
+"Distance" sort options; they are seed data for the prototype, not live estimates.
+All three are added to existing databases in `db._migrate()` with `ALTER TABLE`
+and a backfill.
 
 ## Known deviation
 

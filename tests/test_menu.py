@@ -64,11 +64,51 @@ def test_category_filter(client):
     assert "Fish Amok" not in page.text
 
 
-def test_hiding_the_last_item_of_a_category_refreshes_the_nav(client, conn, ids):
-    assert "Drinks" in client.get("/").text
-    for name in ("Cambodian Iced Coffee", "Iced Green Tea", "Coconut Water"):
-        client.post(f"/admin/items/{ids(name)}/availability", data={"available": 0})
+def _first_card_name(page_text: str) -> str:
+    match = re.search(r'<h2><a href="/items/\d+">([^<]+)</a></h2>', page_text)
+    assert match is not None
+    return match.group(1)
+
+
+def test_sort_control_lists_the_four_options(client):
     page = client.get("/")
+    assert 'type="radio" name="sort"' in page.text
+    for label in ("Relevance", "Fastest delivery", "Distance", "Top rated"):
+        assert label in page.text
+
+
+def test_active_sort_is_ticked(client):
+    page = client.get("/", params={"sort": "distance"})
+    assert re.search(r'value="distance"\s+checked', page.text)
+    assert re.search(r'value="fastest"\s+checked', page.text) is None
+
+
+def test_sort_by_fastest_delivery(client):
+    page = client.get("/", params={"sort": "fastest"})
+    assert _first_card_name(page.text) == "Cambodian Iced Coffee"  # 8 min
+
+
+def test_sort_by_distance(client):
+    page = client.get("/", params={"sort": "distance"})
+    assert _first_card_name(page.text) == "Cambodian Iced Coffee"  # 300 m
+
+
+def test_sort_by_top_rated(client):
+    page = client.get("/", params={"sort": "top_rated"})
+    # 4.9-rated items first, tie broken by name.
+    assert _first_card_name(page.text) == "Cambodian Iced Coffee"
+
+
+def test_unknown_sort_falls_back_to_relevance(client):
+    expected = _first_card_name(client.get("/").text)
+    assert _first_card_name(client.get("/", params={"sort": "bogus"}).text) == expected
+
+
+def test_hiding_the_last_item_of_a_category_refreshes_the_nav(admin_client, conn, ids):
+    assert "Drinks" in admin_client.get("/").text
+    for name in ("Cambodian Iced Coffee", "Iced Green Tea", "Coconut Water"):
+        admin_client.post(f"/admin/items/{ids(name)}/availability", data={"available": 0})
+    page = admin_client.get("/")
     assert "Iced Green Tea" not in page.text
     # The cached category list must be dropped, or the nav keeps an empty link.
     assert 'category=Drinks' not in page.text

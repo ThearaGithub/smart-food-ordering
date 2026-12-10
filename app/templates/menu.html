@@ -10,16 +10,9 @@
     <form class="search" method="get" action="/">
       <input type="search" name="q" value="{{ q }}" placeholder="Search dishes or tags (chicken, spicy, cold)">
       {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+      <input type="hidden" name="sort" value="{{ sort }}">
       <button type="submit">Search</button>
     </form>
-
-    <div class="chips">
-      <a class="chip {% if not active_category %}active{% endif %}" href="/{% if q %}?q={{ q }}{% endif %}">All</a>
-      {% for c in categories %}
-        <a class="chip cat-{{ c|lower }} {% if active_category == c %}active{% endif %}"
-           href="/?category={{ c }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
-      {% endfor %}
-    </div>
   </div>
 
   {# The photo is the real dish and stays visible on its own; the 3D beside it is
@@ -53,32 +46,77 @@
   </div>
 </section>
 
-{% if not items %}
-  <p class="empty">Nothing matches that search.</p>
-{% else %}
-  <div class="grid">
-    {% for item in items %}
-      <article class="card cat-{{ item.category|lower }}">
-        <a class="card-media" href="/items/{{ item.id }}" tabindex="-1" aria-hidden="true">
-          <img src="{{ item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
-        </a>
-        <span class="cat-badge">{{ item.category }}</span>
-        <div class="card-head">
-          <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
-          <span class="cal">{{ item.calories }} kcal</span>
-        </div>
-        <p class="desc">{{ item.description }}</p>
-        <div class="card-foot">
-          <span class="price">{{ item.price_cents | money }}</span>
-          <form method="post" action="/cart/add">
-            <input type="hidden" name="item_id" value="{{ item.id }}">
-            <button type="submit">Add</button>
-          </form>
-        </div>
-      </article>
-    {% endfor %}
-  </div>
-{% endif %}
+<div class="menu-layout">
+  <aside class="menu-aside" aria-label="Filters">
+    <h2 class="filters-title">Filters</h2>
+
+    <form class="sortbar" method="get" action="/">
+      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+      {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+      <fieldset class="sort-list">
+        <legend>Sort by</legend>
+        {% for value, label in [("relevance", "Relevance"), ("fastest", "Fastest delivery"), ("distance", "Distance"), ("top_rated", "Top rated")] %}
+          <label class="sort-option">
+            <input type="radio" name="sort" value="{{ value }}"
+                   {% if sort == value %}checked{% endif %}
+                   onchange="this.form.submit()">
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <noscript><button type="submit">Sort</button></noscript>
+    </form>
+
+    <nav class="filter-group" aria-label="Cuisines">
+      <h3 class="filter-heading">Cuisines</h3>
+      <ul class="filter-list">
+        <li>
+          <a class="filter-link {% if not active_category %}active{% endif %}"
+             href="/?sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">All</a>
+        </li>
+        {% for c in categories %}
+          <li>
+            <a class="filter-link cat-{{ c|lower }} {% if active_category == c %}active{% endif %}"
+               href="/?category={{ c }}&amp;sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </aside>
+  <section class="menu-results">
+    {% if not items %}
+      <p class="empty">Nothing matches that search.</p>
+    {% else %}
+      <div class="grid">
+        {% for item in items %}
+          <article class="card cat-{{ item.category|lower }}">
+            <a class="card-media" href="/items/{{ item.id }}" tabindex="-1" aria-hidden="true">
+              <img src="{{ item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+            </a>
+            <span class="cat-badge">{{ item.category }}</span>
+            <div class="card-head">
+              <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
+              <span class="cal">{{ item.calories }} kcal</span>
+            </div>
+            <p class="desc">{{ item.description }}</p>
+            <p class="card-meta">
+              <span class="rating" title="Average rating">&#9733; {{ item.rating_tenths | rating }}</span>
+              <span title="Estimated delivery">{{ item.delivery_mins }} min</span>
+              <span title="Distance">{{ item.distance_m | distance }}</span>
+            </p>
+            <div class="card-foot">
+              <span class="price">{{ item.price_cents | money }}</span>
+              <form method="post" action="/cart/add">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <button type="submit">Add</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
 
 {% block scripts %}

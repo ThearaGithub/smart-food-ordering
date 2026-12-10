@@ -55,3 +55,12 @@ def https_only() -> bool:
 
 def debug() -> bool:
     return environment() == "dev"
+
+
+def admin_username() -> str:
+    return os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+
+
+def admin_password() -> str:
+    """Demo admin password; set ADMIN_PASSWORD in any real deployment."""
+    return os.environ.get("ADMIN_PASSWORD", "admin123")
