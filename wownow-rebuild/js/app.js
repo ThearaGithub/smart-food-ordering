@@ -1,0 +1,1081 @@
+/* WOWNOW rebuild - app shell, router, state and views. */
+
+(() => {
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const view = $("#view");
+  const sheet = $("#sheet");
+  const backdrop = $("#backdrop");
+  const toasts = $("#toasts");
+
+  const KEY = "wownow-rebuild-v1";
+  const ICON = (name, cls = "ico") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+
+  const usd = (cents) => "$" + (cents / 100).toFixed(2);
+  const khr = (cents) => "KHR " + Math.round((cents / 100) * KHR_RATE).toLocaleString("en-US");
+
+  /* ---------------- state ---------------- */
+  const defaults = {
+    region: "Phnom Penh",
+    lang: "en",
+    cart: [],
+    favorites: [],
+    user: null,
+    orders: [],
+    addresses: [],
+    recent: [],
+    voucher: "",
+    promo: true,
+  };
+
+  let state = load();
+
+  function load() {
+    try {
+      return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    } catch {
+      return { ...defaults };
+    }
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    paintChrome();
+  }
+
+  function storeById(id) { return STORES.find((s) => s.id === id); }
+  function itemById(storeId, itemId) {
+    const s = storeById(storeId);
+    return s && s.items.find((i) => i.id === itemId);
+  }
+
+  /* ---------------- cart ---------------- */
+  function choiceList(item, choices) {
+    const out = [];
+    (item.options || []).forEach((g) => {
+      const cid = choices && choices[g.id];
+      const c = g.choices.find((ch) => ch.id === cid);
+      if (c) out.push({ group: g.name, name: c.name, price: c.price });
+    });
+    return out;
+  }
+
+  function unitPrice(item, choices) {
+    return (item.price || 0) + choiceList(item, choices).reduce((n, c) => n + c.price, 0);
+  }
+
+  function cartCount() { return state.cart.reduce((n, l) => n + l.qty, 0); }
+
+  function cartSubtotal() {
+    return state.cart.reduce((n, l) => {
+      const item = itemById(l.storeId, l.itemId);
+      return item ? n + unitPrice(item, l.choices) * l.qty : n;
+    }, 0);
+  }
+
+  function deliveryFee() {
+    const ids = [...new Set(state.cart.map((l) => l.storeId))];
+    return ids.reduce((n, id) => {
+      const s = storeById(id);
+      return n + (s ? s.fee : 0);
+    }, 0);
+  }
+
+  function discount() {
+    const code = state.voucher.toUpperCase();
+    return Math.min(PROMOS[code] || 0, cartSubtotal());
+  }
+
+  function cartTotal() {
+    return Math.max(0, cartSubtotal() + deliveryFee() - discount());
+  }
+
+  function addLine(storeId, itemId, qty, choices) {
+    const key = itemId + "|" + JSON.stringify(choices || {});
+    const found = state.cart.find((l) => l.key === key);
+    if (found) found.qty += qty;
+    else state.cart.push({ key, storeId, itemId, qty, choices: choices || {} });
+    save();
+  }
+
+  /* ---------------- chrome ---------------- */
+  function paintChrome() {
+    const n = cartCount();
+    const badge = $("#cartBadge");
+    if (badge) { badge.textContent = n; badge.hidden = n === 0; }
+    const dot = $("#favDot");
+    if (dot) dot.hidden = state.favorites.length === 0;
+    const loc = $("#locLabel");
+    if (loc) loc.textContent = state.region === "Phnom Penh" ? "Saint 310" : state.region;
+    const acc = $("#accountLink");
+    if (acc) acc.textContent = state.user ? state.user.name.split(" ")[0] : "Log in";
+    const lang = $("#langBtn");
+    if (lang) lang.innerHTML = `<span class="lang-flag">${state.lang === "en" ? "EN" : "ខ្មែរ"}</span>`;
+    $("#searchInput").placeholder = state.lang === "en"
+      ? "e.g.Khmer, Pizza..."
+      : "ឧ. ខ្មែរ, ភីហ្សា...";
+    $$(".tabbar span").forEach((s, i) => {
+      const words = state.lang === "en" ? ["Home", "Order", "Mine"] : ["ទំព័រ", "ការកម្ម៉ង់", "ខ្ញុំ"];
+      if (s) s.textContent = words[i];
+    });
+    const promo = $(".app-promo p");
+    if (promo) promo.textContent = "New here? Grab your $5 food delivery deal - just tap to start!";
+    paintActiveTab();
+  }
+
+  function paintActiveTab() {
+    const route = location.hash || "#/home";
+    const tab = route.startsWith("#/orders") || route.startsWith("#/order/") ? "orders"
+      : route.startsWith("#/profile") ? "profile"
+      : "home";
+    $$(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === tab));
+    const promo = $("#appPromo");
+    if (promo) promo.hidden = !state.promo || !(route === "#/home" || route === "");
+  }
+
+  /* ---------------- sheet + toast ---------------- */
+  function openSheet(html, onMount) {
+    sheet.innerHTML = html;
+    backdrop.hidden = false;
+    sheet.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (onMount) onMount(sheet);
+    const focusable = sheet.querySelector("button, input, a, [tabindex]");
+    if (focusable) focusable.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    sheet.hidden = true;
+    backdrop.hidden = true;
+    sheet.innerHTML = "";
+    document.body.style.overflow = "";
+  }
+  backdrop.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+  function toast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = `${ICON("check")}<span>${esc(msg)}</span>`;
+    toasts.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  /* ---------------- router ---------------- */
+  const routes = [
+    [/^#\/home$/, homeView],
+    [/^#\/search(?:\?(.*))?$/, searchView],
+    [/^#\/store\/([^/?]+)/, storeView],
+    [/^#\/product\/([^/]+)\/([^/?]+)/, productView],
+    [/^#\/cart$/, cartView],
+    [/^#\/checkout$/, checkoutView],
+    [/^#\/orders$/, ordersView],
+    [/^#\/order\/([^/?]+)/, orderDetailView],
+    [/^#\/profile$/, profileView],
+    [/^#\/favorites$/, favoritesView],
+  ];
+
+  let timer = null;
+
+  function render() {
+    const hash = location.hash || "#/home";
+    if (timer) { clearInterval(timer); timer = null; }
+    let match = null;
+    for (const [re, fn] of routes) {
+      const m = hash.match(re);
+      if (m) { match = fn(...m.slice(1)); break; }
+    }
+    view.innerHTML = match || notFoundView();
+    const page = $("[data-page]");
+    if (page) page.setAttribute("data-rendered", "1");
+    paintChrome();
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    bindView();
+    if ($('[data-page="home"]')) startCarousel();
+  }
+
+  window.addEventListener("hashchange", render);
+
+  function bindView() {
+    $$("[data-fav]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFav(btn.dataset.fav);
+        btn.classList.toggle("on");
+      });
+    });
+  }
+
+  function toggleFav(id) {
+    const i = state.favorites.indexOf(id);
+    if (i >= 0) { state.favorites.splice(i, 1); toast("Removed from favourites"); }
+    else { state.favorites.push(id); toast("Saved to favourites"); }
+    save();
+  }
+
+  /* ---------------- shared partials ---------------- */
+  function storeCard(store) {
+    const fav = state.favorites.includes(store.id);
+    return `
+      <article class="store-card">
+        <a class="cover" href="#/store/${store.id}" aria-label="${esc(store.name)}">
+          <img src="${IMG}${store.cover}" alt="${esc(store.name)}" loading="lazy">
+        </a>
+        <div class="store-body">
+          <h3><a href="#/store/${store.id}">${esc(store.name)}</a></h3>
+          <div class="store-meta">
+            <span class="rating">${ICON("star")}${store.rating} <em>(${store.reviews})</em></span>
+            <span>${store.km} km</span>
+            <span>${store.minutes} min</span>
+          </div>
+          <div class="store-tags">
+            <span class="tag">${esc(store.promo)}</span>
+            <span class="tag grey">${esc(store.tag)}</span>
+          </div>
+          <div class="store-foot">
+            <span>Delivery</span>
+            <span class="fee ${store.fee === 0 ? "free" : ""}">${store.fee === 0 ? "Free" : usd(store.fee)}</span>
+            <span class="spacer"></span>
+          </div>
+        </div>
+        <button class="fav-btn ${fav ? "on" : ""}" data-fav="${store.id}" aria-label="Favourite ${esc(store.name)}">
+          ${ICON("heart")}
+        </button>
+      </article>`;
+  }
+
+  function bannerHTML(b) {
+    return `<a class="banner" href="#/store/${b.store}"><img src="${IMG}${b.img}" alt="${esc(b.title)}"></a>`;
+  }
+
+  /* ---------------- views ---------------- */
+  function homeView() {
+    const categories = CATEGORY_SHORTCUTS.map((c) => `
+      <button class="cat-tile" data-q="${c.q}">
+        <img src="${IMG}${c.img}" alt="">
+        <span>${esc(c.name)}</span>
+      </button>`).join("");
+
+    const brands = BRANDS.map((b) => `
+      <a class="brand-card" href="#/store/${b.store}">
+        <img src="${IMG}${b.img}" alt="">
+        <strong>${esc(b.name)}</strong>
+      </a>`).join("");
+
+    return `
+      <div class="wrap" data-page="home">
+        <section class="hero" aria-label="Promotions">
+          <div class="banner-carousel">${[...BANNERS, ...BANNERS].slice(0, 5).map(bannerHTML).join("")}</div>
+        </section>
+
+        <section aria-label="Categories">
+          <div class="cat-row">${categories}</div>
+        </section>
+
+        <section aria-label="Popular brands">
+          <div class="brand-grid">${brands}</div>
+        </section>
+
+        <section>
+          <div class="tab-line" role="tablist" id="homeTabs">
+            <button class="active" data-filter="all" role="tab">Recommend</button>
+            <button data-filter="brand" role="tab">Brand</button>
+            <button data-filter="new" role="tab">New Store</button>
+            <button data-filter="free" role="tab">Free Delivery</button>
+          </div>
+          <div class="section-bar">
+            <button data-scroll="cats">Categories <svg class="ico"><use href="#i-chevron"/></svg></button>
+            <button data-scroll="picked">Picked for you <svg class="ico"><use href="#i-chevron"/></svg></button>
+            <button data-scroll="more">Find more <svg class="ico"><use href="#i-chevron"/></svg></button>
+          </div>
+          <div class="store-grid" id="homeStores"></div>
+        </section>
+      </div>`;
+  }
+
+  function startCarousel() {
+    const paint = (filter) => {
+      const list = filter === "free" ? STORES.filter((s) => s.freeDelivery)
+        : filter === "brand" ? STORES.filter((s) => BRANDS.some((b) => b.store === s.id))
+        : filter === "new" ? STORES.slice(-3)
+        : STORES;
+      $("#homeStores").innerHTML = list.map(storeCard).join("");
+      bindView();
+    };
+    paint("all");
+    $$("#homeTabs button").forEach((b) => b.addEventListener("click", () => {
+      $$("#homeTabs button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      paint(b.dataset.filter);
+    }));
+    $$(".cat-tile").forEach((b) => b.addEventListener("click", () => {
+      location.hash = "#/search?q=" + encodeURIComponent(b.dataset.q);
+    }));
+    $$("[data-scroll]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.scroll === "cats") $(".cat-row").scrollIntoView({ behavior: "smooth", block: "start" });
+      else if (b.dataset.scroll === "picked") paint("all");
+      else paint("brand");
+    }));
+  }
+
+  function searchView(qs) {
+    const q = (new URLSearchParams(qs || "").get("q") || "").trim();
+    const needle = q.toLowerCase();
+    const stores = needle ? STORES.filter((s) =>
+      s.name.toLowerCase().includes(needle) || s.tag.toLowerCase().includes(needle) ||
+      s.items.some((i) => i.name.toLowerCase().includes(needle))) : [];
+    const dishes = needle ? STORES.flatMap((s) => s.items
+      .filter((i) => i.name.toLowerCase().includes(needle))
+      .map((i) => ({ store: s, item: i }))) : [];
+
+    const results = q ? `
+      ${dishes.length ? `<section class="section"><div class="section-head"><h2>Dishes</h2><span class="chip" style="cursor:default">${dishes.length}</span></div>
+        <div class="suggest">${dishes.slice(0, 8).map(({ store, item }) => `
+          <a href="#/product/${store.id}/${item.id}">
+            <img src="${IMG}${item.img}" alt="">
+            <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)}</small></div>
+            <span class="price">${usd(item.price)}</span>
+          </a>`).join("")}</div></section>` : ""}
+      <section class="section">
+        <div class="section-head"><h2>Stores</h2><span class="chip" style="cursor:default">${stores.length} found</span></div>
+        ${stores.length ? `<div class="store-grid">${stores.map(storeCard).join("")}</div>`
+          : `<div class="empty-state">${ICON("search")}<h2>No stores match "${esc(q)}"</h2><p>Try a dish name like "noodles", "pizza" or "coffee".</p><a class="btn btn-primary" href="#/home">Back to home</a></div>`}
+      </section>` : `
+      <section class="section">
+        <div class="section-head"><h2>Recent searches</h2></div>
+        <div class="chip-row">${(state.recent.length ? state.recent : ["noodles", "pizza", "coffee"]).map((r) => `<button class="chip" data-recent="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+        <div class="section-head" style="margin-top:1.2rem"><h2>Browse by category</h2></div>
+        <div class="store-grid">${STORES.slice(0, 6).map(storeCard).join("")}</div>
+      </section>`;
+
+    setTimeout(() => {
+      $$("[data-recent]").forEach((b) => b.addEventListener("click", () => {
+        location.hash = "#/search?q=" + encodeURIComponent(b.dataset.recent);
+      }));
+    });
+
+    return `
+      <div class="wrap" data-page="search">
+        <div class="crumbs"><a href="#/home">Home</a>${ICON("chevron")}<span>Search</span></div>
+        <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.4rem">${q ? `Results for "${esc(q)}"` : "Search"}</h1>
+        <p style="color:var(--muted);font-size:.88rem;margin-bottom:.6rem">${q ? "Dishes and stores that match your search." : "Find a dish, a cuisine or a store."}</p>
+        ${results}
+      </div>`;
+  }
+
+  function groupItems(store) {
+    return [
+      { id: "best", name: "Bestsellers", items: [store.items[0]] },
+      { id: "mains", name: "Mains", items: store.items.slice(1, 3) },
+      { id: "sides", name: "Sides", items: [store.items[3]] },
+      { id: "drinks", name: "Drinks", items: [store.items[4]] },
+    ];
+  }
+
+  function storeView(id) {
+    const store = storeById(id);
+    if (!store) return notFoundView("Store not found");
+
+    const groups = groupItems(store);
+    const itemsHTML = (items) => items.filter(Boolean).map((item) => `
+      <article class="item-card">
+        <img class="thumb" src="${IMG}${item.img}" alt="${esc(item.name)}" loading="lazy">
+        <div class="body">
+          <h3><a href="#/product/${store.id}/${item.id}">${esc(item.name)}</a></h3>
+          <p class="desc">${esc(item.desc)}</p>
+          <span class="sold">${item.sold}+ sold</span>
+          <div class="priceline">
+            <span class="price">${usd(item.price)}</span>
+            ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
+            <span class="khr">${khr(item.price)}</span>
+          </div>
+        </div>
+        ${item.options && item.options.length
+          ? `<button class="btn btn-primary custom-btn" data-custom="${item.id}">Customize</button>`
+          : `<button class="add-btn" data-add="${item.id}" aria-label="Add ${esc(item.name)}">${ICON("plus")}</button>`}
+      </article>`).join("");
+
+    setTimeout(() => {
+      $$("[data-add]").forEach((b) => b.addEventListener("click", () => {
+        const item = store.items.find((i) => i.id === b.dataset.add);
+        addLine(store.id, item.id, 1, {});
+        toast(`${item.name} added`);
+        paintCartBar(store);
+      }));
+      $$("[data-custom]").forEach((b) => b.addEventListener("click", () => {
+        location.hash = `#/product/${store.id}/${b.dataset.custom}`;
+      }));
+      paintCartBar(store);
+      const rail = $$(".menu-rail a, .menu-cats a");
+      rail.forEach((a) => a.addEventListener("click", () => {
+        rail.forEach((x) => x.classList.remove("active"));
+        a.classList.add("active");
+      }));
+    });
+
+    return `
+      <div class="wrap" data-page="store">
+        <section class="store-hero">
+          <img class="cover" src="${IMG}${store.cover}" alt="">
+          <button class="hero-back" onclick="history.back()" aria-label="Back">${ICON("back")}</button>
+          <button class="hero-back hero-fav" data-fav="${store.id}" aria-label="Favourite">${ICON("heart")}</button>
+        </section>
+
+        <section class="store-info">
+          <div class="info-body">
+            <h1>${esc(store.name)}</h1>
+            <div class="hero-meta">
+              <span class="rating">${ICON("star")}${store.rating} <em>(${store.reviews} Reviews)</em></span>
+              <span>${ICON("pin")}${store.km} km</span>
+              <span>${ICON("clock")}${store.minutes} min</span>
+            </div>
+            <div class="tags-line">
+              <span class="tag">${esc(store.promo)}</span>
+              <span class="tag grey">${esc(store.tag)}</span>
+            </div>
+          </div>
+          <img class="store-avatar" src="${IMG}${store.logo}" alt="">
+        </section>
+
+        <div class="coupon-strip">
+          ${store.coupons.map((c) => `<span class="coupon">${ICON("ticket")}${esc(c)}</span>`).join("")}
+          <span class="coupon">${ICON("bike")}${store.fee === 0 ? "Free delivery" : usd(store.fee) + " delivery"}</span>
+        </div>
+
+        <div class="welcome-line">${ICON("ticket")}Welcome coupon: spend ${usd(800)} get ${usd(100)} off - auto applied in checkout</div>
+
+        <div class="menu-cats">
+          ${groups.map((g, i) => `<a href="#sec-${g.id}" class="${i === 0 ? "active" : ""}">${esc(g.name)}</a>`).join("")}
+        </div>
+
+        <div class="menu-layout">
+          <nav class="menu-rail" aria-label="Menu categories">
+            ${groups.map((g, i) => `<a href="#sec-${g.id}" class="${i === 0 ? "active" : ""}">${esc(g.name)}</a>`).join("")}
+          </nav>
+          <div>
+            ${groups.map((g) => `
+              <section class="menu-section" id="sec-${g.id}">
+                <h2>${esc(g.name)}</h2>
+                ${itemsHTML(g.items)}
+              </section>`).join("")}
+            <section class="section">
+              <div class="section-head"><h2>What people say</h2><span class="chip" style="cursor:default">${store.rating} / 5</span></div>
+              ${REVIEWS.slice(0, 2).map(reviewCard).join("")}
+            </section>
+          </div>
+        </div>
+        <div id="cartBarSlot"></div>
+      </div>`;
+  }
+
+  function paintCartBar(store) {
+    const slot = $("#cartBarSlot");
+    if (!slot) return;
+    const mine = state.cart.filter((l) => l.storeId === store.id);
+    const count = mine.reduce((n, l) => n + l.qty, 0);
+    const total = mine.reduce((n, l) => {
+      const it = itemById(l.storeId, l.itemId);
+      return it ? n + unitPrice(it, l.choices) * l.qty : n;
+    }, 0);
+    slot.innerHTML = count ? `
+      <div class="cart-bar">
+        <span class="cart-ico">${ICON("cart")}<span class="badge">${count}</span></span>
+        <div class="total"><strong>${usd(total)}</strong><small>${khr(total)}</small></div>
+        <a class="btn btn-primary" href="#/cart">View cart</a>
+      </div>` : "";
+  }
+
+  function reviewCard(r) {
+    return `
+      <article class="review-card">
+        <div class="review-head">
+          <span class="avatar">${esc(r.user.slice(0, 1))}</span>
+          <strong>${esc(r.user)}</strong>
+          <span class="stars">${Array.from({ length: r.rating }, () => ICON("star")).join("")}</span>
+          <time>${esc(r.date)}</time>
+        </div>
+        <p>${esc(r.text)}</p>
+      </article>`;
+  }
+
+  let productSel = {};
+
+  function productView(storeId, itemId) {
+    const store = storeById(storeId);
+    const item = itemById(storeId, itemId);
+    if (!store || !item) return notFoundView("Dish not found");
+    productSel = {};
+    (item.options || []).forEach((g) => { if (g.required) productSel[g.id] = g.choices[0].id; });
+
+    const optionsHTML = (item.options || []).map((g) => `
+      <div class="option-block" data-group="${g.id}">
+        <h3>${esc(g.name)} <small>${g.required ? "Required" : "Select up to " + g.max}</small></h3>
+        <div class="option-list">
+          ${g.choices.map((c) => `
+            <label class="option">
+              <input type="radio" name="opt-${g.id}" value="${c.id}" ${productSel[g.id] === c.id ? "checked" : ""}>
+              <span class="radio"></span>
+              <span class="opt-name">${esc(c.name)}</span>
+              <span class="opt-price">${c.price ? "+" + usd(c.price) : "+$0.00"}</span>
+            </label>`).join("")}
+        </div>
+      </div>`).join("");
+
+    setTimeout(() => {
+      $$('#sheet, [data-page="product"] input[type="radio"]').forEach(() => {});
+      $$('[data-page="product"] input[type="radio"]').forEach((input) => {
+        input.addEventListener("change", () => {
+          productSel[input.name.replace("opt-", "")] = input.value;
+          paintProductPrice(item);
+        });
+      });
+      const stepper = $("#prodQty");
+      $("#prodMinus").addEventListener("click", () => {
+        stepper.value = Math.max(1, Number(stepper.value) - 1);
+        paintProductPrice(item);
+      });
+      $("#prodPlus").addEventListener("click", () => {
+        stepper.value = Math.min(20, Number(stepper.value) + 1);
+        paintProductPrice(item);
+      });
+      $("#prodAdd").addEventListener("click", () => {
+        addLine(store.id, item.id, Number(stepper.value), { ...productSel });
+        toast(`${item.name} added to cart`);
+        location.hash = "#/store/" + store.id;
+      });
+      paintProductPrice(item);
+    });
+
+    return `
+      <div class="wrap" data-page="product">
+        <div class="product-layout">
+          <div class="product-media">
+            <img src="${IMG}${item.img}" alt="${esc(item.name)}">
+            <button class="hero-back" onclick="history.back()" aria-label="Back">${ICON("back")}</button>
+          </div>
+
+          <aside class="product-panel">
+            <h1>${esc(item.name)}</h1>
+            <div class="meta-line">
+              <span class="tag">${esc(item.badge || "Popular")}</span>
+              <span>${item.sold}+ sold</span>
+              <span>${esc(store.name)}</span>
+            </div>
+            <div class="priceline" style="margin-top:.7rem;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap">
+              <span class="price" id="prodPrice">${usd(unitPrice(item, productSel))}</span>
+              ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
+              <span class="khr" id="prodKhr">${khr(unitPrice(item, productSel))}</span>
+            </div>
+            <p style="color:var(--muted);font-size:.84rem;margin-top:.5rem">${esc(item.desc)}</p>
+
+            ${optionsHTML}
+
+            <div class="qty-row">
+              <span style="font-weight:800;font-size:.9rem">Quantity</span>
+              <div class="stepper">
+                <button id="prodMinus" aria-label="Decrease">${ICON("minus")}</button>
+                <output id="prodQty">1</output>
+                <button id="prodPlus" aria-label="Increase">${ICON("plus")}</button>
+              </div>
+            </div>
+
+            <div class="product-cta">
+              <div class="price-block">
+                <span class="price" id="prodTotal">${usd(unitPrice(item, productSel))}</span>
+                <div class="khr" id="prodTotalKhr">${khr(unitPrice(item, productSel))}</div>
+              </div>
+              <button class="btn btn-primary btn-lg" id="prodAdd">Add to cart</button>
+            </div>
+          </aside>
+        </div>
+
+        <section class="section">
+          <div class="rating-summary">
+            <div class="big">${store.rating}</div>
+            <div>
+              <div class="stars">${Array.from({ length: 5 }, () => ICON("star")).join("")}</div>
+              <div class="sub">${store.reviews} store reviews · ${item.sold}+ sold</div>
+            </div>
+          </div>
+          <div class="section-head"><h2>Item reviews</h2><a href="#/store/${store.id}">See all reviews</a></div>
+          <div class="review-grid">${REVIEWS.map(reviewCard).join("")}</div>
+        </section>
+      </div>`;
+  }
+
+  function paintProductPrice(item) {
+    const qty = Number($("#prodQty").value) || 1;
+    const unit = unitPrice(item, productSel);
+    $("#prodPrice").textContent = usd(unit);
+    $("#prodKhr").textContent = khr(unit);
+    $("#prodTotal").textContent = usd(unit * qty);
+    $("#prodTotalKhr").textContent = khr(unit * qty);
+  }
+
+  function cartLinesHTML() {
+    return state.cart.map((line, index) => {
+      const item = itemById(line.storeId, line.itemId);
+      if (!item) return "";
+      const store = storeById(line.storeId);
+      const unit = unitPrice(item, line.choices);
+      const opts = choiceList(item, line.choices).map((c) => c.name).join(" · ");
+      return `
+        <div class="cart-line" data-line="${index}">
+          <img src="${IMG}${item.img}" alt="">
+          <div>
+            <h3>${esc(item.name)}</h3>
+            <div class="opts">${esc(store.name)}${opts ? " · " + esc(opts) : ""}</div>
+            <div class="line-foot">
+              <div class="stepper">
+                <button data-cart-minus="${index}" aria-label="Decrease">${ICON("minus")}</button>
+                <output>${line.qty}</output>
+                <button data-cart-plus="${index}" aria-label="Increase">${ICON("plus")}</button>
+              </div>
+              <button class="remove" data-cart-remove="${index}">Remove</button>
+            </div>
+          </div>
+          <div class="line-price" style="text-align:right">
+            <div class="price">${usd(unit * line.qty)}</div>
+            <div class="khr">${khr(unit * line.qty)}</div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function bindCart() {
+    $$("[data-cart-plus]").forEach((b) => b.addEventListener("click", () => {
+      const line = state.cart[Number(b.dataset.cartPlus)];
+      line.qty = Math.min(20, line.qty + 1);
+      save(); render();
+    }));
+    $$("[data-cart-minus]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.cartMinus);
+      state.cart[i].qty -= 1;
+      if (state.cart[i].qty <= 0) state.cart.splice(i, 1);
+      save(); render();
+    }));
+    $$("[data-cart-remove]").forEach((b) => b.addEventListener("click", () => {
+      state.cart.splice(Number(b.dataset.cartRemove), 1);
+      save(); render();
+    }));
+  }
+
+  function cartView() {
+    if (!state.cart.length) {
+      return `
+        <div class="wrap wrap-narrow" data-page="cart">
+          <div class="empty-state">
+            ${ICON("cart")}
+            <h2>Your cart is empty</h2>
+            <p>Add a dish from any store and it will appear here.</p>
+            <a class="btn btn-primary" href="#/home">Browse the menu</a>
+          </div>
+        </div>`;
+    }
+    setTimeout(bindCart);
+    const fee = deliveryFee();
+    return `
+      <div class="wrap" data-page="cart">
+        <div class="crumbs"><a href="#/home">Home</a>${ICON("chevron")}<span>Cart</span></div>
+        <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.8rem">Your cart <span style="color:var(--muted);font-size:.9rem;font-weight:600">(${cartCount()} item${cartCount() === 1 ? "" : "s"})</span></h1>
+        <div class="cart-layout">
+          <div class="cart-list">${cartLinesHTML()}</div>
+          <aside class="summary">
+            <h2>Order summary</h2>
+            <div class="sum-row"><span>Subtotal</span><span>${usd(cartSubtotal())}</span></div>
+            <div class="sum-row"><span>Delivery fee</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
+            ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
+            <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
+            <div class="sum-row" style="padding-top:.1rem"><span class="khr">${khr(cartTotal())}</span><span class="khr">1 USD = ${KHR_RATE} KHR</span></div>
+            <a class="btn btn-primary btn-block btn-lg" href="#/checkout">Checkout</a>
+            <p class="mini-note">Totals are recalculated on the server in the original app; here they are recalculated from the catalogue.</p>
+          </aside>
+        </div>
+      </div>`;
+  }
+
+  function checkoutView() {
+    if (!state.cart.length) return cartView();
+    const user = state.user || {};
+    setTimeout(() => {
+      $("#voucherBtn").addEventListener("click", () => {
+        const code = $("#voucherInput").value.trim().toUpperCase();
+        if (PROMOS[code]) { state.voucher = code; save(); toast("Voucher applied"); render(); }
+        else toast("That code is not valid");
+      });
+      $("#placeOrder").addEventListener("click", placeOrder);
+      $("#voucherInput").value = state.voucher;
+    });
+    const fee = deliveryFee();
+    return `
+      <div class="wrap" data-page="checkout">
+        <div class="crumbs"><a href="#/cart">Cart</a>${ICON("chevron")}<span>Checkout</span></div>
+        <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.8rem">Checkout</h1>
+        <div class="checkout-layout">
+          <div>
+            <section class="panel">
+              <h2>Delivery details</h2>
+              <div class="field-row">
+                <div class="field"><label for="coName">Name</label><input id="coName" value="${esc(user.name || "")}" placeholder="Your name" autocomplete="name"></div>
+                <div class="field"><label for="coPhone">Phone</label><input id="coPhone" value="${esc(user.phone || "")}" placeholder="012 345 678" inputmode="tel" autocomplete="tel"></div>
+              </div>
+              <div class="field"><label for="coAddress">Address</label><textarea id="coAddress" rows="2" placeholder="Street, building, floor, room">${esc(user.address || "")}</textarea></div>
+              <div class="field-row">
+                <div class="field"><label for="coTime">Delivery time</label>
+                  <select id="coTime"><option>As soon as possible</option><option>Within 30 minutes</option><option>Within 1 hour</option><option>Schedule for later</option></select>
+                </div>
+                <div class="field"><label for="coNote">Note for the store</label><input id="coNote" placeholder="e.g. no cutlery"></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2>Payment</h2>
+              <div class="pay-grid">
+                ${PAYMENTS.map((p, i) => `
+                  <div class="pay-tile">
+                    <input type="radio" name="pay" id="pay-${p.id}" value="${p.id}" ${i === 0 ? "checked" : ""}>
+                    <label for="pay-${p.id}">${esc(p.name)}<small>${esc(p.note)}</small></label>
+                  </div>`).join("")}
+              </div>
+            </section>
+
+            <section class="panel">
+              <h2>Voucher</h2>
+              <div style="display:flex;gap:.5rem">
+                <input id="voucherInput" placeholder="WOW5 or FREESHIP" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem">
+                <button class="btn btn-ghost" id="voucherBtn">Apply</button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="summary">
+            <h2>Your order</h2>
+            ${state.cart.map((line) => {
+              const item = itemById(line.storeId, line.itemId);
+              if (!item) return "";
+              return `<div class="sum-row"><span>${line.qty} × ${esc(item.name)}</span><span>${usd(unitPrice(item, line.choices) * line.qty)}</span></div>`;
+            }).join("")}
+            <div class="sum-row" style="border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.5rem"><span>Delivery</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
+            ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
+            <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
+            <div class="sum-row"><span class="khr">${khr(cartTotal())}</span><span></span></div>
+            <button class="btn btn-primary btn-block btn-lg" id="placeOrder">Place order</button>
+          </aside>
+        </div>
+      </div>`;
+  }
+
+  function placeOrder() {
+    const name = $("#coName").value.trim();
+    const phone = $("#coPhone").value.trim();
+    const address = $("#coAddress").value.trim();
+    if (!name || phone.replace(/\D/g, "").length < 8 || !address) {
+      toast("Add a name, phone and address");
+      return;
+    }
+    const payment = ($$('input[name="pay"]').find((i) => i.checked) || {}).value || "cash";
+    const note = $("#coNote").value.trim();
+    const when = $("#coTime").value;
+    const items = state.cart.map((line) => {
+      const item = itemById(line.storeId, line.itemId);
+      return {
+        name: item.name, img: item.img, qty: line.qty,
+        unit: unitPrice(item, line.choices),
+        options: choiceList(item, line.choices).map((c) => c.name),
+        storeId: line.storeId,
+      };
+    });
+    const order = {
+      id: "WW" + Date.now().toString(36).toUpperCase().slice(-6),
+      createdAt: Date.now(),
+      items,
+      subtotal: cartSubtotal(),
+      fee: deliveryFee(),
+      discount: discount(),
+      total: cartTotal(),
+      name, phone, address, payment, note, when,
+      status: "preparing",
+    };
+    state.orders.unshift(order);
+    state.user = { ...(state.user || {}), name, phone, address };
+    state.cart = [];
+    state.voucher = "";
+    save();
+    location.hash = "#/order/" + order.id;
+  }
+
+  function orderStatus(order) {
+    const mins = (Date.now() - order.createdAt) / 60000;
+    if (mins < 2) return { key: "preparing", label: "Preparing" };
+    if (mins < 10) return { key: "delivering", label: "On the way" };
+    return { key: "completed", label: "Delivered" };
+  }
+
+  function ordersView() {
+    if (!state.orders.length) {
+      return `
+        <div class="wrap wrap-narrow" data-page="orders">
+          <div class="empty-state">
+            ${ICON("receipt")}
+            <h2>No orders yet</h2>
+            <p>Your first order will show its status and receipt here.</p>
+            <a class="btn btn-primary" href="#/home">Start an order</a>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="wrap" data-page="orders">
+        <div class="crumbs"><a href="#/home">Home</a>${ICON("chevron")}<span>Orders</span></div>
+        <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.8rem">Your orders</h1>
+        ${state.orders.map((o) => {
+          const st = orderStatus(o);
+          return `
+            <article class="order-card">
+              <div class="order-top">
+                <div>
+                  <h3><a href="#/order/${o.id}">${o.id}</a></h3>
+                  <div class="muted">${new Date(o.createdAt).toLocaleString()} · ${o.items.length} line(s)</div>
+                </div>
+                <span class="status ${st.key}">${st.label}</span>
+              </div>
+              <div class="order-lines">
+                ${o.items.slice(0, 4).map((i) => `<span class="order-line"><img src="${IMG}${i.img}" alt="">${i.qty} × ${esc(i.name)}</span>`).join("")}
+              </div>
+              <div class="order-foot">
+                <span class="price">${usd(o.total)}</span>
+                <div style="display:flex;gap:.5rem">
+                  <a class="btn btn-ghost btn-sm" href="#/order/${o.id}">View</a>
+                  <button class="btn btn-soft btn-sm" data-reorder="${o.id}">Reorder</button>
+                </div>
+              </div>
+            </article>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function orderDetailView(id) {
+    const order = state.orders.find((o) => o.id === id);
+    if (!order) return notFoundView("Order not found");
+    const st = orderStatus(order);
+    const steps = [
+      { key: "placed", label: "Order placed", note: new Date(order.createdAt).toLocaleTimeString() },
+      { key: "preparing", label: "Store is preparing", note: "About 10 minutes" },
+      { key: "delivering", label: "Rider is on the way", note: order.address },
+      { key: "completed", label: "Delivered", note: "Enjoy your meal" },
+    ];
+    const rank = { placed: 0, preparing: 1, delivering: 2, completed: 3 };
+    const current = st.key === "preparing" ? 1 : st.key === "delivering" ? 2 : 3;
+
+    setTimeout(() => {
+      $$("[data-reorder]").forEach((b) => b.addEventListener("click", () => reorder(b.dataset.reorder)));
+    });
+
+    return `
+      <div class="wrap wrap-narrow" data-page="order">
+        <div class="crumbs"><a href="#/orders">Orders</a>${ICON("chevron")}<span>${order.id}</span></div>
+        <div class="panel">
+          <div class="order-top">
+            <div><h1 style="font-size:1.3rem">${order.id}</h1><div class="muted">${new Date(order.createdAt).toLocaleString()}</div></div>
+            <span class="status ${st.key}">${st.label}</span>
+          </div>
+          <div class="timeline" style="margin-top:1rem">
+            ${steps.map((s, i) => `
+              <div class="step ${i <= current ? "done" : ""}">
+                <div class="node"><i></i>${i < steps.length - 1 ? '<span class="bar"></span>' : ""}</div>
+                <div class="step-copy"><strong>${s.label}</strong><small>${esc(s.note)}</small></div>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Items</h2>
+          ${order.items.map((i) => `
+            <div class="sum-row" style="align-items:center">
+              <span style="display:flex;gap:.6rem;align-items:center"><img src="${IMG}${i.img}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"> <span>${i.qty} × ${esc(i.name)}${i.options.length ? `<small style="display:block;color:var(--muted)">${esc(i.options.join(" · "))}</small>` : ""}</span></span>
+              <span>${usd(i.unit * i.qty)}</span>
+            </div>`).join("")}
+          <div class="sum-row"><span>Subtotal</span><span>${usd(order.subtotal)}</span></div>
+          <div class="sum-row"><span>Delivery</span><span>${order.fee === 0 ? '<span class="free">Free</span>' : usd(order.fee)}</span></div>
+          ${order.discount ? `<div class="sum-row"><span>Voucher</span><span class="free">-${usd(order.discount)}</span></div>` : ""}
+          <div class="sum-row total"><span>Total paid</span><span>${usd(order.total)}</span></div>
+        </div>
+
+        <div class="panel">
+          <h2>Delivery</h2>
+          <p style="font-size:.9rem">${esc(order.name)} · ${esc(order.phone)}</p>
+          <p style="font-size:.9rem;color:var(--muted)">${esc(order.address)}</p>
+          <p style="font-size:.85rem;margin-top:.4rem">Payment: <strong>${esc((PAYMENTS.find((p) => p.id === order.payment) || {}).name || order.payment)}</strong></p>
+          ${order.note ? `<p style="font-size:.85rem;color:var(--muted)">Note: ${esc(order.note)}</p>` : ""}
+          <div style="display:flex;gap:.6rem;margin-top:.9rem;flex-wrap:wrap">
+            <button class="btn btn-primary" data-reorder="${order.id}">Reorder</button>
+            <a class="btn btn-ghost" href="#/orders">All orders</a>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function reorder(id) {
+    const order = state.orders.find((o) => o.id === id);
+    if (!order) return;
+    order.items.forEach((it) => {
+      const store = storeById(it.storeId);
+      const item = store && store.items.find((x) => x.name === it.name);
+      if (item) addLine(store.id, item.id, it.qty, {});
+    });
+    toast("Added to cart");
+    location.hash = "#/cart";
+  }
+
+  function profileView() {
+    if (!state.user) {
+      setTimeout(() => {
+        const tabs = $$(".auth-tabs button");
+        tabs.forEach((t) => t.addEventListener("click", () => {
+          tabs.forEach((x) => x.classList.toggle("active", x === t));
+          $("#authMode").value = t.dataset.mode;
+          $("#authTitle").textContent = t.dataset.mode === "signup" ? "Create an account" : "Welcome back";
+          $("#authNameField").hidden = t.dataset.mode !== "signup";
+          $("#authSubmit").textContent = t.dataset.mode === "signup" ? "Sign up" : "Log in";
+        }));
+        $("#authForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nameEl = $("#authName");
+          const name = (nameEl && !$("#authNameField").hidden ? nameEl.value : $("#authPhone").value).trim() || "Guest";
+          const phone = $("#authPhone").value.trim();
+          if (phone.replace(/\D/g, "").length < 8) { toast("Enter a valid phone number"); return; }
+          state.user = { name, phone, address: "" };
+          save();
+          toast("Signed in");
+          render();
+        });
+      });
+      return `
+        <div class="wrap" data-page="profile">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <h1 id="authTitle">Welcome back</h1>
+              <p class="lead">Sign in to see orders, save favourites and check out faster.</p>
+              <div class="auth-tabs" role="tablist">
+                <button class="active" data-mode="login" role="tab">Log in</button>
+                <button data-mode="signup" role="tab">Sign up</button>
+              </div>
+              <form id="authForm">
+                <input type="hidden" id="authMode" value="login">
+                <div class="field" id="authNameField" hidden><label for="authName">Name</label><input id="authName" placeholder="Your name"></div>
+                <div class="field"><label for="authPhone">Phone number</label><input id="authPhone" placeholder="012 345 678" inputmode="tel"></div>
+                <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" placeholder="At least 6 characters"></div>
+                <button class="btn btn-primary btn-block btn-lg" id="authSubmit" type="submit">Log in</button>
+              </form>
+              <p class="auth-alt">Demo only: any phone number and password work. <button type="button" onclick="location.hash='#/orders'">Continue as guest</button></p>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    const orders = state.orders.length;
+    const spend = state.orders.reduce((n, o) => n + o.total, 0);
+    setTimeout(() => {
+      $$("[data-action]").forEach((b) => b.addEventListener("click", () => {
+        const a = b.dataset.action;
+        if (a === "logout") { state.user = null; save(); toast("Logged out"); render(); }
+        if (a === "lang") { state.lang = state.lang === "en" ? "km" : "en"; save(); render(); }
+        if (a === "address") toast("Address editing is part of the original account settings");
+      }));
+    });
+
+    return `
+      <div class="wrap" data-page="profile">
+        <div class="profile-head">
+          <span class="avatar">${esc(state.user.name.slice(0, 1).toUpperCase())}</span>
+          <div>
+            <h1>${esc(state.user.name)}</h1>
+            <p>${esc(state.user.phone)} · ${state.region}</p>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><strong>${orders}</strong><span>Orders</span></div>
+          <div class="stat"><strong>${usd(spend)}</strong><span>Lifetime spend</span></div>
+          <div class="stat"><strong>${state.favorites.length}</strong><span>Favourites</span></div>
+        </div>
+        <div class="menu-list">
+          <a href="#/orders">${ICON("receipt")}<span class="grow">My orders</span>${ICON("chevron", "ico chev")}</a>
+          <a href="#/favorites">${ICON("heart")}<span class="grow">Favourites</span>${ICON("chevron", "ico chev")}</a>
+          <a href="#/cart">${ICON("cart")}<span class="grow">Cart</span>${ICON("chevron", "ico chev")}</a>
+          <button data-action="address">${ICON("pin")}<span class="grow">Saved address</span><span style="color:var(--muted);font-size:.8rem">${esc(state.user.address || "Add")}</span></button>
+          <button data-action="lang">${ICON("search")}<span class="grow">Language</span><span style="color:var(--muted);font-size:.8rem">${state.lang === "en" ? "English" : "ខ្មែរ"}</span></button>
+          <button data-action="logout">${ICON("close")}<span class="grow">Log out</span></button>
+        </div>
+      </div>`;
+  }
+
+  function favoritesView() {
+    const stores = state.favorites.map(storeById).filter(Boolean);
+    return `
+      <div class="wrap" data-page="favorites">
+        <div class="crumbs"><a href="#/home">Home</a>${ICON("chevron")}<span>Favourites</span></div>
+        <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.8rem">Favourites</h1>
+        ${stores.length
+          ? `<div class="store-grid">${stores.map(storeCard).join("")}</div>`
+          : `<div class="empty-state">${ICON("heart")}<h2>No favourites yet</h2><p>Tap the heart on a store to save it here.</p><a class="btn btn-primary" href="#/home">Browse stores</a></div>`}
+      </div>`;
+  }
+
+  function notFoundView(msg = "Page not found") {
+    return `
+      <div class="wrap wrap-narrow" data-page="404">
+        <div class="empty-state">
+          ${ICON("search")}
+          <h2>${esc(msg)}</h2>
+          <p>The page you asked for does not exist in this rebuild.</p>
+          <a class="btn btn-primary" href="#/home">Back to home</a>
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- global events ---------------- */
+  $("#searchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = $("#searchInput").value.trim();
+    if (q) {
+      state.recent = [q, ...state.recent.filter((r) => r !== q)].slice(0, 6);
+      save();
+      location.hash = "#/search?q=" + encodeURIComponent(q);
+    }
+  });
+
+  $("#locBtn").addEventListener("click", () => {
+    openSheet(`
+      <div class="grab"></div>
+      <div class="sheet-head"><h2>Please select the region</h2><button class="icon-btn" data-close>${ICON("close")}</button></div>
+      <div class="region-list">
+        ${REGIONS.map((r) => `<button data-region="${esc(r)}" class="${r === state.region ? "active" : ""}">${ICON("pin")}${esc(r)}${ICON("check", "ico check")}</button>`).join("")}
+      </div>`, (root) => {
+      root.querySelector("[data-close]").addEventListener("click", closeSheet);
+      root.querySelectorAll("[data-region]").forEach((b) => b.addEventListener("click", () => {
+        state.region = b.dataset.region; save(); closeSheet(); toast("Region set to " + b.dataset.region); render();
+      }));
+    });
+  });
+
+  $("#langBtn").addEventListener("click", () => {
+    state.lang = state.lang === "en" ? "km" : "en";
+    save();
+    toast(state.lang === "en" ? "Language: English" : "Language: ខ្មែរ");
+    render();
+  });
+
+  $("#promoClose").addEventListener("click", () => {
+    state.promo = false;
+    save();
+    toast("Promotion dismissed");
+  });
+
+  /* boot */
+  if (!location.hash) location.hash = "#/home";
+  paintChrome();
+  render();
+})();
