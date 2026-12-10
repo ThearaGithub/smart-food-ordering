@@ -46,9 +46,9 @@ NOTES = {
             "reason. Mention the fallback chain."),
     8: (50, "One process, one SQLite file, no build step. Say why: a grader can run "
             "it with one command. Point at the failure-path table."),
-    9: (35, "Four tables, 3NF, and the one deliberate denormalisation (price snapshot "
+    9: (35, "Five tables, 3NF, and the one deliberate denormalisation (price snapshot "
             "on order_items) with its reason."),
-    10: (65, "70 tests, 99% coverage, gate at 80% in CI, security tests for the "
+    10: (65, "87 tests, 98% coverage, gate at 80% in CI, security tests for the "
              "tampered cart and the forged cookie, environment tests for the three "
              "stages."),
     11: (45, "The measurement story: the first number was the harness, not the "
@@ -233,7 +233,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "70 tests, 99%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "87 tests, 98%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "p50 3.9 ms / p95 6.1 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -249,7 +249,7 @@ def main() -> int:
         (16, "Session cart with running money and calorie totals"),
         (16, "Daily calorie target, stated as left or over"),
         (16, "Recommendations with a reason on every suggestion"),
-        (16, "Checkout, per-browser order history, admin hide/show"),
+        (16, "Accounts, checkout, order history, admin hide/show"),
         (16, "One command to run; no build step, no ORM"),
     ])
     picture(s, SHOTS / "item-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
@@ -319,7 +319,8 @@ def main() -> int:
     header(s, "Data model", "DESIGN")
     table(s, [
         ["Table", "Holds", "Key"],
-        ["customers", "ordering identity (no accounts)", "id"],
+        ["users", "one account: username, PBKDF2 hash, role", "id"],
+        ["customers", "ordering identity, matched to an account", "id"],
         ["items", "name, category, price cents, kcal, tags, photo, availability", "id"],
         ["orders", "placed order with money and kcal totals", "id"],
         ["order_items", "lines, with price and kcal snapshot", "(order_id, item_id)"],
@@ -336,14 +337,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("70 tests, 99% line coverage",),
-        (15, "355 statements, 3 missed"),
+        ("87 tests, 98% line coverage",),
+        (15, "476 statements, 11 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "config tests prove the three stages differ correctly"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "70 tests run in under 8 seconds"),
+        (15, "87 tests run in about 20 seconds"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -414,19 +415,19 @@ def main() -> int:
     text(s, Inches(0.9), Inches(1.7), Inches(5.8), Inches(4.6), [
         ("LIMITS",),
         (15, "SUS not measured - the one objective without data"),
-        (15, "Identity is the browser, not the person"),
+        (15, "Local accounts without password reset or lockout"),
         (15, "12 seed orders: co-occurrence is demonstrable, not measurable"),
         (15, "Ephemeral database in UAT; single-node SQLite"),
-        (15, "Admin has no login, by design"),
+        (15, "No admin audit trail or second factor"),
         (15, "No metrics, tracing or fired alert yet"),
     ])
     text(s, Inches(7.1), Inches(1.7), Inches(5.3), Inches(4.6), [
         ("NEXT, IN ORDER",),
         (15, "Run the 8 SUS sessions (90 minutes total)"),
-        (15, "Accounts, so history belongs to a person"),
+        (15, "Password reset and email verification"),
         (15, "Managed PostgreSQL for UAT/Prod"),
         (15, "Offline evaluation before any learned ranker"),
-        (15, "Admin auth + audit trail"),
+        (15, "Admin audit trail and second factor"),
         (15, "WCAG AA pass, Khmer localisation, real alerting"),
     ])
 
@@ -437,7 +438,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 70 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 87 tests",
     ], size=18, color=WARM)
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
          "Group 06 · DSE Year 3, Semester 1 · Project Practicum I", size=12, color=ACCENT)

@@ -47,8 +47,8 @@ history, and popularity - combined by a maximum over weighted scores so that eve
 suggestion carries one readable reason, with explicit fallbacks so the area is
 never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
-rather than assertion: 19 functional and 10 non-functional requirements
-implemented and traced, 70 automated tests at 99% line coverage with a coverage
+rather than assertion: 23 functional and 10 non-functional requirements
+implemented and traced, 87 automated tests at 98% line coverage with a coverage
 gate in continuous integration, a measured p95 response time of 6.1 ms at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single
