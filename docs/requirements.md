@@ -22,11 +22,15 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-12 | Recommendations also appear on the item page. | Should |
 | FR-13 | With no cart and no history the app recommends popular items, so the area is never empty. | Should |
 | FR-14 | A customer can place an order; the cart is emptied and a confirmation shows the lines, total and calories. | Must |
-| FR-15 | A customer can see the orders placed from this browser. | Must |
+| FR-15 | A signed-in customer can see the orders placed by that account. | Must |
 | FR-16 | Totals are recomputed from the database at checkout, not trusted from the client. | Must |
 | FR-17 | An unavailable item cannot be added to the cart or checked out. | Should |
 | FR-18 | An admin can see recent orders and hide or show menu items. | Could |
 | FR-19 | Recommendations state their reason in the UI. | Should |
+| FR-20 | A visitor can create an account, log in and log out. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
+| FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
+| FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
+| FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
 
 ## Non-functional requirements
 
@@ -45,19 +49,19 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 
 ## Out of scope for this version
 
-Payments, real authentication, delivery tracking, live order status for the
-kitchen, a customer-facing order history across devices. The admin screen has no
-login and is documented as a demo screen.
+Payments, delivery tracking, live order status for the kitchen, and password reset
+by email. Accounts, login and the admin role are in scope as FR-20 and FR-21.
 
 ## Decisions
 
 - **FastAPI + Jinja templates + SQLite.** One language, one process, no build
   step for the grader to reproduce; SQLite needs no server, and the schema is
   small enough to show in the report.
-- **Sessions instead of accounts.** Starlette's signed cookie session keeps the
-  cart and the customer identity without a login screen, which is not in the
-  requirements. The trade-off is that the history follows the browser, not the
-  person - noted in the report as future work.
+- **Thin accounts, not a full identity system.** A `users` table with PBKDF2
+  hashes and two roles covers FR-20 and FR-21 without an external provider. The
+  signed cookie still carries the cart and a session reference, so browsing stays
+  public and checkout stays one page. Password reset and email verification are
+  future work.
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

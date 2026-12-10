@@ -8,7 +8,7 @@
 | O2 | Personalised, always-available, explained recommendation | **Met.** three signals with explicit fallbacks; every suggestion carries its reason |
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** recomputed from the database at checkout, asserted by test |
-| O5 | Automated verification with a gate in CI | **Met.** 70 tests, 99% line coverage, CI fails below 80% |
+| O5 | Automated verification with a gate in CI | **Met.** 87 tests, 98% line coverage, CI fails below 80% |
 | O6 | Measured, not asserted, performance | **Met.** server-side p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke 10/10 |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
@@ -98,18 +98,18 @@ These are limitations of the delivered system, not of the report's honesty about
 1. **No usability score.** The single largest gap. Without eight participants there
    is no evidence of perceived usability, and the rubric's 85 threshold remains
    untested. Everything else in the evaluation is machine-verifiable; this is not.
-2. **Identity is a browser, not a person.** Without accounts, order history and the
-   history-based recommendation signal follow the signed cookie. Clearing cookies
-   loses the history; a shared laptop merges two people's orders.
+2. **Local accounts without recovery.** Accounts replaced the browser-only
+   identity, but there is no email verification, password reset or lockout. A
+   forgotten password means a new account; a demo deployment seeds one admin.
 3. **Small demonstration corpus.** Twelve historical orders and five customers make
    co-occurrence demonstrable and make its accuracy unmeasurable. No offline
    evaluation (precision@k, recall@k) is reported, because with this corpus any such
    number would describe the seed data rather than the algorithm.
 4. **Ephemeral persistence in UAT.** Re-seeding on restart means the deployed
    instance is a demo, not a service with data continuity.
-5. **The admin screen is unauthenticated.** Documented and deliberate (FR-18,
-   *Could*), but it means nothing in the system should be deployed publicly with
-   real data behind it.
+5. **One local admin role, no audit trail.** The admin screen is authenticated
+   (FR-21), but there is no second factor, no per-action log and no way to revoke a
+   session, so it is not yet a back office for real data.
 6. **Thin operational surface.** There is a health endpoint, a scheduled probe and
    a webhook path that is tested but has never been fired at a real chat. There are
    no metrics, no tracing and no structured logs beyond the access log.

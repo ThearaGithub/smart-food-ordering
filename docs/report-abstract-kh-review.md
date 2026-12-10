@@ -16,7 +16,7 @@ python scripts/build_report.py
 | 3 | ការណែនាំប្រើសញ្ញាបីយ៉ាង គឺការកម្ម៉ង់ជាមួយគ្នាក្នុងអតីតកាល ភាពស្រដៀងនៃស្លាកមុខម្ហូប និងភាពពេញនិយម ហើយរាល់ការណែនាំបង្ហាញហេតុផលរបស់ខ្លួន។ | The recommendation uses three signals - past co-ordering, similarity of dish tags, and popularity - and every suggestion shows its own reason. |
 | 4 | ការគណនាកាឡូរីបង្ហាញកាឡូរីក្នុងមួយមុខ សរុបនៃការកម្ម៉ង់ និងការប្រៀបធៀបជាមួយគោលដៅប្រចាំថ្ងៃរបស់អតិថិជន។ | The calorie calculation shows the calories per dish, the total for the order, and the comparison with the customer's daily target. |
 | 5 | តម្លៃ និងកាឡូរីគណនាឡើងវិញពីមូលដ្ឋានទិន្នន័យនៅពេលបញ្ជាទិញ ដូច្នេះអតិថិជនមិនអាចកែប្រែវាបានទេ។ | Price and calories are recomputed from the database at checkout, so the customer cannot alter them. |
-| 6 | យើងផ្ទៀងផ្ទាត់ប្រព័ន្ធដោយការធ្វើតេស្តស្វ័យប្រវត្តិចំនួន 70 ដែលគ្របដណ្តប់ 99% នៃកូដ និងដោយការវាស់ពេលវេលាឆ្លើយតប ដែលបាន p95 ត្រឹម 6.1 មីលីវិនាទី ធៀបនឹងគោលដៅ 200 មីលីវិនាទី។ | We verified the system with 70 automated tests covering 99% of the code, and by measuring response time, which reached p95 of 6.1 ms against a target of 200 ms. |
+| 6 | យើងផ្ទៀងផ្ទាត់ប្រព័ន្ធដោយការធ្វើតេស្តស្វ័យប្រវត្តិចំនួន 87 ដែលគ្របដណ្តប់ 98% នៃកូដ និងដោយការវាស់ពេលវេលាឆ្លើយតប ដែលបាន p95 ត្រឹម 6.1 មីលីវិនាទី ធៀបនឹងគោលដៅ 200 មីលីវិនាទី។ | We verified the system with 87 automated tests covering 98% of the code, and by measuring response time, which reached p95 of 6.1 ms against a target of 200 ms. |
 | 7 | ប្រព័ន្ធត្រូវបានផ្ទៀងផ្ទាត់ពីខាងក្រៅដោយស្គ្រីបដែលបញ្ជាទិញពិតប្រាកដលើសេវាសាធារណៈ។ | The system was verified from outside by a script that places a real order on the public service. |
 | 8 | ចំណុចខ្វះខាតគឺការវាយតម្លៃភាពងាយស្រួលប្រើតាម SUS ដែលមិនទាន់បានធ្វើ ដូច្នេះរបាយការណ៍នេះមិនអះអាងពិន្ទុ SUS ទេ។ | The shortfall is the SUS usability evaluation, which has not been carried out, so this report makes no claim about a SUS score. |
 | 9 | ពាក្យគន្លឹះ៖ ប្រព័ន្ធណែនាំ ការគណនាកាឡូរី FastAPI SQLite ការធ្វើតេស្តស្វ័យប្រវត្តិ | Keywords: recommender system, calorie calculation, FastAPI, SQLite, automated testing |
@@ -32,5 +32,5 @@ python scripts/build_report.py
   everywhere, including the keyword line.
 - **Spelling and spacing.** Khmer has no spaces between words but does use spaces
   between phrases; check the phrase breaks read naturally.
-- **Numbers.** Digits are Arabic (70, 99%, 6.1) for consistency with the tables.
+- **Numbers.** Digits are Arabic (70, 98%, 6.1) for consistency with the tables.
   Convert to Khmer numerals only if the department asks for it.

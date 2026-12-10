@@ -54,8 +54,8 @@ totals are recomputed, and there is no reliable record of demand per dish.
 
 The system described in this report addresses the first three directly and the
 fourth incidentally, through an order history and an admin view. It does **not**
-attempt payments, delivery, kitchen workflow or accounts; those are out of scope
-and listed as such in `docs/requirements.md`.
+attempt payments, delivery or kitchen workflow; those are out of scope and listed
+as such in `docs/requirements.md`.
 
 ## 1.3 Objectives
 
@@ -67,11 +67,11 @@ the whole order, with evidence that it works.
 
 | # | Objective | How it is evidenced |
 |---|---|---|
-| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 19 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
+| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 23 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 70 tests, 99% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 87 tests, 98% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
@@ -79,17 +79,18 @@ the whole order, with evidence that it works.
 ## 1.4 Scope
 
 **In scope.** A server-rendered web application with: a menu of sixteen Cambodian
-dishes with photos, search and category filtering, item pages, a session cart with
-money and calorie totals, an editable daily calorie target, personalised
-recommendations with stated reasons, checkout, per-browser order history, and an
-admin screen to hide or show dishes. Dev, UAT and production configurations from
-one codebase, a health endpoint, a scheduled probe, and an automated acceptance
-test against the deployed instance.
+dishes with photos, search, category filtering and a sort rail, item pages, a
+session cart with money and calorie totals, an editable daily calorie target,
+personalised recommendations with stated reasons, checkout, account-based order
+history, local accounts with login, and an admin-only screen to hide or show
+dishes. Dev, UAT and production configurations from one codebase, a health
+endpoint, a scheduled probe, and an automated acceptance test against the deployed
+instance.
 
-**Out of scope.** Online payment, customer accounts and login, delivery tracking,
-a live kitchen status board, multi-language content, and any learned machine
-learning model. The admin screen deliberately has no authentication and is
-documented as a demonstration screen, not a secure back office.
+**Out of scope.** Online payment, delivery tracking, a live kitchen status board,
+multi-language content, password reset by email, and any learned machine learning
+model. The admin screen requires a `role = 'admin'` account; the seeded demo
+account is documented in the README and must be changed in a real deployment.
 
 **Beyond the course sheet.** The menu carries a photographic hero banner with an
 interactive 3D model of the same dish, and dish photos throughout. These are

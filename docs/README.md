@@ -2,7 +2,7 @@
 
 | File | What it is |
 |---|---|
-| `requirements.md` | Functional (FR-01…FR-19) and non-functional requirements, MoSCoW, and the stack decisions with reasons |
+| `requirements.md` | Functional (FR-01…FR-23) and non-functional requirements, MoSCoW, and the stack decisions with reasons |
 | `rtm.md` | Traceability: requirement → code → test → status |
 | `erd.md` | ERD and the 1NF/2NF/3NF argument, plus the one known deviation |
 | `environments.md` | dev / uat / prod, Render blueprint, promotion |

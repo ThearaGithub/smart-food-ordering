@@ -33,11 +33,12 @@ Requirements were derived from three inputs: the course sheet (the two graded
 features), the ordering domain (what a customer has to do to place an order) and
 the deployment requirement (the system must be demonstrable by someone else).
 
-The output is `docs/requirements.md`: **19 functional** requirements, FR-01 … FR-19,
+The output is `docs/requirements.md`: **23 functional** requirements, FR-01 … FR-23,
 and **10 non-functional** requirements, NFR-01 … NFR-10. Each has an identifier, a
 testable statement and a MoSCoW priority. The two graded features are visible in
 the numbering: FR-07 … FR-09 are the calorie counter, FR-10 … FR-13 and FR-19 are
-recommendation.
+recommendation. FR-20 … FR-23 cover the accounts, admin authorisation and menu
+sorting added after the baseline.
 
 Three conventions were applied throughout:
 
@@ -48,8 +49,8 @@ Three conventions were applied throughout:
    under 200 ms", measured with a named script; NFR-02 is a coverage gate in CI,
    not a wish.
 3. **Scope is negotiable in writing.** Requirements marked *Should* or *Could*
-   (FR-11, FR-12, FR-13, FR-17, FR-18, FR-19) were implemented where the effort was
-   small and are still traced, rather than silently dropped.
+   (FR-11, FR-12, FR-13, FR-17, FR-18, FR-19, FR-22, FR-23) were implemented where
+   the effort was small and are still traced, rather than silently dropped.
 
 ## 3.3 Architecture
 
@@ -123,12 +124,13 @@ machine that has never seen the CDN.
 
 ## 3.4 Data model
 
-Four tables (`docs/erd.md`):
+Five tables (`docs/erd.md`):
 
 | Table | Purpose | Key |
 |---|---|---|
-| `customers` | one row per ordering identity (a name, no authentication) | `id` |
-| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, availability | `id` |
+| `users` | one row per account: username, PBKDF2 hash, role | `id` |
+| `customers` | one row per ordering identity, matched to a username | `id` |
+| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability | `id` |
 | `orders` | one row per placed order, with totals and status | `id` |
 | `order_items` | the lines of an order | `(order_id, item_id)` |
 
@@ -145,17 +147,18 @@ Design decisions that follow from the requirements:
   foreign_keys = ON` on every connection.
 - **Migrations are additive.** `CREATE TABLE IF NOT EXISTS` does not alter an
   existing database, so `db._migrate()` adds missing columns with `ALTER TABLE` and
-  backfills them (this is how `items.image` arrived). A fresh seed would have hidden
-  the bug; an existing development database did not.
+  backfills them (this is how `items.image`, `rating_tenths`, `delivery_mins` and
+  `distance_m` arrived). A fresh seed would have hidden the bug; an existing
+  development database did not.
 - **Seed data is realistic**: 16 Cambodian dishes across 5 categories, 5 customers
   and 12 historical orders, which is what makes co-occurrence demonstrable on first
   run (NFR-08: no manual setup).
 
 The cart itself is **not** stored in the database. It lives in Starlette's signed
 cookie session as `{item_id: quantity}` with string keys, and is converted to
-integers at the edges. This satisfies the requirements without an accounts feature,
-at the cost that the history follows the browser rather than the person - a
-limitation recorded in §5.4.
+integers at the edges. The session also carries the user id and role; order
+history is read from `orders` by the customer row whose username matches the
+account, so "your history" follows the person rather than the browser.
 
 ## 3.5 Recommendation algorithm
 
@@ -238,9 +241,9 @@ Three stages share one codebase and differ only in configuration
   design, so a deployment cannot silently pick up a developer's file.
 - The cart session is a signed cookie (`itsdangerous`), so the client cannot forge
   quantities, and totals are recomputed anyway.
-- The admin screen has **no authentication**. This is a documented scope decision
-  (FR-18, *Could*), stated in the UI and in the report, rather than an oversight
-  hidden behind a fake login.
+- The admin screen requires `role = 'admin'`; customers get 403 and guests are
+  redirected to `/login`. Passwords are PBKDF2-HMAC-SHA256 hashes with a per-user
+  salt (FR-20, FR-21).
 
 ## 3.8 Verification
 
@@ -260,8 +263,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 70 tests run in under eight seconds, which is fast enough to run on every save.
-- Coverage of `app/` is **99%** (355 statements, 3 missed) and CI fails below 80%
+- 87 tests run in under eight seconds, which is fast enough to run on every save.
+- Coverage of `app/` is **98%** (476 statements, 11 missed) and CI fails below 80%
   (NFR-02). The three uncovered lines are the `lifespan` fallbacks, not logic.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -330,7 +333,7 @@ administered tasks would not be evidence (§2.3).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | SQLite via the `sqlite3` module | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 70 tests, 99% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 87 tests, 98% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |
@@ -342,8 +345,9 @@ Stated here so Chapter 5 does not have to introduce them as surprises:
 1. **Single-machine SQLite.** Correct for the workload, unsuitable for multiple
    writers across hosts (NFR-10 keeps the door open, but no managed database is
    deployed).
-2. **Session-bound identity.** Without accounts, "your history" means "this
-   browser", which limits how personalised FR-11 can be.
+2. **Local accounts without recovery.** Username and password are enough for the
+   demo, but there is no email verification, password reset or account lockout;
+   those are stated as future work, not claimed.
 3. **Small seed corpus.** Twelve historical orders make co-occurrence
    demonstrable, not statistically meaningful; the algorithm's behaviour on a large
    catalogue is argued, not observed.

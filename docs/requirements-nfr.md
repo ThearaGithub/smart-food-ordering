@@ -96,7 +96,7 @@ the template's group ID in front.
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 70 tests, 99% coverage (355 statements, 3 missed), suite under 8 s. |
+| **Notes** | Current state: 87 tests, 98% coverage (476 statements, 11 missed), suite under 8 s. |
 
 ### NF-MT-02 (NFR-05) - Normalised data
 

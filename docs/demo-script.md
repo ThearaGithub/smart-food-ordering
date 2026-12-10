@@ -34,14 +34,16 @@ On `/`: point at **Today's menu**, the dish photos, the coloured category chips.
 > decoration, and it works without it."
 
 Click **Drinks**, then back to **All**. Type `spicy` in search, **Search**, then
-clear it.
+clear it. Point at the **Filters** rail: sort by fastest, distance or rating, and
+the cuisine chips.
 
 **Expected:** Drinks shows three drinks; `spicy` returns Beef Skewers and Papaya
 Salad (tag match, not just name).
 
 ## 3. Calorie counter - 90 s (this is graded feature #2)
 
-Open **Fish Amok** → **Add to cart** → open **Cart**.
+Log in first: **Log in** → the seeded demo account (or **Sign up** for a new
+one). Then open **Fish Amok** → **Add to cart** → **Cart**.
 
 > "Every item carries its calories, and the cart totals them for the whole order."
 
@@ -73,18 +75,19 @@ Then open **Papaya Salad** (a cold dish) and point at a different badge -
 
 ## 5. Checkout and the record - 60 s
 
-Cart → name `Sokha` → **Place order**.
+Cart → **Place order** (the account supplies the name).
 
 > "The cart is emptied and the order is confirmed with its lines, total and
 > calories. The price was recomputed from the database at checkout - the session
 > only stores item ids and quantities, so a tampered cart cannot change what you
 > pay."
 
-Point at **Total $5.00 · 450 kcal**, then **Orders** (the order in this browser's
-history) and **Admin** (the same order in the staff view).
+Point at **Total $5.00 · 450 kcal**, then **Orders** (the order in this account's
+history) and, after logging in as the admin account, **Admin** (the same order in
+the staff view).
 
-> "Admin is a demo screen with no login - that is a documented scope decision, not
-> a security claim."
+> "The admin screen is limited to the admin role; a customer gets 403, and a guest
+> is sent to the login page. Passwords are PBKDF2 hashes, never plain text."
 
 ## 6. Mobile - 30 s
 
@@ -100,9 +103,9 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `70 passed`, coverage `99%`, a few seconds.
+**Expected:** `87 passed`, coverage `98%`, a few seconds.
 
-> "Seventy tests, 99% coverage, and CI fails the build below 80%. The whole flow is
+> "Eighty-seven tests, 98% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that
 > covers it."
 
@@ -174,9 +177,9 @@ If time is short, cut §6 and §8; never cut §3, §4 or §7.
 - **"Why not React?"** One process, no build step, everything reproducible by the
   assessor; the client-side alternative doubles the surface for no requirement it
   satisfies.
-- **"Is it secure?"** The signed cookie cannot be forged, totals are server-side and
-  the secret comes from the environment. Admin has no login by design; it is a demo
-  screen.
+- **"Is it secure?"** Passwords are PBKDF2 hashes, the signed cookie cannot be
+  forged, totals are server-side, the admin screen checks the role, and the secret
+  comes from the environment.
 - **"What happens with 100 dishes and 10 000 orders?"** SQLite and the current
   co-occurrence query need a managed database and an index review; that is stated
   as future work, not claimed as already solved.

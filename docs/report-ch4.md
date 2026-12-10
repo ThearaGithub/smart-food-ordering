@@ -53,7 +53,7 @@ counter** - plus the surrounding ordering flow they need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | 154 statements | 13 routes: menu, item, cart, checkout, orders, admin, `/health` |
+| `app/main.py` | 18 routes: menu, item, cart, checkout, login, signup, orders, admin, `/health` |
 | `app/db.py` | 112 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
@@ -69,7 +69,7 @@ The interface the requirements describe, on the deployed instance:
 
 ## 4.3 Functional results
 
-19 planned functional requirements (FR-01 … FR-19), 19 implemented, 19 traced to
+23 planned functional requirements (FR-01 … FR-23), 23 implemented, 23 traced to
 code and to a test in `docs/rtm.md`.
 
 Evidence that the requirements hold, not that the pages render:
@@ -124,11 +124,11 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **99 %** of `app/` (355 statements, 3 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **99 %** of `app/` (476 statements, 11 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **70 tests, 70 passed** (`python -m pytest -o addopts=""`), under 8 s. CI runs the same
+Test suite: **87 tests, 87 passed** (`python -m pytest -o addopts=""`), under 8 s. CI runs the same
 suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 
@@ -146,8 +146,8 @@ mean and SD. Eight participants are needed; none have been run.
 
 What exists today is a checklist the test can fail on: the demo path is menu →
 item → cart → checkout, the calorie target is editable with no explanation
-needed, and nothing requires an account. Whether that reaches the rubric's 85 is
-an open question and is reported as open.
+needed, and browsing needs no account (ordering does). Whether that reaches the
+rubric's 85 is an open question and is reported as open.
 
 ## 4.6 Monitoring and environments
 

@@ -16,8 +16,8 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Document | Functional Requirements |
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
-| Date | 8 December 2026 |
-| Version | 1.0.0 |
+| Date | 10 December 2026 |
+| Version | 1.1.0 |
 
 ## Version history
 
@@ -26,6 +26,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 0.1.0 | Group 06 | 2026-11-24 | Initial FR set after the course sheet was issued | Group 06 |
 | 0.9.0 | Group 06 | 2026-12-01 | Added FR-16 (server-side totals) and FR-19 (reason shown) | Group 06 |
 | 1.0.0 | Khon Sotheara, Project Manager | 8 December 2026 | Baseline delivering the two required features and the ordering flow | Group 06 |
+| 1.1.0 | Group 06 | 2026-12-10 | Added FR-20 to FR-23: accounts, admin authorisation and menu sorting | Group 06 |
 
 ## Authorisation memorandum
 
@@ -71,18 +72,19 @@ dishes they are likely to want. For the vendor it must produce a durable record 
 what was ordered, and give staff a way to hide a dish that has run out.
 
 The product fits alongside, not inside, the vendor's existing channels: it holds
-no payment integration and no customer accounts, so it replaces the transcription
-step (a comment thread and a hand-calculated total) rather than the point of sale.
+no payment integration, so it replaces the transcription step (a comment thread
+and a hand-calculated total) rather than the point of sale. A lightweight account
+keeps each customer's order history attached to the person instead of a browser.
 
 ### 2.1 Assumptions and constraints
 
 - The menu is small and curated (16 dishes in this release); it is not an
   open marketplace.
-- Customers are anonymous. Identity is a signed session cookie, so "my history"
-  means "this browser".
+- Customers create a local account (username and password); browsing stays
+  anonymous, while the cart, checkout and order history need a login.
 - A single host and a single SQLite file are sufficient at this scale.
-- Accounts, payments, delivery tracking and a kitchen display are out of scope
-  (stated in `docs/requirements.md`).
+- Payments, delivery tracking, a kitchen display and password reset are out of
+  scope (stated in `docs/requirements.md`).
 
 ## 3.0 Functional Requirements and User Impacts
 
@@ -102,19 +104,24 @@ step (a comment thread and a hand-calculated total) rather than the point of sal
 | FR-12 | Show recommendations on the item page too | Should |
 | FR-13 | Fall back to popular items so the area is never empty | Should |
 | FR-14 | Place an order; empty the cart; confirm lines, total and calories | Must |
-| FR-15 | See the orders placed from this browser | Must |
+| FR-15 | See the orders placed by the signed-in account | Must |
 | FR-16 | Recompute totals from the database at checkout | Must |
 | FR-17 | An unavailable item cannot be added or checked out | Should |
 | FR-18 | Admin can see recent orders and hide/show items | Could |
 | FR-19 | Recommendations state their reason in the UI | Should |
+| FR-20 | Create an account, log in and log out; gate cart, checkout, orders and admin | Must |
+| FR-21 | Only the admin role can open the admin screen or change availability | Must |
+| FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
+| FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
 
 ### 3.1 Usability requirements
 
 FR-01 … FR-05 are the browse → cart path and must remain operable without
-training: one obvious action per screen, no account required, quantities editable
-in place. FR-19 is a usability requirement in functional clothing - a suggestion
-without a reason is not actionable, so the reason is rendered with every
-recommendation.
+training: one obvious action per screen, quantities editable in place. Browsing
+and search need no account; adding to the cart prompts for a login, which is one
+extra step and is stated on the page. FR-19 is a usability requirement in
+functional clothing - a suggestion without a reason is not actionable, so the
+reason is rendered with every recommendation.
 
 ### 3.2 Performance requirements
 
@@ -126,16 +133,17 @@ requests and must not push either page over that target; measured values are in
 ### 3.3 Supportability requirements
 
 FR-18 gives staff the only operational control needed in this release: hiding a
-dish. FR-14 and FR-15 produce the record that support questions are answered from
-(what was ordered, when, for how much).
+dish. FR-21 makes that control admin-only. FR-14 and FR-15 produce the record that
+support questions are answered from (what was ordered, when, for how much).
 
 ### 3.4 Security requirements
 
 FR-16 is a security requirement as much as a correctness one: the client may not
 determine the price or the calories. The session stores item ids and quantities
 only, and checkout re-reads every price from the database, so a tampered cart
-cannot change what is paid. FR-18 is deliberately unauthenticated and is
-documented as a demo screen (see `docs/requirements.md`).
+cannot change what is paid. FR-20 and FR-21 add the identity layer: passwords are
+PBKDF2 hashes, the session holds only the user id and role, and the admin routes
+check that role on the server (see `docs/requirements.md`).
 
 ### 3.5 Interface requirements
 
@@ -149,8 +157,9 @@ on JavaScript, WebGL or a CDN.
 - "Personalised" means co-occurrence on the order history plus tag overlap from
   the customer's own past orders; there is no learned model (rationale in report
   Ch. 3 and Ch. 5).
-- With no accounts, recommendation quality is limited by the browser-bound
-  identity (FR-11).
+- Accounts are local to this application (username and password); there is no
+  email verification or password reset. Recommendation quality still depends on
+  how much history that account has (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be
   asserted in tests.
 

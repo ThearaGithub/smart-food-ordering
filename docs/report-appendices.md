@@ -20,11 +20,15 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-12 | Recommendations on the item page | Should |
 | FR-13 | Popularity fallback, never empty | Should |
 | FR-14 | Checkout: persist order, empty cart, confirm | Must |
-| FR-15 | Order history for this browser | Must |
+| FR-15 | Order history for the signed-in account | Must |
 | FR-16 | Totals recomputed from the database at checkout | Must |
 | FR-17 | Unavailable item refused | Should |
 | FR-18 | Admin: recent orders, hide/show items | Could |
 | FR-19 | Each recommendation states its reason | Should |
+| FR-20 | Accounts: sign up, log in, log out; gate protected pages | Must |
+| FR-21 | Admin screen limited to the admin role | Must |
+| FR-22 | Sort menu by delivery, distance or rating | Should |
+| FR-23 | Rating, delivery and distance on menu cards | Could |
 
 Non-functional requirements: ten, in `docs/requirements-nfr.md` (menu page under
 200 ms at p95; 80% coverage gate; phone layout; SUS ≥ 85; 3NF; one-command start;
@@ -44,7 +48,7 @@ codebase for three stages).
 | `POST /cart/remove` | remove a line |
 | `POST /cart/target` | set the calorie target |
 | `GET /checkout`, `POST /checkout` | confirm and place the order |
-| `GET /orders` | orders placed from this browser |
+| `GET /orders` | orders placed by the signed-in account |
 | `GET /orders/{id}` | one order |
 | `GET /admin` | recent orders |
 | `POST /admin/items/{id}/availability` | hide or show a dish |

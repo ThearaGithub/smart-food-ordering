@@ -101,7 +101,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Sources of truth
 
-- **Requirements:** `docs/requirements.md` (FR-01...FR-19, NFR-01...NFR-10). Add the
+- **Requirements:** `docs/requirements.md` (FR-01...FR-23, NFR-01...NFR-10). Add the
   requirement there first, then code, then a row in `docs/rtm.md`. The course
   templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
 - **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
@@ -188,7 +188,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Status: do not overclaim
 
-Delivered: FR-01...FR-19 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+Delivered: FR-01...FR-23 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
@@ -196,9 +196,9 @@ printable usability forms, deploy runbook, acceptance test.
 
 Also built after the requirements baseline: login/sign-up accounts with an
 admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
-delivery / distance / top rated, plus cuisines). These are **not yet traced** in
-`docs/requirements.md` or `docs/rtm.md`, so add the FR rows before submission; do
-not claim they are part of FR-01...FR-19.
+delivery / distance / top rated, plus cuisines). These are traced as FR-20 to
+FR-23 in `docs/requirements.md` and `docs/rtm.md`; keep those rows and the tests
+in step when the flows change.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).

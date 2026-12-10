@@ -12,8 +12,8 @@ integration and evidence rather than algorithmic novelty; Chapter 3 described th
 design that follows from that - a server-rendered FastAPI application over SQLite,
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
-pipeline; Chapter 4 reported what that produced: 19 functional and 10 non-functional
-requirements implemented and traced, 70 automated tests at 99% line coverage with a
+pipeline; Chapter 4 reported what that produced: 23 functional and 10 non-functional
+requirements implemented and traced, 87 automated tests at 98% line coverage with a
 coverage gate in CI, a measured p95 response time of 6.1 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 
@@ -61,18 +61,16 @@ Ordered by value per unit of effort, not by ambition.
 1. **Run the SUS sessions** (8 participants, about 90 minutes total). This converts
    the only unmeasured objective into data and, if the mean falls below 85, produces
    a prioritised fix list from the facilitator's hesitation notes.
-2. **Accounts, or at least an identity that survives a cleared session**, so order
-   history belongs to a person. This also upgrades the history-based recommendation
-   signal (FR-11) from a demonstration to real personalisation.
+2. **Account recovery**: email verification and password reset, so a cleared
+   session or forgotten password does not lose the history that FR-11 depends on.
 3. **A managed database in UAT and production** with a migration step, which removes
    the ephemeral-disk limitation and makes the deployment defensible beyond a demo.
 4. **Offline evaluation of the recommender** - precision@k and catalogue coverage -
    on a larger collected or synthetic order history, before considering a learned
    ranker. Without such a measurement, adding machine learning would be a change of
    architecture with nothing to justify it.
-5. **Admin authentication and an audit trail**, a prerequisite for any real
-   deployment, since the admin screen is currently unauthenticated and marked
-   *Could*.
+5. **An admin audit trail and second factor**, the remaining prerequisites before
+   the admin screen can be used on real data.
 6. **An accessibility pass against WCAG 2.2 AA**: the late colour system improves
    hierarchy but has not been contrast-audited, and the decorative 3D banner must
    remain `aria-hidden`.

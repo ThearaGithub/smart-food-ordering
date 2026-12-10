@@ -7,9 +7,10 @@
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="/">Smart <span>Food</span></a>
-    <nav>
+    <nav aria-label="Main">
       <a href="/">Menu</a>
       <a href="/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
       <a href="/orders">Orders</a>
@@ -23,7 +24,7 @@
     </nav>
   </header>
 
-  <main>
+  <main id="main">
     {% block content %}{% endblock %}
   </main>
 

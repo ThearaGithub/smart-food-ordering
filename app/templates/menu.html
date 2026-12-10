@@ -8,7 +8,8 @@
     <p>Order food, track the calories, get suggestions from what you ordered before.</p>
 
     <form class="search" method="get" action="/">
-      <input type="search" name="q" value="{{ q }}" placeholder="Search dishes or tags (chicken, spicy, cold)">
+      <input type="search" name="q" value="{{ q }}" aria-label="Search dishes or tags"
+             placeholder="Search dishes or tags (chicken, spicy, cold)">
       {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
       <input type="hidden" name="sort" value="{{ sort }}">
       <button type="submit">Search</button>
@@ -72,11 +73,13 @@
       <ul class="filter-list">
         <li>
           <a class="filter-link {% if not active_category %}active{% endif %}"
+             {% if not active_category %}aria-current="page"{% endif %}
              href="/?sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">All</a>
         </li>
         {% for c in categories %}
           <li>
             <a class="filter-link cat-{{ c|lower }} {% if active_category == c %}active{% endif %}"
+               {% if active_category == c %}aria-current="page"{% endif %}
                href="/?category={{ c }}&amp;sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
           </li>
         {% endfor %}
@@ -85,7 +88,7 @@
   </aside>
   <section class="menu-results">
     {% if not items %}
-      <p class="empty">Nothing matches that search.</p>
+      <p class="empty">Nothing matches that search. <a href="/">Clear filters</a></p>
     {% else %}
       <div class="grid">
         {% for item in items %}

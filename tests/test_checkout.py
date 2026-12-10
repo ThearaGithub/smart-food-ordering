@@ -24,7 +24,7 @@ def test_order_appears_in_history(client, ids):
     assert "$5.00" in page.text
 
 
-def test_history_is_per_browser_session(client, ids):
+def test_history_is_per_account(client, ids):
     order(client, ids("Fish Amok"))
     other = client.__class__(client.app)  # fresh session, same database
     other.post(
@@ -34,7 +34,7 @@ def test_history_is_per_browser_session(client, ids):
     assert "No orders yet" in other.get("/orders").text
 
 
-def test_orders_under_this_browser_when_never_ordered(client):
+def test_orders_under_this_account_when_never_ordered(client):
     assert "No orders yet" in client.get("/orders").text
 
 
@@ -44,7 +44,7 @@ def test_empty_cart_cannot_be_checked_out(client):
     assert "No orders yet" in client.get("/orders").text
 
 
-def test_guest_checkout_works(client, ids):
+def test_checkout_without_a_typed_name_uses_the_account(client, ids):
     page = order(client, ids("Iced Green Tea"), 1, name="")
     assert "placed" in page.text
 

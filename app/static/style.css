@@ -43,20 +43,32 @@ body {
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* --- top bar -------------------------------------------------------------- */
 
+.skip-link {
+  position: absolute; left: -9999px; top: 0; z-index: 20;
+  padding: .6rem 1rem; border-radius: 0 0 10px 0;
+  background: var(--surface); color: var(--ink); font-weight: 700;
+}
+.skip-link:focus { left: 0; }
+
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; padding: .85rem 1.5rem;
+  gap: .75rem 1rem; padding: .85rem 1.5rem;
   background: linear-gradient(180deg, #33200f 0%, #2a1a10 100%);
   color: #f7e9d8;
   position: sticky; top: 0; z-index: 5;
   box-shadow: 0 2px 14px -8px rgba(50, 25, 5, .9);
+  flex-wrap: wrap;
 }
 .brand { font-size: 1.15rem; font-weight: 700; color: #fff8ee; letter-spacing: -.2px; }
 .brand span { color: #f0a06a; }
-.topbar nav { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+.topbar nav {
+  display: flex; gap: .35rem 1.1rem; flex-wrap: wrap;
+  min-width: 0; justify-content: flex-end;
+}
 .topbar nav a { color: #d8c0a6; font-weight: 600; }
 .topbar nav a:hover { color: #ffd7b0; text-decoration: none; }
 .topbar .who { color: #ffd7b0; font-weight: 600; }
@@ -91,8 +103,8 @@ h3 { font-size: 1rem; margin: 0; }
   content: ""; display: block; width: 74px; height: 5px; margin-top: .5rem;
   border-radius: 999px; background: linear-gradient(90deg, var(--accent), #f0a06a);
 }
-.search { display: flex; gap: .5rem; margin: 1rem 0 .8rem; }
-.search input { flex: 1; }
+.search { display: flex; gap: .5rem; margin: 1rem 0 .8rem; flex-wrap: wrap; }
+.search input { flex: 1; min-width: 0; }
 
 /* Menu page: the sort control lives in a sticky rail on the left of the grid. */
 .menu-layout {
@@ -334,6 +346,14 @@ footer {
   .hero3d-stage { aspect-ratio: auto; min-height: 240px; }
   .menu-layout { grid-template-columns: 1fr; }
   .menu-aside { position: static; }
+  /* Keep the rail short on a phone: two-column sorts, chips for cuisines. */
+  .sort-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-list { flex-direction: row; flex-wrap: wrap; gap: .35rem; }
+  .filter-link {
+    padding: .35rem .7rem; border: 1px solid var(--line);
+    border-left-width: 1px; border-radius: 999px;
+  }
+  .filter-link.active { border-color: var(--accent); }
 }
 
 @media (max-width: 560px) {
@@ -343,6 +363,10 @@ footer {
   .hero3d { grid-template-columns: minmax(0, .42fr) minmax(0, .58fr); }
   .hero3d-photo { aspect-ratio: auto; min-height: 160px; }
   .hero3d-stage { min-height: 160px; }
+  .topbar { padding: .7rem 1rem; gap: .4rem .75rem; }
+  .brand { font-size: 1.02rem; }
+  .topbar nav { gap: .3rem .8rem; }
+  .topbar nav a, .topbar .who { font-size: .92rem; }
 }
 
 /* --- login and sign up ---------------------------------------------------- */
