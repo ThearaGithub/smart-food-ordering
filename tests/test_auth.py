@@ -1,3 +1,10 @@
+import re
+
+from app import db
+
+CODE = re.compile(r"Demo mode code: <strong>(\d{6})</strong>")
+
+
 def test_guest_can_browse_the_menu(guest):
     page = guest.get("/")
     assert page.status_code == 200
@@ -23,55 +30,105 @@ def test_buying_requires_login(guest):
     assert orders.headers["location"] == "/login"
 
 
-def test_login_page_has_login_and_sign_up_tabs(guest):
+def test_login_page_has_sms_and_password_tabs(guest):
     page = guest.get("/login")
     assert page.status_code == 200
-    assert "Log in" in page.text
-    assert "Sign up" in page.text
-    assert "Create an account" in page.text  # the option below the login form
+    assert "Log in by SMS" in page.text
+    assert "Log in by password" in page.text
+    assert "Send code" in page.text
 
 
-def test_sign_up_creates_an_account_and_opens_the_menu(guest):
+def test_password_login_creates_an_account_and_opens_the_menu(guest):
     page = guest.post(
-        "/signup",
-        data={"username": "sophea", "password": "secret123", "confirm": "secret123"},
+        "/login",
+        data={"phone": "012 345 678", "password": "secret123"},
         follow_redirects=True,
     )
     assert page.status_code == 200
     assert "Today&rsquo;s menu" in page.text
-    assert "sophea" in page.text
+    assert "Log out" in page.text
+    assert "012345678" not in page.text
 
 
-def test_sign_up_rejects_a_taken_username(guest):
-    guest.post(
-        "/signup",
-        data={"username": "sophea", "password": "secret123", "confirm": "secret123"},
-    )
+def test_password_login_rejects_a_wrong_password(guest):
+    guest.post("/login", data={"phone": "012345678", "password": "secret123"})
+    page = guest.post("/login", data={"phone": "012345678", "password": "wrong-one"})
+    assert "Wrong phone number or password" in page.text
+
+
+def test_password_login_rejects_a_short_password_for_a_new_phone(guest):
+    page = guest.post("/login", data={"phone": "012345678", "password": "123"})
+    assert "Password must be at least 6 characters" in page.text
+
+
+def test_password_login_rejects_an_unknown_non_phone_identifier(guest):
+    page = guest.post("/login", data={"phone": "nobody", "password": "secret123"})
+    assert "Wrong phone number or password" in page.text
+
+
+def test_admin_can_still_log_in_with_the_admin_username(guest):
     page = guest.post(
-        "/signup",
-        data={"username": "sophea", "password": "secret123", "confirm": "secret123"},
+        "/login",
+        data={"phone": "admin", "password": "admin123"},
+        follow_redirects=True,
     )
-    assert "already taken" in page.text
+    assert page.status_code == 200
+    assert 'href="/admin"' in page.text
 
 
-def test_sign_up_rejects_mismatched_passwords(guest):
+def test_sms_login_creates_an_account_after_code_verification(guest):
+    page = guest.post("/login/sms/request", data={"phone": "098 765 432"})
+    match = CODE.search(page.text)
+    assert match is not None
+    assert "Enter your code" in page.text
+
     page = guest.post(
-        "/signup",
-        data={"username": "sophea", "password": "secret123", "confirm": "different1"},
+        "/login/sms/verify",
+        data={"phone": "098765432", "code": match.group(1)},
+        follow_redirects=True,
     )
-    assert "do not match" in page.text
+    assert page.status_code == 200
+    assert "Today&rsquo;s menu" in page.text
+    assert "Log out" in page.text
+    assert "098765432" not in page.text
 
 
-def test_login_rejects_a_wrong_password(guest):
-    page = guest.post("/login", data={"username": "admin", "password": "wrong"})
-    assert "Wrong username or password" in page.text
+def test_sms_login_rejects_a_wrong_code(guest):
+    page = guest.post("/login/sms/request", data={"phone": "098765432"})
+    code = CODE.search(page.text).group(1)
+    wrong = "000000" if code != "000000" else "111111"
+    page = guest.post(
+        "/login/sms/verify",
+        data={"phone": "098765432", "code": wrong},
+    )
+    assert "Wrong or expired code" in page.text
+
+
+def test_sms_login_rejects_an_invalid_phone(guest):
+    page = guest.post("/login/sms/request", data={"phone": "12"})
+    assert "Enter a valid phone number" in page.text
+
+
+def test_sms_login_reports_a_provider_failure(guest, monkeypatch):
+    def fail(phone, code):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr("app.sms.send_code", fail)
+    page = guest.post("/login/sms/request", data={"phone": "098765432"})
+    assert "Could not send the SMS" in page.text
+
+
+def test_expired_sms_code_is_rejected(guest, conn):
+    db.save_sms_code(conn, "098765432", "123456", ttl_seconds=-1)
+    page = guest.post(
+        "/login/sms/verify",
+        data={"phone": "098765432", "code": "123456"},
+    )
+    assert "Wrong or expired code" in page.text
 
 
 def test_logout_returns_to_login(guest):
-    guest.post(
-        "/signup",
-        data={"username": "sophea", "password": "secret123", "confirm": "secret123"},
-    )
+    guest.post("/login", data={"phone": "012345678", "password": "secret123"})
     page = guest.get("/logout", follow_redirects=False)
     assert page.status_code == 303
     assert page.headers["location"] == "/login"

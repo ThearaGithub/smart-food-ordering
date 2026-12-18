@@ -80,8 +80,9 @@ keeps each customer's order history attached to the person instead of a browser.
 
 - The menu is small and curated (16 dishes in this release); it is not an
   open marketplace.
-- Customers create a local account (username and password); browsing stays
-  anonymous, while the cart, checkout and order history need a login.
+- Customers log in with a phone number, by SMS verification code or by phone
+  number and password; browsing stays anonymous, while the cart, checkout and
+  order history need a login.
 - A single host and a single SQLite file are sufficient at this scale.
 - Payments, delivery tracking, a kitchen display and password reset are out of
   scope (stated in `docs/requirements.md`).
@@ -109,10 +110,16 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-17 | An unavailable item cannot be added or checked out | Should |
 | FR-18 | Admin can see recent orders and hide/show items | Could |
 | FR-19 | Recommendations state their reason in the UI | Should |
-| FR-20 | Create an account, log in and log out; gate cart, checkout, orders and admin | Must |
+| FR-20 | Log in and log out with a phone number (SMS code or password); gate cart, checkout, orders and admin | Must |
 | FR-21 | Only the admin role can open the admin screen or change availability | Must |
 | FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
 | FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
+| FR-24 | Choose a payment method on a payment page before the order is placed | Must |
+| FR-25 | Show a styled error page for 404, 403 and 409 instead of raw JSON | Should |
+| FR-26 | Top bar location menu: use the device location or pick a place on a map, then show the place name | Should |
+| FR-27 | Heart button on each dish: fills when tapped, top bar heart shows the count and opens the favorites page | Should |
+| FR-28 | Show a demo amount sold under each dish name | Could |
+| FR-29 | Restaurant bar between the banner and the dishes, scrolls left to right | Could |
 
 ### 3.1 Usability requirements
 
@@ -157,25 +164,25 @@ on JavaScript, WebGL or a CDN.
 - "Personalised" means co-occurrence on the order history plus tag overlap from
   the customer's own past orders; there is no learned model (rationale in report
   Ch. 3 and Ch. 5).
-- Accounts are local to this application (username and password); there is no
-  email verification or password reset. Recommendation quality still depends on
-  how much history that account has (FR-11).
+- Accounts are local to this application and keyed by phone number. SMS codes
+  are sent through Sent when its credentials are set; otherwise demo mode shows
+  the code on the page. There is no password reset. Recommendation quality still
+  depends on how much history that account has (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be
   asserted in tests.
 
 ## 4.0 Compliance requirements
 
 No statutory or regulatory obligation applies to this prototype. Personal data is
-limited to a name typed at checkout and a session cookie; no payment data is
+limited to the phone number used to log in and a session cookie; no payment data is
 processed. If the system were deployed commercially, data-protection and
 consumer-protection obligations (and a privacy notice) would apply, and the admin
-screen would need authentication before it could hold real orders.
+account would need a real password before it could hold real orders.
 
 ### 4.1 Assumptions and constraints
 
-- Names entered at checkout are demonstration data and are not verified.
-- The system must not be presented as handling payments or personal accounts,
-  because it does neither.
+- The phone number typed at login is demonstration data and is not verified.
+- The system must not be presented as handling payments, because it does not.
 
 ## Appendix A: References
 

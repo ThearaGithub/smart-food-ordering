@@ -53,7 +53,7 @@ counter** - plus the surrounding ordering flow they need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | 18 routes: menu, item, cart, checkout, login, signup, orders, admin, `/health` |
+| `app/main.py` | 19 routes: menu, item, cart, payment, checkout, phone/SMS login, orders, admin, `/health` |
 | `app/db.py` | 112 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 30 | Dev / UAT / Prod settings |
@@ -89,7 +89,7 @@ One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
 path a first-time user takes, driving the actual forms rather than the test
 client: open the menu → **Add** Fish Amok → cart shows `Cart 1` → set the daily
 target to 1500 → the counter reads `450 kcal in this order · 1050 kcal left of
-your 1500 kcal target` → name `Sokha` → **Place order** → `/orders/13` with
+your 1500 kcal target` → **Place order** → **ACLEDA** → **Pay and place order** → `/orders/13` with
 `Total $5.00 · 450 kcal` → history lists the order → `/admin` lists it for the
 staff view. Cart emptied on checkout, as designed.
 

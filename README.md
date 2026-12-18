@@ -28,10 +28,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-87 passed
+111 passed
 
 $ python -m pytest --cov=app
-TOTAL    476 stmts    11 miss    98%
+TOTAL    550 stmts    13 miss    98%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -39,9 +39,12 @@ auto-deploys from `main`, `GET /health` reports `env: uat`). Accept it with
 `python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com`.
 
 Accounts, login and the admin-only admin screen are built, as is the menu Filters
-rail (sort by relevance, fastest delivery, distance or rating). Still out of scope:
-payments, delivery tracking and password reset. The seeded admin account is
-`admin` / `admin123`; set `ADMIN_PASSWORD` before a real deployment.
+rail (sort by relevance, fastest delivery, distance or rating). Log in with a
+phone number by SMS code or by phone number and password. SMS uses Sent when
+`SENT_API_KEY` and `SENT_PROJECT_ID` are set; otherwise demo mode shows the code
+on the page. Still out of scope: payments, delivery tracking and password reset.
+The seeded admin account is `admin` / `admin123`; set `ADMIN_PASSWORD` before a
+real deployment.
 
 ## Stages
 
@@ -77,7 +80,7 @@ seeded on first start, in `data/food-dev.db` (ignored by git).
 Tests:
 
 ```bash
-python -m pytest                # 87 tests
+python -m pytest                # 111 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -110,7 +113,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 87 tests, 98% line coverage |
+| Tests | pytest + httpx TestClient, 111 tests, 98% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -137,7 +140,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               87 tests over routes, config and the scripts
+tests/               111 tests over routes, config and the scripts
 docs/
   requirements.md    23 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
