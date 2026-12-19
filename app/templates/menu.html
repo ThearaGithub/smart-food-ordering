@@ -6,14 +6,6 @@
   <div class="hero-copy">
     <h1>Today&rsquo;s menu</h1>
     <p>Order food, track the calories, get suggestions from what you ordered before.</p>
-
-    <form class="search" method="get" action="/">
-      <input type="search" name="q" value="{{ q }}" aria-label="Search dishes or tags"
-             placeholder="Search dishes or tags (chicken, spicy, cold)">
-      {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
-      <input type="hidden" name="sort" value="{{ sort }}">
-      <button type="submit">Search</button>
-    </form>
   </div>
 
   {# The photo is the real dish and stays visible on its own; the 3D beside it is
@@ -44,6 +36,36 @@
         </button>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="restaurants" aria-label="Restaurants nearby">
+  <div class="restaurants-head">
+    <h2>Restaurants nearby</h2>
+    <div class="restaurants-nav">
+      <button type="button" class="strip-arrow" data-strip-prev aria-label="Scroll restaurants left">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="strip-arrow" data-strip-next aria-label="Scroll restaurants right">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="restaurant-strip" data-strip tabindex="0" aria-label="Restaurants, scroll left and right">
+    {% for r in restaurants %}
+      <article class="restaurant-card cat-{{ 'mains' if r.cuisine == 'Khmer' else 'snacks' }}">
+        <img src="{{ r.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+        <div class="restaurant-info">
+          <h3>{{ r.name }}</h3>
+          <p class="restaurant-meta">
+            <span>{{ r.cuisine }}</span>
+            <span class="rating">&#9733; {{ r.rating }}</span>
+            <span>{{ r.mins }} min</span>
+            <span>{{ r.km }}</span>
+          </p>
+        </div>
+      </article>
+    {% endfor %}
   </div>
 </section>
 
@@ -96,11 +118,14 @@
             <a class="card-media" href="/items/{{ item.id }}" tabindex="-1" aria-hidden="true">
               <img src="{{ item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
             </a>
-            <span class="cat-badge">{{ item.category }}</span>
-            <div class="card-head">
-              <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
+            <div class="card-tags">
+              <span class="cat-badge">{{ item.category }}</span>
               <span class="cal">{{ item.calories }} kcal</span>
             </div>
+            <div class="card-head">
+              <h2><a href="/items/{{ item.id }}">{{ item.name }}</a></h2>
+            </div>
+            <p class="sold">{{ item.id | sold }} sold</p>
             <p class="desc">{{ item.description }}</p>
             <p class="card-meta">
               <span class="rating" title="Average rating">&#9733; {{ item.rating_tenths | rating }}</span>
@@ -109,10 +134,23 @@
             </p>
             <div class="card-foot">
               <span class="price">{{ item.price_cents | money }}</span>
-              <form method="post" action="/cart/add">
-                <input type="hidden" name="item_id" value="{{ item.id }}">
-                <button type="submit">Add</button>
-              </form>
+              <div class="card-actions">
+                {% set is_fav = item.id in favorites %}
+                <form class="inline" method="post" action="/favorites/toggle">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                  <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
+                          aria-pressed="{{ 'true' if is_fav else 'false' }}"
+                          aria-label="{{ 'Remove ' ~ item.name ~ ' from favorites' if is_fav else 'Add ' ~ item.name ~ ' to favorites' }}"
+                          title="{{ 'Remove from favorites' if is_fav else 'Add to favorites' }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.4-1.3C5.6 14.6 2.5 11.8 2.5 8.3 2.5 5.5 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.6 2.3 1.4-1.5 3-2.3 4.6-2.3 2.7 0 4.9 2 4.9 4.8 0 3.5-3.1 6.3-8.1 10.9L12 20.5z"/></svg>
+                  </button>
+                </form>
+                <form method="post" action="/cart/add">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <button type="submit">Add</button>
+                </form>
+              </div>
             </div>
           </article>
         {% endfor %}
@@ -123,6 +161,20 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+  (function () {
+    var strip = document.querySelector("[data-strip]");
+    if (!strip) return;
+    var step = function () {
+      var card = strip.querySelector(".restaurant-card");
+      return card ? card.getBoundingClientRect().width + 14 : 240;
+    };
+    var prev = document.querySelector("[data-strip-prev]");
+    var next = document.querySelector("[data-strip-next]");
+    if (prev) prev.addEventListener("click", function () { strip.scrollBy({ left: -step() * 2, behavior: "smooth" }); });
+    if (next) next.addEventListener("click", function () { strip.scrollBy({ left: step() * 2, behavior: "smooth" }); });
+  })();
+</script>
 <script type="importmap">
 {
   "imports": {

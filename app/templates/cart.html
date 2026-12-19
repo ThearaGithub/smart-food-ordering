@@ -14,7 +14,12 @@
     <tbody>
       {% for line in lines %}
         <tr>
-          <td><a href="/items/{{ line.item.id }}">{{ line.item.name }}</a></td>
+          <td>
+            <a class="cart-item" href="/items/{{ line.item.id }}">
+              <img class="cart-thumb" src="{{ line.item.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+              <span>{{ line.item.name }}</span>
+            </a>
+          </td>
           <td>{{ line.line_calories }} kcal</td>
           <td>{{ line.line_cents | money }}</td>
           <td>
@@ -57,10 +62,7 @@
 
   <section class="checkout">
     <div class="sum"><span>Total</span><strong>{{ total_cents | money }}</strong></div>
-    <form method="post" action="/checkout">
-      <label>Your name
-        <input type="text" name="name" value="{{ user.name if user else '' }}" placeholder="So orders appear under your name" required>
-      </label>
+    <form method="get" action="/payment">
       <button type="submit" class="primary">Place order</button>
     </form>
   </section>
@@ -71,7 +73,10 @@
     <h2>Suggested for this order</h2>
     <div class="grid">
       {% for s, reason in suggestions %}
-        <article class="card slim">
+        <article class="card slim suggest-card">
+          <a class="card-media" href="/items/{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <img class="suggest-thumb" src="{{ s.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+          </a>
           <div class="card-head">
             <h3><a href="/items/{{ s.id }}">{{ s.name }}</a></h3>
             <span class="cal">{{ s.calories }} kcal</span>
@@ -79,10 +84,23 @@
           <p class="reason">{{ reason }}</p>
           <div class="card-foot">
             <span class="price">{{ s.price_cents | money }}</span>
-            <form method="post" action="/cart/add">
-              <input type="hidden" name="item_id" value="{{ s.id }}">
-              <button type="submit">Add</button>
-            </form>
+            <div class="card-actions">
+              {% set is_fav = s.id in favorites %}
+              <form class="inline" method="post" action="/favorites/toggle">
+                <input type="hidden" name="item_id" value="{{ s.id }}">
+                <input type="hidden" name="next" value="/cart">
+                <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
+                        aria-pressed="{{ 'true' if is_fav else 'false' }}"
+                        aria-label="{{ 'Remove ' ~ s.name ~ ' from favorites' if is_fav else 'Add ' ~ s.name ~ ' to favorites' }}"
+                        title="{{ 'Remove from favorites' if is_fav else 'Add to favorites' }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.4-1.3C5.6 14.6 2.5 11.8 2.5 8.3 2.5 5.5 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.6 2.3 1.4-1.5 3-2.3 4.6-2.3 2.7 0 4.9 2 4.9 4.8 0 3.5-3.1 6.3-8.1 10.9L12 20.5z"/></svg>
+                </button>
+              </form>
+              <form method="post" action="/cart/add">
+                <input type="hidden" name="item_id" value="{{ s.id }}">
+                <button type="submit">Add</button>
+              </form>
+            </div>
           </div>
         </article>
       {% endfor %}

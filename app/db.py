@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS customers (
     name  TEXT NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS sms_codes (
+    phone      TEXT PRIMARY KEY,
+    code       TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS items (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT NOT NULL,
@@ -50,7 +57,8 @@ CREATE TABLE IF NOT EXISTS orders (
     created_at     TEXT NOT NULL,
     total_cents    INTEGER NOT NULL,
     total_calories INTEGER NOT NULL,
-    status         TEXT NOT NULL DEFAULT 'placed'
+    status         TEXT NOT NULL DEFAULT 'placed',
+    payment_method TEXT NOT NULL DEFAULT 'ACLEDA'
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -138,6 +146,7 @@ def init_db(force: bool = False) -> None:
                 "DROP TABLE IF EXISTS orders;"
                 "DROP TABLE IF EXISTS items;"
                 "DROP TABLE IF EXISTS customers;"
+                "DROP TABLE IF EXISTS sms_codes;"
                 "DROP TABLE IF EXISTS users;"
             )
         conn.executescript(SCHEMA)
@@ -173,6 +182,15 @@ def _migrate(conn: sqlite3.Connection) -> None:
         "UPDATE items SET rating_tenths = ?, delivery_mins = ?, distance_m = ?"
         " WHERE name = ?",
         [(row[7], row[8], row[9], row[0]) for row in MENU],
+    )
+    order_columns = {row["name"] for row in conn.execute("PRAGMA table_info(orders)")}
+    if "payment_method" not in order_columns:
+        conn.execute(
+            "ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL"
+            " DEFAULT 'ACLEDA'"
+        )
+    conn.execute(
+        "UPDATE orders SET payment_method = 'ACLEDA' WHERE payment_method = 'Cash on delivery'"
     )
 
 
@@ -265,6 +283,47 @@ def get_user_by_username(conn: sqlite3.Connection, username: str) -> sqlite3.Row
     return conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
 
 
+SMS_CODE_TTL_SECONDS = 300
+
+
+def save_sms_code(
+    conn: sqlite3.Connection,
+    phone: str,
+    code: str,
+    ttl_seconds: int = SMS_CODE_TTL_SECONDS,
+) -> None:
+    now = datetime.now()
+    expires = now + timedelta(seconds=ttl_seconds)
+    conn.execute(
+        "INSERT INTO sms_codes (phone, code, expires_at, created_at)"
+        " VALUES (?, ?, ?, ?)"
+        " ON CONFLICT(phone) DO UPDATE SET code = excluded.code,"
+        " expires_at = excluded.expires_at, created_at = excluded.created_at",
+        (
+            phone,
+            code,
+            expires.isoformat(timespec="seconds"),
+            now.isoformat(timespec="seconds"),
+        ),
+    )
+
+
+def verify_sms_code(conn: sqlite3.Connection, phone: str, code: str) -> bool:
+    """Check a code once and delete it; expired or wrong codes return False."""
+    row = conn.execute(
+        "SELECT code, expires_at FROM sms_codes WHERE phone = ?", (phone,)
+    ).fetchone()
+    if row is None:
+        return False
+    if datetime.fromisoformat(row["expires_at"]) < datetime.now():
+        conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
+        return False
+    if not hmac.compare_digest(row["code"], code):
+        return False
+    conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
+    return True
+
+
 def get_user(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
@@ -340,7 +399,12 @@ def get_or_create_customer(conn: sqlite3.Connection, name: str) -> int:
     return int(conn.execute("INSERT INTO customers (name) VALUES (?)", (name,)).lastrowid)
 
 
-def create_order(conn: sqlite3.Connection, customer_id: int, lines: list[tuple[int, int]]) -> int:
+def create_order(
+    conn: sqlite3.Connection,
+    customer_id: int,
+    lines: list[tuple[int, int]],
+    payment_method: str = "ACLEDA",
+) -> int:
     """Insert an order from [(item_id, quantity)] and return its id."""
     priced: list[tuple[sqlite3.Row, int]] = []
     total_cents = 0
@@ -354,9 +418,15 @@ def create_order(conn: sqlite3.Connection, customer_id: int, lines: list[tuple[i
         total_calories += item["calories"] * quantity
 
     order_id = conn.execute(
-        "INSERT INTO orders (customer_id, created_at, total_cents, total_calories, status)"
-        " VALUES (?, ?, ?, ?, 'placed')",
-        (customer_id, datetime.now().isoformat(timespec="seconds"), total_cents, total_calories),
+        "INSERT INTO orders (customer_id, created_at, total_cents, total_calories, status,"
+        " payment_method) VALUES (?, ?, ?, ?, 'placed', ?)",
+        (
+            customer_id,
+            datetime.now().isoformat(timespec="seconds"),
+            total_cents,
+            total_calories,
+            payment_method,
+        ),
     ).lastrowid
     conn.executemany(
         "INSERT INTO order_items (order_id, item_id, quantity, unit_price_cents, unit_calories)"

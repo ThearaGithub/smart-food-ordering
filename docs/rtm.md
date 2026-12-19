@@ -24,10 +24,16 @@ Run `python -m pytest -q --cov=app` to check the last column.
 | FR-17 | Unavailable items are blocked | `app/main.py::cart_add`, `::checkout` | `test_cart.py::test_unavailable_item_cannot_be_added`, `test_checkout.py::test_unavailable_item_blocks_checkout` | Done |
 | FR-18 | Admin: orders and availability | `app/main.py::admin`, `::admin_availability` | `test_checkout.py::test_admin_lists_orders_and_toggles_availability` | Done |
 | FR-19 | Recommendations show a reason | `app/recommend.py::recommend` | `test_recommend.py::test_recommendations_are_explained` | Done |
-| FR-20 | Accounts: sign up, log in, log out; gate protected pages | `app/main.py::login_submit`, `::signup_submit`, `::require_login` | `test_auth.py::test_sign_up_creates_an_account_and_opens_the_menu`, `::test_login_rejects_a_wrong_password`, `::test_buying_requires_login`, `::test_logout_returns_to_login` | Done |
+| FR-20 | Phone login by SMS code or password; log out; gate protected pages | `app/main.py::sms_request`, `::sms_verify`, `::login_submit`, `::require_login`, `app/sms.py` | `test_auth.py::test_sms_login_creates_an_account_after_code_verification`, `::test_password_login_creates_an_account_and_opens_the_menu`, `::test_password_login_rejects_a_wrong_password`, `::test_buying_requires_login`, `::test_logout_returns_to_login` | Done |
 | FR-21 | Admin-only admin screen | `app/main.py::require_admin`, `::admin_availability` | `test_auth.py::test_customer_cannot_open_admin`, `::test_admin_sees_the_link_and_can_open_the_screen` | Done |
 | FR-22 | Menu sorting by delivery, distance and rating | `app/db.py::SORTS`, `::list_items`, `app/main.py::menu` | `test_menu.py::test_sort_by_fastest_delivery`, `::test_sort_by_distance`, `::test_sort_by_top_rated`, `::test_unknown_sort_falls_back_to_relevance` | Done |
 | FR-23 | Rating, delivery and distance on cards | `templates/menu.html`, `app/main.py::rating`, `::distance` | `test_menu.py::test_menu_lists_seeded_items` | Done |
+| FR-24 | Payment method chosen before the order is placed | `app/main.py::PAYMENT_METHODS`, `::payment_page`, `::checkout`, `app/db.py::create_order`, `templates/payment.html` | `test_checkout.py::test_payment_page_lists_methods`, `::test_order_saves_and_shows_payment_method`, `::test_checkout_needs_a_known_payment_method` | Done |
+| FR-25 | Styled error pages for 404, 403, 409 | `app/main.py::http_error`, `templates/error.html` | `test_checkout.py::test_unknown_order_returns_404` | Done |
+| FR-26 | Top bar location menu with device location and map picker | `templates/base.html`, `static/js/location.js`, `static/style.css` | `test_location.py::test_topbar_has_location_menu` | Done |
+| FR-27 | Heart button on each dish and favorites page | `app/main.py::favorites_toggle`, `::favorites_view`, `templates/favorites.html`, `templates/menu.html` | `test_favorites.py::test_toggle_adds_and_removes_a_favorite`, `::test_favorite_button_shows_on_each_menu_card` | Done |
+| FR-28 | Demo amount sold under each dish name | `app/main.py::sold`, `templates/menu.html`, `templates/item.html`, `templates/favorites.html` | `test_menu.py::test_each_card_shows_amount_sold` | Done |
+| FR-29 | Scrollable restaurant bar between banner and dishes | `app/main.py::RESTAURANTS`, `templates/menu.html`, `static/style.css` | `test_menu.py::test_restaurant_bar_sits_between_banner_and_food` | Done |
 
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|

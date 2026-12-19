@@ -1,55 +1,61 @@
 {% extends "base.html" %}
-{% block title %}{% if mode == "signup" %}Sign up{% else %}Log in{% endif %} &middot; Smart Food Ordering{% endblock %}
+{% block title %}{% if mode == "password" %}Log in by password{% else %}Log in by SMS{% endif %} &middot; Smart Food Ordering{% endblock %}
 
 {% block content %}
 <section class="auth">
   <div class="auth-card">
-    <div class="auth-tabs" role="tablist" aria-label="Account">
-      <a class="auth-tab {% if mode != 'signup' %}active{% endif %}" role="tab"
-         aria-selected="{{ 'true' if mode != 'signup' else 'false' }}"
-         href="/login?tab=login&amp;next={{ next }}">Log in</a>
-      <a class="auth-tab {% if mode == 'signup' %}active{% endif %}" role="tab"
-         aria-selected="{{ 'true' if mode == 'signup' else 'false' }}"
-         href="/login?tab=signup&amp;next={{ next }}">Sign up</a>
+    <div class="auth-tabs" role="tablist" aria-label="Log in method">
+      <a class="auth-tab {% if mode != 'password' %}active{% endif %}" role="tab"
+         aria-selected="{{ 'true' if mode != 'password' else 'false' }}"
+         href="/login?tab=sms&amp;next={{ next }}">Log in by SMS</a>
+      <a class="auth-tab {% if mode == 'password' %}active{% endif %}" role="tab"
+         aria-selected="{{ 'true' if mode == 'password' else 'false' }}"
+         href="/login?tab=password&amp;next={{ next }}">Log in by password</a>
     </div>
 
     {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
+    {% if message %}<p class="auth-lead" role="status">{{ message }}</p>{% endif %}
 
-    {% if mode == "signup" %}
-      <h1>Create an account</h1>
-      <p class="auth-lead">Sign up to order, track calories and get suggestions.</p>
-      <form class="auth-form" method="post" action="/signup">
-        <input type="hidden" name="next" value="{{ next }}">
-        <label for="signup-username">Username</label>
-        <input id="signup-username" type="text" name="username" value="{{ username or '' }}"
-               minlength="3" autocomplete="username" required>
-        <label for="signup-password">Password</label>
-        <input id="signup-password" type="password" name="password"
-               minlength="6" autocomplete="new-password" required>
-        <label for="signup-confirm">Confirm password</label>
-        <input id="signup-confirm" type="password" name="confirm"
-               minlength="6" autocomplete="new-password" required>
-        <button class="primary" type="submit">Create account</button>
-      </form>
-      <p class="auth-switch">Already have an account?
-        <a href="/login?tab=login&amp;next={{ next }}">Log in</a>
-      </p>
-    {% else %}
-      <h1>Welcome back</h1>
-      <p class="auth-lead">Log in to see the menu and place an order.</p>
+    {% if mode == "password" %}
+      <h1>Log in by password</h1>
+      <p class="auth-lead">Use your phone number and password. A new phone number creates an account.</p>
       <form class="auth-form" method="post" action="/login">
         <input type="hidden" name="next" value="{{ next }}">
-        <label for="login-username">Username</label>
-        <input id="login-username" type="text" name="username" value="{{ username or '' }}"
-               autocomplete="username" required autofocus>
+        <label for="login-phone">Phone number</label>
+        <input id="login-phone" type="tel" name="phone" value="{{ phone or '' }}"
+               inputmode="tel" autocomplete="tel" required autofocus>
         <label for="login-password">Password</label>
         <input id="login-password" type="password" name="password"
-               autocomplete="current-password" required>
+               minlength="6" autocomplete="current-password" required>
         <button class="primary" type="submit">Log in</button>
       </form>
-      <p class="auth-switch">New here?
-        <a href="/login?tab=signup&amp;next={{ next }}">Create an account</a>
+    {% elif step == "verify" %}
+      <h1>Enter your code</h1>
+      <p class="auth-lead">Type the 6-digit code sent to {{ phone }}.</p>
+      {% if demo_code %}
+        <p class="auth-lead" role="note">Demo mode code: <strong>{{ demo_code }}</strong></p>
+      {% endif %}
+      <form class="auth-form" method="post" action="/login/sms/verify">
+        <input type="hidden" name="next" value="{{ next }}">
+        <input type="hidden" name="phone" value="{{ phone }}">
+        <label for="sms-code">Verification code</label>
+        <input id="sms-code" type="text" name="code" inputmode="numeric"
+               pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+        <button class="primary" type="submit">Verify and log in</button>
+      </form>
+      <p class="auth-switch">
+        <a href="/login?tab=sms&amp;next={{ next }}">Use another number or send a new code</a>
       </p>
+    {% else %}
+      <h1>Log in by SMS</h1>
+      <p class="auth-lead">Enter your phone number to get a verification code.</p>
+      <form class="auth-form" method="post" action="/login/sms/request">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="sms-phone">Phone number</label>
+        <input id="sms-phone" type="tel" name="phone" value="{{ phone or '' }}"
+               inputmode="tel" autocomplete="tel" required autofocus>
+        <button class="primary" type="submit">Send code</button>
+      </form>
     {% endif %}
   </div>
 </section>

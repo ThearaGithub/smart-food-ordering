@@ -42,8 +42,9 @@ Salad (tag match, not just name).
 
 ## 3. Calorie counter - 90 s (this is graded feature #2)
 
-Log in first: **Log in** → the seeded demo account (or **Sign up** for a new
-one). Then open **Fish Amok** → **Add to cart** → **Cart**.
+Log in first: **Log in** → any phone number with a password (a new phone creates
+an account), or **Log in by SMS** and use the demo code shown on the page. Then
+open **Fish Amok** → **Add to cart** → **Cart**.
 
 > "Every item carries its calories, and the cart totals them for the whole order."
 

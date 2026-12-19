@@ -64,3 +64,22 @@ def admin_username() -> str:
 def admin_password() -> str:
     """Demo admin password; set ADMIN_PASSWORD in any real deployment."""
     return os.environ.get("ADMIN_PASSWORD", "admin123")
+
+
+def sms_api_key() -> str:
+    return os.environ.get("SENT_API_KEY", "").strip()
+
+
+def sms_project_id() -> str:
+    return os.environ.get("SENT_PROJECT_ID", "").strip()
+
+
+def sms_api_url() -> str:
+    return os.environ.get(
+        "SENT_API_URL", "https://api.sent.dm/v1/messages"
+    ).strip()
+
+
+def sms_enabled() -> bool:
+    """Real SMS needs both Sent credentials; otherwise the code is shown on the page."""
+    return bool(sms_api_key() and sms_project_id())

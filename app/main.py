@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 import sqlite3
 import time
 from contextlib import asynccontextmanager
@@ -12,9 +13,10 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import config, db, recommend
+from . import config, db, recommend, sms
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TARGET = 2000
@@ -33,7 +35,28 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
 
 #: Browsing is public; these prefixes need an account.
-PROTECTED_PREFIXES = ("/cart", "/checkout", "/orders", "/admin")
+PROTECTED_PREFIXES = ("/cart", "/checkout", "/payment", "/orders", "/admin")
+
+#: Demo restaurant strip on the menu page (FR-29). The dishes are seeded items.
+RESTAURANTS = [
+    {"name": "Khmer Kitchen", "cuisine": "Khmer", "rating": "4.8", "mins": 20, "km": "1.2 km", "image": "/static/img/dishes/fish-amok.jpg"},
+    {"name": "Lok Lak House", "cuisine": "Grill", "rating": "4.6", "mins": 15, "km": "0.8 km", "image": "/static/img/dishes/lok-lak-beef.jpg"},
+    {"name": "Noodle Corner", "cuisine": "Noodles", "rating": "4.7", "mins": 18, "km": "1.0 km", "image": "/static/img/dishes/kuy-teav.jpg"},
+    {"name": "Curry Garden", "cuisine": "Curry", "rating": "4.5", "mins": 25, "km": "1.8 km", "image": "/static/img/dishes/khmer-red-curry.jpg"},
+    {"name": "Rolls & Salads", "cuisine": "Snacks", "rating": "4.4", "mins": 12, "km": "0.6 km", "image": "/static/img/dishes/fresh-spring-rolls.jpg"},
+    {"name": "Sweet Mango", "cuisine": "Desserts", "rating": "4.9", "mins": 22, "km": "1.5 km", "image": "/static/img/dishes/mango-sticky-rice.jpg"},
+    {"name": "Coffee & Tea", "cuisine": "Drinks", "rating": "4.6", "mins": 10, "km": "0.5 km", "image": "/static/img/dishes/cambodian-iced-coffee.jpg"},
+    {"name": "Chicken Rice Bar", "cuisine": "Rice", "rating": "4.5", "mins": 16, "km": "0.9 km", "image": "/static/img/dishes/grilled-chicken-rice.jpg"},
+]
+
+#: Payment methods offered on the payment page (FR-24). No real payment is taken.
+PAYMENT_METHODS = (
+    "ACLEDA",
+    "ABA KHQR",
+    "Wing",
+    "Bakong",
+    "Visa / Mastercard",
+)
 
 
 @app.middleware("http")
@@ -74,9 +97,16 @@ def distance(meters: int) -> str:
     return f"{meters / 1000:.1f} km"
 
 
+def sold(item_id: int) -> str:
+    """Demo "amount sold" label, stable per dish, rounded down to tens with a plus."""
+    raw = ((item_id * 7919 + 104729) % 900) + 40
+    return f"{(raw // 10) * 10}+"
+
+
 templates.env.filters["money"] = money
 templates.env.filters["rating"] = rating
 templates.env.filters["distance"] = distance
+templates.env.filters["sold"] = sold
 
 
 # --- accounts --------------------------------------------------------------
@@ -161,6 +191,13 @@ def save_cart(request: Request, cart: dict[int, int]) -> None:
     request.session["cart"] = {str(k): v for k, v in cart.items() if v > 0}
 
 
+def get_favorites(request: Request) -> list[int]:
+    raw = request.session.get("favorites", [])
+    if not isinstance(raw, list):
+        return []
+    return [int(item_id) for item_id in raw]
+
+
 def cart_lines(conn, cart: dict[int, int]) -> list[dict]:
     lines = []
     for item_id, qty in cart.items():
@@ -190,6 +227,7 @@ def page(request: Request, template: str, **extra):
     cart = get_cart(request)
     context = {
         "cart_count": sum(cart.values()),
+        "favorites": get_favorites(request),
         "categories": db.categories(),
         "user": current_user(request),
         **extra,
@@ -197,79 +235,166 @@ def page(request: Request, template: str, **extra):
     return templates.TemplateResponse(request, template, context)
 
 
-# --- login and sign up -----------------------------------------------------
+# --- error pages -----------------------------------------------------------
+
+ERROR_TITLES = {
+    403: "Access denied",
+    404: "Page not found",
+    409: "Order problem",
+    500: "Server error",
+}
+ERROR_TEXT = {
+    403: "This page is for the admin account only.",
+    404: "This page does not exist. It may have moved, or the link has a typo.",
+    409: "An item in your cart is no longer available. Please check your cart and try again.",
+}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    """Show a styled HTML error page instead of raw JSON (FR-25)."""
+    detail = exc.detail if isinstance(exc.detail, str) else ""
+    message = ERROR_TEXT.get(exc.status_code) or detail or "Something went wrong."
+    if exc.status_code == 409 and detail:
+        message = detail
+    response = page(
+        request,
+        "error.html",
+        code=exc.status_code,
+        title=ERROR_TITLES.get(exc.status_code, "Something went wrong"),
+        message=message,
+    )
+    response.status_code = exc.status_code
+    return response
+
+
+# --- login: SMS code and password ------------------------------------------
 
 
 @app.get("/login")
-def login_page(request: Request, tab: str = "login", next: str = "/"):
-    mode = "signup" if tab == "signup" else "login"
+def login_page(request: Request, tab: str = "sms", next: str = "/"):
+    mode = "password" if tab in ("password", "signup") else "sms"
     return page(request, "login.html", mode=mode, next=safe_next(next))
 
 
-@app.post("/login")
-def login_submit(
+@app.post("/login/sms/request")
+def sms_request(
     request: Request,
-    username: str = Form(""),
-    password: str = Form(""),
+    phone: str = Form(""),
     next: str = Form("/"),
 ):
-    username = username.strip()
+    normalized = sms.normalize_phone(phone)
+    if not normalized:
+        return page(
+            request,
+            "login.html",
+            mode="sms",
+            step="phone",
+            next=safe_next(next),
+            phone=phone,
+            error="Enter a valid phone number (8 to 15 digits, optional +).",
+        )
+    code = sms.generate_code()
+    try:
+        sent = sms.send_code(normalized, code)
+    except Exception as exc:  # provider or network failure
+        logger.error("SMS send failed: %s", exc)
+        return page(
+            request,
+            "login.html",
+            mode="sms",
+            step="phone",
+            next=safe_next(next),
+            phone=normalized,
+            error="Could not send the SMS. Try again later.",
+        )
     with db.session() as conn:
-        user = db.get_user_by_username(conn, username)
-        if user is None or not db.verify_password(password, user["password_hash"]):
+        db.save_sms_code(conn, normalized, code)
+    return page(
+        request,
+        "login.html",
+        mode="sms",
+        step="verify",
+        next=safe_next(next),
+        phone=normalized,
+        message=f"We sent a code to {normalized}.",
+        demo_code=None if sent else code,
+    )
+
+
+@app.post("/login/sms/verify")
+def sms_verify(
+    request: Request,
+    phone: str = Form(""),
+    code: str = Form(""),
+    next: str = Form("/"),
+):
+    normalized = sms.normalize_phone(phone)
+    if not normalized:
+        return RedirectResponse("/login", status_code=303)
+    with db.session() as conn:
+        if not db.verify_sms_code(conn, normalized, code.strip()):
             return page(
                 request,
                 "login.html",
-                mode="login",
+                mode="sms",
+                step="verify",
                 next=safe_next(next),
-                username=username,
-                error="Wrong username or password.",
+                phone=normalized,
+                error="Wrong or expired code. Request a new one and try again.",
             )
+        user = db.get_user_by_username(conn, normalized)
+        if user is None:
+            user_id = db.create_user(conn, normalized, secrets.token_urlsafe(24))
+            user = db.get_user(conn, user_id)
         customer_id = db.get_or_create_customer(conn, user["username"])
     start_session(request, user, customer_id)
     return RedirectResponse(safe_next(next), status_code=303)
 
 
-@app.get("/signup")
-def signup_page(request: Request, next: str = "/"):
-    return page(request, "login.html", mode="signup", next=safe_next(next))
-
-
-@app.post("/signup")
-def signup_submit(
+@app.post("/login")
+def login_submit(
     request: Request,
-    username: str = Form(""),
+    phone: str = Form(""),
     password: str = Form(""),
-    confirm: str = Form(""),
     next: str = Form("/"),
 ):
-    username = username.strip()
-    error = None
-    if len(username) < 3:
-        error = "Username must be at least 3 characters."
-    elif len(password) < 6:
-        error = "Password must be at least 6 characters."
-    elif password != confirm:
-        error = "The two passwords do not match."
-    if error is None:
-        with db.session() as conn:
-            if db.get_user_by_username(conn, username) is not None:
-                error = "That username is already taken."
-            else:
-                user_id = db.create_user(conn, username, password)
-                user = db.get_user(conn, user_id)
-                customer_id = db.get_or_create_customer(conn, username)
-        if error is None:
-            start_session(request, user, customer_id)
-            return RedirectResponse(safe_next(next), status_code=303)
-    return page(
-        request,
-        "login.html",
-        mode="signup",
-        next=safe_next(next),
-        username=username,
-        error=error,
-    )
+    identifier = sms.normalize_phone(phone) or phone.strip()
+    with db.session() as conn:
+        user = db.get_user_by_username(conn, identifier) if identifier else None
+        if user is None:
+            if not sms.normalize_phone(phone):
+                return page(
+                    request,
+                    "login.html",
+                    mode="password",
+                    next=safe_next(next),
+                    phone=phone,
+                    error="Wrong phone number or password.",
+                )
+            if len(password) < 6:
+                return page(
+                    request,
+                    "login.html",
+                    mode="password",
+                    next=safe_next(next),
+                    phone=identifier,
+                    error="Password must be at least 6 characters.",
+                )
+            user_id = db.create_user(conn, identifier, password)
+            user = db.get_user(conn, user_id)
+        elif not db.verify_password(password, user["password_hash"]):
+            return page(
+                request,
+                "login.html",
+                mode="password",
+                next=safe_next(next),
+                phone=identifier,
+                error="Wrong phone number or password.",
+            )
+        customer_id = db.get_or_create_customer(conn, user["username"])
+    start_session(request, user, customer_id)
+    return RedirectResponse(safe_next(next), status_code=303)
 
 
 @app.get("/logout")
@@ -288,7 +413,15 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
         sort = "relevance"
     with db.session() as conn:
         items = db.list_items(conn, search=q.strip(), category=category, sort=sort)
-    return page(request, "menu.html", items=items, q=q, active_category=category, sort=sort)
+    return page(
+        request,
+        "menu.html",
+        items=items,
+        q=q,
+        active_category=category,
+        sort=sort,
+        restaurants=RESTAURANTS,
+    )
 
 
 @app.get("/items/{item_id}")
@@ -306,6 +439,41 @@ def item_detail(request: Request, item_id: int):
     return page(request, "item.html", item=item, suggestions=suggestions)
 
 
+# --- favorites -------------------------------------------------------------
+
+
+@app.post("/favorites/toggle")
+def favorites_toggle(
+    request: Request,
+    item_id: int = Form(...),
+    next: str = Form("/"),
+):
+    with db.session() as conn:
+        item = db.get_item(conn, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    favorites = get_favorites(request)
+    if item_id in favorites:
+        favorites.remove(item_id)
+    else:
+        favorites.append(item_id)
+    request.session["favorites"] = favorites
+    if request.headers.get("x-requested-with") == "fetch":
+        return JSONResponse({"active": item_id in favorites, "count": len(favorites)})
+    return RedirectResponse(safe_next(next), status_code=303)
+
+
+@app.get("/favorites")
+def favorites_view(request: Request):
+    with db.session() as conn:
+        items = [
+            item
+            for item in (db.get_item(conn, item_id) for item_id in get_favorites(request))
+            if item is not None
+        ]
+    return page(request, "favorites.html", items=items, saved=[item["id"] for item in items])
+
+
 # --- cart ------------------------------------------------------------------
 
 
@@ -318,6 +486,8 @@ def cart_add(request: Request, item_id: int = Form(...), quantity: int = Form(1)
     cart = get_cart(request)
     cart[item_id] = cart.get(item_id, 0) + max(1, min(quantity, 20))
     save_cart(request, cart)
+    if request.headers.get("x-requested-with") == "fetch":
+        return JSONResponse({"count": sum(cart.values()), "item_id": item_id})
     return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
 
 
@@ -372,20 +542,44 @@ def cart_target(request: Request, target: int = Form(...)):
     return RedirectResponse("/cart", status_code=303)
 
 
-# --- checkout and orders ---------------------------------------------------
+# --- payment, checkout and orders ------------------------------------------
+
+
+@app.get("/payment")
+def payment_page(request: Request, error: str = ""):
+    with db.session() as conn:
+        lines = cart_lines(conn, get_cart(request))
+    if not lines:
+        return RedirectResponse("/cart", status_code=303)
+    total_cents, total_calories, count = totals(lines)
+    return page(
+        request,
+        "payment.html",
+        methods=PAYMENT_METHODS,
+        total_cents=total_cents,
+        total_calories=total_calories,
+        count=count,
+        error="Choose a payment method." if error else "",
+    )
 
 
 @app.post("/checkout")
-def checkout(request: Request, name: str = Form("")):
+def checkout(request: Request, payment_method: str = Form("")):
     cart = get_cart(request)
     lines = [(item_id, qty) for item_id, qty in cart.items()]
+    if not lines:
+        return RedirectResponse("/cart", status_code=303)
+    if payment_method not in PAYMENT_METHODS:
+        return RedirectResponse("/payment?error=method", status_code=303)
     with db.session() as conn:
-        if not lines:
-            return RedirectResponse("/cart", status_code=303)
         try:
-            customer_name = name.strip() or request.session.get("customer_name") or "Guest"
+            customer_name = (
+                request.session.get("customer_name")
+                or request.session.get("user_name")
+                or "Guest"
+            )
             customer_id = db.get_or_create_customer(conn, customer_name)
-            order_id = db.create_order(conn, customer_id, lines)
+            order_id = db.create_order(conn, customer_id, lines, payment_method)
         except ValueError:
             raise HTTPException(status_code=409, detail="An item in your cart is no longer available")
     request.session["customer_id"] = customer_id
