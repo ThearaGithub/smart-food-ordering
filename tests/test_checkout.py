@@ -1,6 +1,19 @@
-def order(client, item_id, quantity=1, payment_method="ACLEDA"):
+from fastapi.testclient import TestClient
+
+from app import db
+from app.main import app
+
+DELIVERY = {"address": "12 Street 271, Phnom Penh", "phone": "012 345 678"}
+
+
+def order(client, item_id, quantity=1, payment_method="ACLEDA", **delivery):
+    data = {**DELIVERY, **delivery}
     client.post("/cart/add", data={"item_id": item_id, "quantity": quantity}, follow_redirects=True)
-    return client.post("/checkout", data={"payment_method": payment_method}, follow_redirects=True)
+    return client.post(
+        "/checkout",
+        data={"payment_method": payment_method, **data},
+        follow_redirects=True,
+    )
 
 
 def test_checkout_creates_order_and_clears_cart(client, ids):
@@ -9,6 +22,12 @@ def test_checkout_creates_order_and_clears_cart(client, ids):
     assert "placed" in page.text
     assert "Lok Lak Beef" in page.text
     assert "Your cart is empty" in client.get("/cart").text
+
+
+def test_order_shows_the_delivery_details(client, ids):
+    page = order(client, ids("Lok Lak Beef"))
+    assert "12 Street 271, Phnom Penh" in page.text
+    assert "012345678" in page.text
 
 
 def test_cart_asks_no_name(client, ids):
@@ -30,11 +49,36 @@ def test_payment_page_lists_methods(client, ids):
     assert "$5.50" in page.text
     assert page.text.count('class="pay-icon') == 5
     assert "/static/img/icons/ACLEDA.png" in page.text
+    assert 'name="address"' in page.text
+    assert 'name="phone"' in page.text
 
 
 def test_payment_page_with_empty_cart_goes_to_cart(client):
     page = client.get("/payment", follow_redirects=True)
     assert "Your cart is empty" in page.text
+
+
+def test_checkout_needs_a_delivery_address(client, ids):
+    client.post("/cart/add", data={"item_id": ids("Lok Lak Beef"), "quantity": 1}, follow_redirects=True)
+    page = client.post(
+        "/checkout",
+        data={"payment_method": "ACLEDA", "address": " ", "phone": "012345678"},
+        follow_redirects=True,
+    )
+    assert "Enter a delivery address." in page.text
+    assert "No orders yet" in client.get("/orders").text
+    assert "Lok Lak Beef" in client.get("/cart").text
+
+
+def test_checkout_needs_a_valid_phone(client, ids):
+    client.post("/cart/add", data={"item_id": ids("Lok Lak Beef"), "quantity": 1}, follow_redirects=True)
+    page = client.post(
+        "/checkout",
+        data={"payment_method": "ACLEDA", "address": "12 Street 271", "phone": "12"},
+        follow_redirects=True,
+    )
+    assert "Enter a valid phone number." in page.text
+    assert "No orders yet" in client.get("/orders").text
 
 
 def test_order_saves_and_shows_payment_method(client, ids):
@@ -44,7 +88,11 @@ def test_order_saves_and_shows_payment_method(client, ids):
 
 def test_checkout_needs_a_known_payment_method(client, ids):
     client.post("/cart/add", data={"item_id": ids("Lok Lak Beef"), "quantity": 1}, follow_redirects=True)
-    page = client.post("/checkout", data={"payment_method": "Barter"}, follow_redirects=True)
+    page = client.post(
+        "/checkout",
+        data={"payment_method": "Barter", **DELIVERY},
+        follow_redirects=True,
+    )
     assert "Choose a payment method." in page.text
     assert "No orders yet" in client.get("/orders").text
     assert "Lok Lak Beef" in client.get("/cart").text
@@ -65,12 +113,16 @@ def test_order_appears_in_history(client, ids):
 
 def test_history_is_per_account(client, ids):
     order(client, ids("Fish Amok"))
-    other = client.__class__(client.app)  # fresh session, same database
-    other.post(
-        "/login",
-        data={"phone": "098765432", "password": "secret123"},
-    )
-    assert "No orders yet" in other.get("/orders").text
+    with db.session() as conn:
+        db.create_user(conn, "098765432", "secret123")
+    with TestClient(app) as other:
+        page = other.get("/")
+        other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
+        other.post(
+            "/login",
+            data={"phone": "098765432", "password": "secret123"},
+        )
+        assert "No orders yet" in other.get("/orders").text
 
 
 def test_orders_under_this_account_when_never_ordered(client):
@@ -89,7 +141,9 @@ def test_unavailable_item_blocks_checkout(client, ids, conn):
     conn.execute("UPDATE items SET available = 0 WHERE id = ?", (beef,))
     conn.commit()
     response = client.post(
-        "/checkout", data={"payment_method": "ACLEDA"}, follow_redirects=False
+        "/checkout",
+        data={"payment_method": "ACLEDA", **DELIVERY},
+        follow_redirects=False,
     )
     assert response.status_code == 409
 
@@ -100,6 +154,66 @@ def test_unknown_order_returns_404(client):
     assert "Page not found" in page.text
     assert "text/html" in page.headers["content-type"]
     assert "Back to menu" in page.text
+
+
+def test_another_customer_cannot_open_my_order(client, ids):
+    order(client, ids("Fish Amok"))
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
+        db.create_user(conn, "098765432", "secret123")
+    with TestClient(app) as other:
+        page = other.get("/")
+        other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
+        other.post("/login", data={"phone": "098765432", "password": "secret123"})
+        page = other.get(f"/orders/{row['id']}")
+        assert page.status_code == 404
+        assert "Fish Amok" not in page.text
+        page = other.post(f"/orders/{row['id']}/reorder", follow_redirects=False)
+        assert page.status_code == 404
+
+
+def test_admin_can_open_any_order(admin_client, client, ids):
+    page = order(client, ids("Fish Amok"))
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
+    admin_page = admin_client.get(f"/orders/{row['id']}")
+    assert admin_page.status_code == 200
+    assert "Fish Amok" in admin_page.text
+
+
+def test_order_again_puts_the_lines_back_in_the_cart(client, ids):
+    beef = ids("Lok Lak Beef")
+    client.post("/cart/add", data={"item_id": beef, "quantity": 2}, follow_redirects=True)
+    placed = client.post(
+        "/checkout",
+        data={"payment_method": "ACLEDA", **DELIVERY},
+        follow_redirects=False,
+    )
+    order_url = placed.headers["location"]
+    assert client.get(order_url).status_code == 200
+    assert "Order again" in client.get(order_url).text
+    page = client.post(f"{order_url}/reorder", follow_redirects=True)
+    assert "Lok Lak Beef" in page.text
+    assert "2 items" in page.text
+    assert "$11.00" in page.text
+
+
+def test_order_again_skips_unavailable_items(client, ids, conn):
+    beef = ids("Lok Lak Beef")
+    tea = ids("Iced Green Tea")
+    client.post("/cart/add", data={"item_id": beef, "quantity": 1}, follow_redirects=True)
+    client.post("/cart/add", data={"item_id": tea, "quantity": 1}, follow_redirects=True)
+    placed = client.post(
+        "/checkout",
+        data={"payment_method": "ACLEDA", **DELIVERY},
+        follow_redirects=False,
+    )
+    order_url = placed.headers["location"]
+    conn.execute("UPDATE items SET available = 0 WHERE id = ?", (beef,))
+    conn.commit()
+    page = client.post(f"{order_url}/reorder", follow_redirects=True)
+    assert "Iced Green Tea" in page.text
+    assert "Lok Lak Beef" not in page.text
 
 
 def test_admin_lists_orders_and_toggles_availability(admin_client, ids):

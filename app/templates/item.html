@@ -32,6 +32,7 @@
   {% if item.available %}
     <div class="add-wrap">
       <form class="add" method="post" action="/cart/add">
+        {% include "_csrf.html" %}
         <input type="hidden" name="item_id" value="{{ item.id }}">
         <label>Quantity
           <input type="number" name="quantity" value="1" min="1" max="20">
@@ -40,6 +41,7 @@
       </form>
       {% set is_fav = item.id in favorites %}
       <form class="inline" method="post" action="/favorites/toggle">
+        {% include "_csrf.html" %}
         <input type="hidden" name="item_id" value="{{ item.id }}">
         <input type="hidden" name="next" value="/items/{{ item.id }}">
         <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
@@ -74,6 +76,7 @@
             <div class="card-actions">
               {% set is_fav = s.id in favorites %}
               <form class="inline" method="post" action="/favorites/toggle">
+                {% include "_csrf.html" %}
                 <input type="hidden" name="item_id" value="{{ s.id }}">
                 <input type="hidden" name="next" value="/items/{{ item.id }}">
                 <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
@@ -84,6 +87,7 @@
                 </button>
               </form>
               <form method="post" action="/cart/add">
+                {% include "_csrf.html" %}
                 <input type="hidden" name="item_id" value="{{ s.id }}">
                 <button type="submit">Add</button>
               </form>

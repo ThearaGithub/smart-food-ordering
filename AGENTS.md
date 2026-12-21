@@ -18,18 +18,20 @@ Entrypoints:
 - `app/main.py`: all routes, the login gate middleware, the `X-Response-Time-ms`
   middleware, and the `lifespan` hook that runs `db.init_db()` (schema and seed on
   first start).
-- `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, and the
-  PBKDF2 password helpers (`hash_password` / `verify_password`).
+- `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, the
+  PBKDF2 password helpers (`hash_password` / `verify_password`), favorites and
+  the auth-event throttle helpers.
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
 - `app/sms.py`: phone normalization, 6-digit code generation and Sent SMS sending.
   Without `SENT_API_KEY`/`SENT_PROJECT_ID` it runs in demo mode: the code is
   logged and shown on the login page.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: 11 server-rendered pages, one
+- `app/templates/`, `app/static/style.css`: 12 server-rendered pages, one
   stylesheet. `login.html` holds both tabs: Log in by SMS (phone then code) and
-  Log in by password (phone and password). `payment.html` is the payment method
-  page, `error.html` the styled 403/404/409 page, `favorites.html` the favorites
-  list.
+  Log in by password (phone and password). `reset.html` sets or resets a
+  password after an SMS code. `_csrf.html` is the hidden token included in every
+  POST form. `payment.html` is the payment and delivery page, `error.html` the
+  styled 400/403/404/409 page, `favorites.html` the favorites list.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
@@ -59,8 +61,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 111 tests, must stay green
-python -m pytest --cov=app           # 594 statements, 14 missed, 98%; CI fails below 80%
+python -m pytest                     # 129 tests, must stay green
+python -m pytest --cov=app           # 773 statements, 25 missed, 97%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -120,7 +122,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Sources of truth
 
-- **Requirements:** `docs/requirements.md` (FR-01...FR-29, NFR-01...NFR-10). Add the
+- **Requirements:** `docs/requirements.md` (FR-01...FR-34, NFR-01...NFR-10). Add the
   requirement there first, then code, then a row in `docs/rtm.md`. The course
   templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
 - **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
@@ -181,12 +183,25 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders` and `/admin`
   require an account, and guests are redirected to `/login` (including on POST, so
   a guest Add still opens the login page). `/favorites` and the favorite hearts are
-  public; favorites live in the session cookie under `favorites` as item ids. The
-  gate middleware (`require_login`) is registered **before** `SessionMiddleware` so
-  the session is populated; adding it after would read an empty session. The admin
-  screen is limited to `role = 'admin'`; the account is seeded from
+  public; for a signed-in account favorites live in the `favorites` table, and for
+  a guest in the session cookie under `favorites` (merged into the table on login).
+  The gate middleware (`require_login`) is registered **before** `SessionMiddleware`
+  so the session is populated; adding it after would read an empty session. The
+  admin screen is limited to `role = 'admin'`; the account is seeded from
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
   password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
+- **Every POST route calls `check_csrf`** and every POST form includes
+  `_csrf.html`; tests send the token as the `X-CSRF-Token` header (the middleware
+  echoes the session token on every response, and `tests/conftest.py` sets the
+  header). Logout is a POST form, not a GET link. A missing or wrong token is a
+  400 error page.
+- **Order pages are private.** `owned_order` checks `orders.customer_id` against
+  the session `customer_id` (admins may view any order); a mismatch is a 404.
+  Use it for any new route that reads one order.
+- **Password login is for existing accounts only.** New accounts come from SMS
+  login or `/reset` (SMS code, then a password). SMS requests and failed password
+  logins are throttled through `auth_events`; a code dies after five wrong
+  guesses (`db.MAX_SMS_ATTEMPTS`).
 - **Fetch endpoints return JSON when the request has `X-Requested-With: fetch`.**
   `POST /favorites/toggle` returns `{"active", "count"}` and `POST /cart/add`
   returns `{"count", "item_id"}`; normal form posts still redirect (303). Keep
@@ -194,15 +209,18 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
   whitelist (ACLEDA, ABA KHQR, Wing, Bakong, Visa/Mastercard); an unknown method
   is rejected. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
-  `ALTER TABLE` plus backfill in `db._migrate()`.
+  `ALTER TABLE` plus backfill in `db._migrate()`. Checkout also requires a
+  delivery address and a valid phone (`orders.delivery_address`, `delivery_phone`,
+  both additive in `_migrate()`).
 - **Error pages are HTML.** `main.py`'s `http_error` handler renders `error.html`
-  for 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
+  for 400, 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
 - Accounts are keyed by normalized phone number stored in `users.username`; the
   seeded admin keeps username `admin`, and password login accepts either a phone
-  number or an existing username. A new phone creates an account on password
-  login or after SMS verification. Accounts are matched to order history by the
-  `customers` row with the same username, not a foreign key; both rows are created
-  together. SMS codes live in `sms_codes` and expire after 5 minutes.
+  number or an existing username. A new phone creates an account after SMS
+  verification (SMS login or `/reset`), never from password login alone. Accounts
+  are matched to order history by the `customers` row with the same username, not
+  a foreign key; both rows are created together. SMS codes live in `sms_codes`
+  and expire after 5 minutes.
 - Test fixtures live in `tests/conftest.py`: `client` is signed in as a fresh
   customer, `admin_client` as the seeded admin, `guest` is signed out, `conn` is a
   raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
@@ -240,7 +258,7 @@ the report, and do not point the FastAPI app at it.
 
 ## Status: do not overclaim
 
-Delivered: FR-01...FR-29 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+Delivered: FR-01...FR-34 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
@@ -250,8 +268,10 @@ Also built after the requirements baseline: phone accounts with SMS-code or
 password login, an admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
 delivery / distance / top rated, plus cuisines) as FR-20 to FR-23; the payment
 page, styled error pages, top bar location picker, dish favorites, demo amount
-sold and the scrollable restaurant bar as FR-24 to FR-29. Keep those rows and the
-tests in step when the flows change. The generated `.docx` and `.pptx` were built
+sold and the scrollable restaurant bar as FR-24 to FR-29; SMS password reset,
+account favorites, order again, delivery details, and order privacy plus CSRF
+and rate-limit hardening as FR-30 to FR-34. Keep those rows and the tests in step
+when the flows change. The generated `.docx` and `.pptx` were built
 before FR-24 to FR-29, so they trail the code until `build_report.py` and
 `build_slides.py` run again.
 

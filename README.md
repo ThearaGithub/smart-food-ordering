@@ -28,10 +28,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-111 passed
+129 passed
 
 $ python -m pytest --cov=app
-TOTAL    550 stmts    13 miss    98%
+TOTAL    773 stmts    25 miss    97%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -40,11 +40,12 @@ auto-deploys from `main`, `GET /health` reports `env: uat`). Accept it with
 
 Accounts, login and the admin-only admin screen are built, as is the menu Filters
 rail (sort by relevance, fastest delivery, distance or rating). Log in with a
-phone number by SMS code or by phone number and password. SMS uses Sent when
-`SENT_API_KEY` and `SENT_PROJECT_ID` are set; otherwise demo mode shows the code
-on the page. Still out of scope: payments, delivery tracking and password reset.
-The seeded admin account is `admin` / `admin123`; set `ADMIN_PASSWORD` before a
-real deployment.
+phone number by SMS code or by phone number and password. New accounts verify
+the phone with an SMS code; a forgotten password is replaced the same way on
+`/reset`. SMS uses Sent when `SENT_API_KEY` and `SENT_PROJECT_ID` are set;
+otherwise demo mode shows the code on the page. Still out of scope: real
+payments and delivery tracking. The seeded admin account is `admin` /
+`admin123`; set `ADMIN_PASSWORD` before a real deployment.
 
 ## Stages
 
@@ -80,7 +81,7 @@ seeded on first start, in `data/food-dev.db` (ignored by git).
 Tests:
 
 ```bash
-python -m pytest                # 111 tests
+python -m pytest                # 129 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -91,15 +92,24 @@ python -m pytest --cov=app      # with coverage
   `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
 - **Item page** - description, price, calories, tags, and "goes well with"
   suggestions that state why they were picked.
+- **Favorites** - heart on every dish; favorites are saved per account in the
+  database and follow the account across browsers. Guest favorites move to the
+  account on login.
 - **Cart** - change quantity or remove a line; running money total; calorie total
   against a daily target you can change (500–6000 kcal), showing what is left or
   how far over you are.
 - **Recommendations** - three signals, in order: items other customers ordered in
   the same order as your cart, items sharing tags with your past orders, and
   popularity as a cold-start fallback. Every suggestion carries its reason.
-- **Checkout** - name, then an order confirmation; totals are recomputed from the
-  database, so a tampered cart cannot change the price or the calories.
-- **Orders** - the signed-in account's history, per order detail with lines and totals.
+- **Checkout** - a payment method, delivery phone and address, then an order
+  confirmation; totals are recomputed from the database, so a tampered cart
+  cannot change the price or the calories.
+- **Orders** - the signed-in account's history, per order detail with lines,
+  totals and delivery details, and an "Order again" button that refills the cart.
+  An order is visible only to its owner and the admin.
+- **Accounts** - SMS login, password login for existing accounts, and a password
+  set/reset flow that verifies the phone with an SMS code. Every POST form
+  carries a CSRF token; SMS requests and failed logins are rate limited.
 - **Admin** - recent orders across customers and a hide/show toggle per dish.
 - **3D hero banner** (extra, not a course requirement) - the menu opens with a real
   dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
@@ -113,7 +123,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 111 tests, 98% line coverage |
+| Tests | pytest + httpx TestClient, 129 tests, 97% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -125,13 +135,15 @@ and no database server to install. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: menu, item, cart, checkout, orders, admin, /health
+  main.py            routes: menu, item, cart, checkout, orders, admin, reset, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
+  sms.py             phone normalisation, SMS codes, Sent sender with demo mode
   config.py          dev / uat / prod settings
-  templates/         base, menu, item, cart, login, order, orders, admin
+  templates/         base, menu, item, cart, login, reset, payment, order, orders,
+                     favorites, admin, error, _csrf
   static/style.css   one stylesheet, responsive below 560px
-  static/js/         banner3d.js (decorative), reveal.js
+  static/js/         banner3d.js (decorative), reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
 scripts/
   monitor.py         probe /health, JSON log, webhook alert, cold-start retries
@@ -140,9 +152,9 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               111 tests over routes, config and the scripts
+tests/               129 tests over routes, config and the scripts
 docs/
-  requirements.md    23 functional, 10 non-functional requirements, MoSCoW
+  requirements.md    34 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
   erd.md             ERD plus the 1NF/2NF/3NF argument
   deploy.md          Render runbook: import, verify, monitor, troubleshooting
@@ -202,8 +214,7 @@ factor" of three or more people able to cover each task.
 - Run the SUS test with eight participants (`docs/usability/`, start with
   `facilitator-guide.md`) - the one scored item still missing evidence
 - Rehearse the demo twice against the live URL (`docs/demo-script.md`)
-- Password reset and email verification, so a forgotten password does not mean a
-  new account
+- Real payment and delivery tracking (both are still demo only)
 - `item_tags` table, normalising the one flat column
 
 ## Team

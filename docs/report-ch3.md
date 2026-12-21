@@ -346,9 +346,10 @@ Stated here so Chapter 5 does not have to introduce them as surprises:
 1. **Single-machine SQLite.** Correct for the workload, unsuitable for multiple
    writers across hosts (NFR-10 keeps the door open, but no managed database is
    deployed).
-2. **Local accounts without recovery.** Username and password are enough for the
-   demo, but there is no email verification, password reset or account lockout;
-   those are stated as future work, not claimed.
+2. **Local accounts with SMS recovery only.** Password reset and login lockout
+   are built (FR-30, FR-34), but both use the phone number and SMS codes; there is
+   no email channel and no second factor, so recovery depends on access to the
+   phone.
 3. **Small seed corpus.** Twelve historical orders make co-occurrence
    demonstrable, not statistically meaningful; the algorithm's behaviour on a large
    catalogue is argued, not observed.

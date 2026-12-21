@@ -31,6 +31,7 @@
           <span class="price">{{ item.price_cents | money }}</span>
           <div class="card-actions">
             <form class="inline" method="post" action="/favorites/toggle">
+              {% include "_csrf.html" %}
               <input type="hidden" name="item_id" value="{{ item.id }}">
               <input type="hidden" name="next" value="/favorites">
               <button type="submit" class="fav-btn is-active" aria-pressed="true"
@@ -40,6 +41,7 @@
             </form>
             {% if item.available %}
               <form method="post" action="/cart/add">
+                {% include "_csrf.html" %}
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit">Add</button>
               </form>

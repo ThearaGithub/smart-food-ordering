@@ -14,11 +14,23 @@ from app import config, db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
+def arm_csrf(test_client):
+    """Give the client its session CSRF token, sent as a header on every POST."""
+    page = test_client.get("/")
+    token = page.headers.get("X-CSRF-Token")
+    assert token, "the session did not issue a CSRF token"
+    test_client.headers["X-CSRF-Token"] = token
+    return token
+
+
 @pytest.fixture()
 def client():
     """A signed-in customer with a freshly seeded database."""
     db.init_db(force=True)
+    with db.session() as conn:
+        db.create_user(conn, "012345678", "secret123")
     with TestClient(app) as test_client:
+        arm_csrf(test_client)
         test_client.post(
             "/login",
             data={"phone": "012345678", "password": "secret123"},
@@ -31,6 +43,7 @@ def admin_client():
     """A client signed in with the seeded admin account."""
     db.init_db(force=True)
     with TestClient(app) as test_client:
+        arm_csrf(test_client)
         test_client.post(
             "/login",
             data={"phone": config.admin_username(), "password": config.admin_password()},
@@ -43,6 +56,7 @@ def guest():
     """A client with no session, for testing the login gate."""
     db.init_db(force=True)
     with TestClient(app) as test_client:
+        arm_csrf(test_client)
         yield test_client
 
 
