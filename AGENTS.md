@@ -208,6 +208,19 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
   calls `db.init_db(force=True)`.
 
+## `wownow-rebuild/` (not part of the graded app)
+
+A standalone, no-build static clone of `https://fd.wownow.net/app/home`
+(`index.html` + `css/styles.css` + `js/data.js` + `js/app.js`, hash routing).
+It shares this repo but not this project: keep it out of `app/`, tests, CI and
+the report, and do not point the FastAPI app at it.
+
+- Preview with `wownow-rebuild/run.bat` (port 8099). There is no npm, no build.
+- Its state key is `wownow-rebuild-v1`; money is integer cents, KHR is display
+  only at 4075, promo codes `WOW5` / `FREESHIP`.
+- `wownow-rebuild/docs/*.png` are its README screenshots; re-capture after UI
+  changes.
+
 ## Git
 
 - `git pull --ff-only` before editing; if a push is rejected, pull and rebase.
