@@ -110,6 +110,8 @@ python -m pytest --cov=app      # with coverage
 - **Accounts** - SMS login, password login for existing accounts, and a password
   set/reset flow that verifies the phone with an SMS code. Every POST form
   carries a CSRF token; SMS requests and failed logins are rate limited.
+- **Privacy and hardening** - an order page is visible only to its owner and the
+  admin; a code dies after five wrong guesses; SMS codes live for 5 minutes.
 - **Admin** - recent orders across customers and a hide/show toggle per dish.
 - **3D hero banner** (extra, not a course requirement) - the menu opens with a real
   dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
@@ -179,6 +181,8 @@ docs/
   demo-script.md     timed demo of the live UAT (talk plan in the deck notes)
   screenshots/       menu, item, cart, banner and live-UAT images
   slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
+wownow-rebuild/      standalone static WOWNOW clone for reference (not part of
+                     the graded app; see AGENTS.md)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
 ```
