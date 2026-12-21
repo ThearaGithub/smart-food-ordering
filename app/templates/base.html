@@ -4,25 +4,86 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Food Ordering{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="/">Smart <span>Food</span></a>
-    <nav aria-label="Main">
-      <a href="/">Menu</a>
-      <a href="/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
-      <a href="/orders">Orders</a>
-      {% if user and user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
-      {% if user %}
-        <span class="who">{{ user.name }}</span>
-        <a href="/logout">Log out</a>
-      {% else %}
-        <a href="/login">Log in</a>
-      {% endif %}
-    </nav>
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="topbar-left">
+          <a class="brand" href="/">
+            <img class="brand-logo" src="{{ url_for('static', path='img/logo.png') }}" alt="">
+            Smart <span>Food</span>
+          </a>
+          <div class="location-menu" data-location-menu>
+            <button type="button" class="location" data-location-toggle
+                    aria-haspopup="true" aria-expanded="false" title="Delivery area">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pin" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+              <span data-location-label>Phnom Penh</span>
+              <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+            </button>
+            <div class="location-dropdown" data-location-dropdown hidden>
+              <button type="button" class="location-option" data-location-use>
+                <span class="location-option-title">Use your location</span>
+                <span class="location-option-note">Allow location on this device and find your place.</span>
+              </button>
+              <button type="button" class="location-option" data-location-pick>
+                <span class="location-option-title">Select your location</span>
+                <span class="location-option-note">Pick your place on the map.</span>
+              </button>
+              <p class="location-status" data-location-status role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+        <nav aria-label="Main">
+          <a href="/">Menu</a>
+          <a href="/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
+          <a href="/orders">Orders</a>
+          {% if user and user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
+          {% if user %}
+            <a href="/logout">Log out</a>
+          {% else %}
+            <a href="/login">Log in</a>
+          {% endif %}
+        </nav>
+      </div>
+      <div class="topbar-row topbar-search-row">
+        <form class="topbar-search" method="get" action="/" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input type="search" name="q" value="{{ q|default('') }}" aria-label="Search dishes or tags"
+                 placeholder="e.g. Khmer, Pizza...">
+          <button type="submit">Search</button>
+        </form>
+        <a class="topbar-icon{% if favorites %} is-active{% endif %}" href="/favorites" title="Favorites" aria-label="Favorites">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.4-1.3C5.6 14.6 2.5 11.8 2.5 8.3 2.5 5.5 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.6 2.3 1.4-1.5 3-2.3 4.6-2.3 2.7 0 4.9 2 4.9 4.8 0 3.5-3.1 6.3-8.1 10.9L12 20.5z"/></svg>
+          {% if favorites %}<span class="pill icon-pill">{{ favorites|length }}</span>{% endif %}
+        </a>
+        <a class="topbar-icon" href="/" title="All dishes" aria-label="All dishes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+        </a>
+      </div>
+    </div>
   </header>
+
+  <div class="loc-modal" data-loc-modal hidden>
+    <div class="loc-dialog" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+      <div class="loc-head">
+        <h2 id="loc-title">Select your location</h2>
+        <button type="button" class="loc-close" data-loc-close aria-label="Close">&times;</button>
+      </div>
+      <div class="loc-map" data-loc-map></div>
+      <p class="loc-hint" data-loc-hint>Click on the map to choose your place.</p>
+      <div class="loc-foot">
+        <a class="loc-gmaps" data-loc-gmaps href="#" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+        <span class="loc-spacer"></span>
+        <button type="button" class="ghost" data-loc-cancel>Cancel</button>
+        <button type="button" class="primary" data-loc-save disabled>Use this place</button>
+      </div>
+    </div>
+  </div>
 
   <main id="main">
     {% block content %}{% endblock %}
@@ -32,6 +93,10 @@
     Group 06 &middot; Project Practicum I &middot; FastAPI + SQLite
   </footer>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="{{ url_for('static', path='js/location.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/favorites.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/cart.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

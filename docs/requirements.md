@@ -27,10 +27,16 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-17 | An unavailable item cannot be added to the cart or checked out. | Should |
 | FR-18 | An admin can see recent orders and hide or show menu items. | Could |
 | FR-19 | Recommendations state their reason in the UI. | Should |
-| FR-20 | A visitor can create an account, log in and log out. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
+| FR-20 | A visitor can log in and log out with a phone number, either by SMS verification code or by phone number and password; a new phone creates an account. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
 | FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
 | FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
 | FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
+| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. | Must |
+| FR-25 | Not-found, access-denied and order-conflict errors show a styled page inside the app layout, not raw JSON. | Should |
+| FR-26 | The top bar location is clickable: "Use your location" reads the device position, "Select your location" opens a map to pick a place, and the chosen place name shows in the top bar. | Should |
+| FR-27 | Each dish has a heart button near Add; a tap fills the heart, saves the dish to favorites, and the top bar heart shows the count and opens the favorites page. | Should |
+| FR-28 | Each dish shows an amount sold under its name, rounded down to tens with a plus (for example "130+"). The number is demo data, fixed per dish. | Could |
+| FR-29 | The menu page shows a restaurant bar between the banner and the dishes. The bar scrolls from left to right. The restaurants are demo data. | Could |
 
 ## Non-functional requirements
 
@@ -49,8 +55,10 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 
 ## Out of scope for this version
 
-Payments, delivery tracking, live order status for the kitchen, and password reset
-by email. Accounts, login and the admin role are in scope as FR-20 and FR-21.
+Real online payments (the customer picks a method from a fixed list and it is
+stored with the order; no money moves), delivery tracking, live order status for
+the kitchen, and password reset by email. Accounts, login and the admin role are in
+scope as FR-20 and FR-21.
 
 ## Decisions
 
@@ -58,10 +66,11 @@ by email. Accounts, login and the admin role are in scope as FR-20 and FR-21.
   step for the grader to reproduce; SQLite needs no server, and the schema is
   small enough to show in the report.
 - **Thin accounts, not a full identity system.** A `users` table with PBKDF2
-  hashes and two roles covers FR-20 and FR-21 without an external provider. The
-  signed cookie still carries the cart and a session reference, so browsing stays
-  public and checkout stays one page. Password reset and email verification are
-  future work.
+  hashes and two roles covers FR-20 and FR-21. The account identifier is the phone
+  number; SMS codes use Sent when credentials are set, and a local demo mode shows
+  the code on the page when they are not. The signed cookie still carries the cart
+  and a session reference, so browsing stays public and checkout stays one page.
+  Password reset is future work.
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

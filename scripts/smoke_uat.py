@@ -114,7 +114,7 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
     step("cart lists the dish", status == 200 and dish in cart_html, f"GET /cart -> {status}, looking for {dish!r}", headers)
 
     # 4. checkout -----------------------------------------------------------
-    status, headers, body = client.request("/checkout", {"name": name})
+    status, headers, body = client.request("/checkout", {"payment_method": "ACLEDA"})
     location = headers.get("location", "")
     step("checkout creates an order", status == 303 and "/orders/" in location,
          f"POST /checkout -> {status} Location={location!r}", headers)

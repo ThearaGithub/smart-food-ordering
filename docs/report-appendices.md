@@ -47,7 +47,8 @@ codebase for three stages).
 | `POST /cart/update` | change quantity |
 | `POST /cart/remove` | remove a line |
 | `POST /cart/target` | set the calorie target |
-| `GET /checkout`, `POST /checkout` | confirm and place the order |
+| `GET /payment` | choose a payment method |
+| `POST /checkout` | place the order with the chosen payment method |
 | `GET /orders` | orders placed by the signed-in account |
 | `GET /orders/{id}` | one order |
 | `GET /admin` | recent orders |

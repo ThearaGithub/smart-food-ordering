@@ -20,8 +20,8 @@ def client():
     db.init_db(force=True)
     with TestClient(app) as test_client:
         test_client.post(
-            "/signup",
-            data={"username": "tester", "password": "secret123", "confirm": "secret123"},
+            "/login",
+            data={"phone": "012345678", "password": "secret123"},
         )
         yield test_client
 
@@ -33,7 +33,7 @@ def admin_client():
     with TestClient(app) as test_client:
         test_client.post(
             "/login",
-            data={"username": config.admin_username(), "password": config.admin_password()},
+            data={"phone": config.admin_username(), "password": config.admin_password()},
         )
         yield test_client
 

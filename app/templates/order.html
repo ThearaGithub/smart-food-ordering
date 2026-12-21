@@ -3,7 +3,7 @@
 
 {% block content %}
 <h1>Order #{{ order.id }} placed</h1>
-<p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status }}</span></p>
+<p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status }}</span> &middot; payment {{ order.payment_method }}</p>
 
 <table class="table">
   <thead>

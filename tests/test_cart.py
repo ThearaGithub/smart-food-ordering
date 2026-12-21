@@ -13,6 +13,33 @@ def test_add_to_cart_shows_count_and_totals(client, ids):
     assert "$11.00" in page.text  # $5.50 x 2
 
 
+def test_add_with_fetch_header_returns_count_json(client, ids):
+    beef = ids("Lok Lak Beef")
+    res = client.post(
+        "/cart/add",
+        data={"item_id": beef, "quantity": 2},
+        headers={"X-Requested-With": "fetch"},
+        follow_redirects=False,
+    )
+    assert res.status_code == 200
+    assert res.json() == {"count": 2, "item_id": beef}
+    assert "/static/js/cart.js" in client.get("/").text
+
+
+def test_cart_suggestion_cards_show_a_picture(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    page = client.get("/cart")
+    assert "Suggested for this order" in page.text
+    assert page.text.count('class="suggest-thumb"') >= 1
+
+
+def test_cart_line_shows_small_dish_picture(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    page = client.get("/cart")
+    assert page.text.count('class="cart-thumb"') == 1
+    assert '/static/img/dishes/lok-lak-beef.jpg' in page.text
+
+
 def test_add_same_item_twice_accumulates(client, ids):
     tea = ids("Iced Green Tea")
     add(client, tea)

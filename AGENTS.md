@@ -21,18 +21,36 @@ Entrypoints:
 - `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, and the
   PBKDF2 password helpers (`hash_password` / `verify_password`).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
+- `app/sms.py`: phone normalization, 6-digit code generation and Sent SMS sending.
+  Without `SENT_API_KEY`/`SENT_PROJECT_ID` it runs in demo mode: the code is
+  logged and shown on the login page.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: server-rendered pages, one stylesheet.
-  `login.html` holds both the Log in and Sign up tabs.
+- `app/templates/`, `app/static/style.css`: 11 server-rendered pages, one
+  stylesheet. `login.html` holds both tabs: Log in by SMS (phone then code) and
+  Log in by password (phone and password). `payment.html` is the payment method
+  page, `error.html` the styled 403/404/409 page, `favorites.html` the favorites
+  list.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
   in `CREDITS.md` beside them. Real photos only, no generated images.
+- `app/static/img/icons/`: payment logos (`ACLEDA.png`, `ABA.png`, `Wing.png`,
+  `Bakong.png`, `VISA_Mastercard.png`) shown by the `pay_icon` macro in
+  `payment.html`. `app/static/img/logo.png` is the header logo and favicon.
 - `app/static/js/banner3d.js`: 3D hero banner on the menu page only. Geometry is
   built from Three.js primitives at runtime (no `.glb`), Three.js is a pinned CDN
   ES-module import declared in `menu.html`'s import map.
 - `app/static/js/reveal.js`: scroll reveal, progressive enhancement, returns early
   under `prefers-reduced-motion`.
+- `app/static/js/location.js`: top bar location menu and Leaflet/OpenStreetMap
+  picker. Stores the picked place in `localStorage` under `sfo_location`.
+- `app/static/js/favorites.js` and `app/static/js/cart.js`: progressive enhancement
+  for the heart and Add-to-cart forms. They POST with fetch so the page stays
+  still (no jump to top), then update the top bar badges in place. Without
+  JavaScript the forms still submit and redirect.
+- Demo-only UI data lives in `app/main.py`: `RESTAURANTS` (the menu strip, FR-29)
+  and the `sold` Jinja filter (rounds down to tens, adds `+`, FR-28). Both are
+  fixed per dish, not stored in the database.
 
 ## Commands
 
@@ -41,8 +59,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 87 tests, must stay green
-python -m pytest --cov=app           # 476 statements, 11 missed, 98%; CI fails below 80%
+python -m pytest                     # 111 tests, must stay green
+python -m pytest --cov=app           # 594 statements, 14 missed, 98%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -66,18 +84,19 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   documentation only.
 - One database file per stage: `data/food-dev.db`, `food-uat.db`, `food-prod.db`,
   re-seeded on start, gitignored. Never commit a database, `SECRET_KEY` or `.env`.
-- The agent shell is **PowerShell**, not Git Bash (Git Bash is at
-  `C:\Program Files\Git\bin\bash.exe` if needed). Kill a server with
-  `netstat -ano | Select-String ":8000 .*LISTENING"` then
-  `taskkill /PID <pid> /F`; in Git Bash the equivalent is
-  `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F` (the `//PID` form fails).
+- The agent shell is **Git Bash on Windows** (`C:\Program Files\Git\bin\bash.exe`),
+  so use POSIX syntax and forward slashes. Export env vars with `FOOD_ENV=uat
+  SECRET_KEY=x python ...` in bash; PowerShell uses `$env:FOOD_ENV="uat"`. Kill a
+  server with `MSYS_NO_PATHCONV=1 taskkill -PID <pid> -F` (the `//PID` form fails);
+  PowerShell uses `netstat -ano | Select-String ":8000 .*LISTENING"` then
+  `taskkill /PID <pid> /F`.
 - Run `uvicorn` as a background process; a long-lived foreground run hangs on the
   open pipe. A stale listener keeps answering with the old code, which looks like
   "my new route 404s" - check `netstat` before debugging.
 - The local `.venv` is gitignored and starts without dependencies; run
   `python -m pip install -r requirements.txt` before `pytest`. The bare system
   `python` has no pytest either.
-- `run.bat` stays ASCII with CRLF; `.sh` files stay LF.
+- `run.bat` stays ASCII with CRLF.
 
 ## The submitted documents
 
@@ -101,7 +120,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Sources of truth
 
-- **Requirements:** `docs/requirements.md` (FR-01...FR-23, NFR-01...NFR-10). Add the
+- **Requirements:** `docs/requirements.md` (FR-01...FR-29, NFR-01...NFR-10). Add the
   requirement there first, then code, then a row in `docs/rtm.md`. The course
   templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
 - **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
@@ -159,15 +178,35 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   3.13.15; still avoid 3.14-only syntax so the build stays green.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
-- Browsing is public, but `/cart`, `/checkout`, `/orders` and `/admin` require
-  an account, and guests are redirected to `/login`. The gate middleware
-  (`require_login`) is registered **before** `SessionMiddleware` so the session is
-  populated; adding it after would read an empty session. The admin screen is
-  limited to `role = 'admin'`; the account is seeded from
+- Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders` and `/admin`
+  require an account, and guests are redirected to `/login` (including on POST, so
+  a guest Add still opens the login page). `/favorites` and the favorite hearts are
+  public; favorites live in the session cookie under `favorites` as item ids. The
+  gate middleware (`require_login`) is registered **before** `SessionMiddleware` so
+  the session is populated; adding it after would read an empty session. The admin
+  screen is limited to `role = 'admin'`; the account is seeded from
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
   password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
-- Accounts are matched to order history by the `customers` row with the same
-  username, not a foreign key; sign-up creates both rows.
+- **Fetch endpoints return JSON when the request has `X-Requested-With: fetch`.**
+  `POST /favorites/toggle` returns `{"active", "count"}` and `POST /cart/add`
+  returns `{"count", "item_id"}`; normal form posts still redirect (303). Keep
+  both paths working when you change these routes.
+- **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
+  whitelist (ACLEDA, ABA KHQR, Wing, Bakong, Visa/Mastercard); an unknown method
+  is rejected. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
+  `ALTER TABLE` plus backfill in `db._migrate()`.
+- **Error pages are HTML.** `main.py`'s `http_error` handler renders `error.html`
+  for 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
+- Accounts are keyed by normalized phone number stored in `users.username`; the
+  seeded admin keeps username `admin`, and password login accepts either a phone
+  number or an existing username. A new phone creates an account on password
+  login or after SMS verification. Accounts are matched to order history by the
+  `customers` row with the same username, not a foreign key; both rows are created
+  together. SMS codes live in `sms_codes` and expire after 5 minutes.
+- Test fixtures live in `tests/conftest.py`: `client` is signed in as a fresh
+  customer, `admin_client` as the seeded admin, `guest` is signed out, `conn` is a
+  raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
+  calls `db.init_db(force=True)`.
 
 ## Git
 
@@ -188,17 +227,20 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Status: do not overclaim
 
-Delivered: FR-01...FR-23 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+Delivered: FR-01...FR-29 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
 printable usability forms, deploy runbook, acceptance test.
 
-Also built after the requirements baseline: login/sign-up accounts with an
-admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
-delivery / distance / top rated, plus cuisines). These are traced as FR-20 to
-FR-23 in `docs/requirements.md` and `docs/rtm.md`; keep those rows and the tests
-in step when the flows change.
+Also built after the requirements baseline: phone accounts with SMS-code or
+password login, an admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
+delivery / distance / top rated, plus cuisines) as FR-20 to FR-23; the payment
+page, styled error pages, top bar location picker, dish favorites, demo amount
+sold and the scrollable restaurant bar as FR-24 to FR-29. Keep those rows and the
+tests in step when the flows change. The generated `.docx` and `.pptx` were built
+before FR-24 to FR-29, so they trail the code until `build_report.py` and
+`build_slides.py` run again.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).

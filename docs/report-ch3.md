@@ -81,12 +81,12 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 | `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 112 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 30 statements |
-| `app/templates/` | 7 Jinja templates, one shared base | - |
+| `app/templates/` | 11 Jinja templates, one shared base | - |
 | `app/static/` | one stylesheet, dish photos, two optional scripts | - |
 
 The route table is the interface: `GET /` (menu with search and category),
 `GET /items/{id}`, `POST /cart/add`, `GET /cart`, `POST /cart/update`,
-`POST /cart/remove`, `POST /cart/target`, `POST /checkout`, `GET /orders`,
+`POST /cart/remove`, `POST /cart/target`, `GET /payment`, `POST /checkout`, `GET /orders`,
 `GET /orders/{id}`, `GET /admin`, `POST /admin/items/{id}/availability`,
 `GET /health`.
 
@@ -124,14 +124,15 @@ machine that has never seen the CDN.
 
 ## 3.4 Data model
 
-Five tables (`docs/erd.md`):
+Six tables (`docs/erd.md`):
 
 | Table | Purpose | Key |
 |---|---|---|
-| `users` | one row per account: username, PBKDF2 hash, role | `id` |
+| `users` | one row per account: phone number (or admin username), PBKDF2 hash, role | `id` |
+| `sms_codes` | one pending SMS verification code per phone, with expiry | `phone` |
 | `customers` | one row per ordering identity, matched to a username | `id` |
 | `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability | `id` |
-| `orders` | one row per placed order, with totals and status | `id` |
+| `orders` | one row per placed order, with totals, payment method and status | `id` |
 | `order_items` | the lines of an order | `(order_id, item_id)` |
 
 Design decisions that follow from the requirements:

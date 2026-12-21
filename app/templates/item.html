@@ -7,22 +7,49 @@
 <section class="detail cat-{{ item.category|lower }}">
   <img class="detail-media" src="{{ item.image }}" alt="{{ item.name }}" width="800" height="600">
   <h1>{{ item.name }}</h1>
+  <p class="sold">{{ item.id | sold }} sold</p>
   <p class="desc">{{ item.description }}</p>
   <dl class="facts">
     <div><dt>Category</dt><dd>{{ item.category }}</dd></div>
     <div><dt>Price</dt><dd>{{ item.price_cents | money }}</dd></div>
     <div><dt>Calories</dt><dd>{{ item.calories }} kcal</dd></div>
+    <div>
+      <dt>Delivery</dt>
+      <dd class="delivery">
+        <svg class="moto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="5.5" cy="17" r="2.5"/>
+          <circle cx="18.5" cy="17" r="2.5"/>
+          <path d="M8 17h7l-2.5-8h-2.5"/>
+          <path d="M12.5 9l4 8"/>
+          <path d="M14 6h2.5l1 3"/>
+        </svg>
+        <span title="Approximate delivery time and distance">&asymp; {{ item.delivery_mins }} min &middot; {{ item.distance_m | distance }}</span>
+      </dd>
+    </div>
     <div><dt>Tags</dt><dd>{{ item.tags }}</dd></div>
   </dl>
 
   {% if item.available %}
-    <form class="add" method="post" action="/cart/add">
-      <input type="hidden" name="item_id" value="{{ item.id }}">
-      <label>Quantity
-        <input type="number" name="quantity" value="1" min="1" max="20">
-      </label>
-      <button type="submit">Add to cart</button>
-    </form>
+    <div class="add-wrap">
+      <form class="add" method="post" action="/cart/add">
+        <input type="hidden" name="item_id" value="{{ item.id }}">
+        <label>Quantity
+          <input type="number" name="quantity" value="1" min="1" max="20">
+        </label>
+        <button type="submit">Add to cart</button>
+      </form>
+      {% set is_fav = item.id in favorites %}
+      <form class="inline" method="post" action="/favorites/toggle">
+        <input type="hidden" name="item_id" value="{{ item.id }}">
+        <input type="hidden" name="next" value="/items/{{ item.id }}">
+        <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
+                aria-pressed="{{ 'true' if is_fav else 'false' }}"
+                aria-label="{{ 'Remove ' ~ item.name ~ ' from favorites' if is_fav else 'Add ' ~ item.name ~ ' to favorites' }}"
+                title="{{ 'Remove from favorites' if is_fav else 'Add to favorites' }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.4-1.3C5.6 14.6 2.5 11.8 2.5 8.3 2.5 5.5 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.6 2.3 1.4-1.5 3-2.3 4.6-2.3 2.7 0 4.9 2 4.9 4.8 0 3.5-3.1 6.3-8.1 10.9L12 20.5z"/></svg>
+        </button>
+      </form>
+    </div>
   {% else %}
     <p class="empty">Currently unavailable.</p>
   {% endif %}
@@ -44,10 +71,23 @@
           <p class="reason">{{ reason }}</p>
           <div class="card-foot">
             <span class="price">{{ s.price_cents | money }}</span>
-            <form method="post" action="/cart/add">
-              <input type="hidden" name="item_id" value="{{ s.id }}">
-              <button type="submit">Add</button>
-            </form>
+            <div class="card-actions">
+              {% set is_fav = s.id in favorites %}
+              <form class="inline" method="post" action="/favorites/toggle">
+                <input type="hidden" name="item_id" value="{{ s.id }}">
+                <input type="hidden" name="next" value="/items/{{ item.id }}">
+                <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
+                        aria-pressed="{{ 'true' if is_fav else 'false' }}"
+                        aria-label="{{ 'Remove ' ~ s.name ~ ' from favorites' if is_fav else 'Add ' ~ s.name ~ ' to favorites' }}"
+                        title="{{ 'Remove from favorites' if is_fav else 'Add to favorites' }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.4-1.3C5.6 14.6 2.5 11.8 2.5 8.3 2.5 5.5 4.7 3.5 7.4 3.5c1.6 0 3.2.8 4.6 2.3 1.4-1.5 3-2.3 4.6-2.3 2.7 0 4.9 2 4.9 4.8 0 3.5-3.1 6.3-8.1 10.9L12 20.5z"/></svg>
+                </button>
+              </form>
+              <form method="post" action="/cart/add">
+                <input type="hidden" name="item_id" value="{{ s.id }}">
+                <button type="submit">Add</button>
+              </form>
+            </div>
           </div>
         </article>
       {% endfor %}

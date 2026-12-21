@@ -8,7 +8,7 @@
 <h2>Recent orders</h2>
 <table class="table">
   <thead>
-    <tr><th>#</th><th>Customer</th><th>Placed</th><th>Calories</th><th>Total</th><th>Status</th></tr>
+    <tr><th>#</th><th>Customer</th><th>Placed</th><th>Calories</th><th>Total</th><th>Payment</th><th>Status</th></tr>
   </thead>
   <tbody>
     {% for order in orders %}
@@ -18,6 +18,7 @@
         <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
         <td>{{ order.total_calories }} kcal</td>
         <td>{{ order.total_cents | money }}</td>
+        <td>{{ order.payment_method }}</td>
         <td><span class="status">{{ order.status }}</span></td>
       </tr>
     {% endfor %}

@@ -1,5 +1,19 @@
 import re
 
+def test_restaurant_bar_sits_between_banner_and_food(client):
+    page = client.get("/")
+    text = page.text
+    assert "restaurant-strip" in text
+    assert text.count('class="restaurant-card') == 8
+    assert text.index('class="hero"') < text.index('class="restaurants"') < text.index('class="menu-layout"')
+
+
+def test_each_card_shows_amount_sold(client):
+    page = client.get("/")
+    assert len(re.findall(r'class="sold">\d+0\+ sold</p>', page.text)) == 16
+    assert re.search(r'class="sold">\d+0\+ sold</p>', client.get("/items/1").text)
+
+
 def test_menu_lists_seeded_items(client):
     page = client.get("/")
     assert page.status_code == 200

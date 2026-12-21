@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Payment &middot; Smart Food Ordering{% endblock %}
+
+{% macro pay_icon(method) -%}
+  {% set icons = {
+    "ACLEDA": "img/icons/ACLEDA.png",
+    "ABA KHQR": "img/icons/ABA.png",
+    "Wing": "img/icons/Wing.png",
+    "Bakong": "img/icons/Bakong.png",
+    "Visa / Mastercard": "img/icons/VISA_Mastercard.png",
+  } %}
+  {% if method in icons %}
+    <img class="pay-icon" src="{{ url_for('static', path=icons[method]) }}" alt="">
+  {% else %}
+    <svg class="pay-icon pay-icon-svg" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="#00a651"/>
+      <path d="M6 10 L10.5 22 L13.5 15 L16.5 22 L21 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24.5" cy="11" r="2.2" fill="#ffd400"/>
+    </svg>
+  {% endif %}
+{%- endmacro %}
+
+{% block content %}
+<p class="back"><a href="/cart">&larr; Back to cart</a></p>
+
+<section class="detail">
+  <h1>Payment method</h1>
+  <p class="desc">Choose how you want to pay. This is a demo: no real payment is taken.</p>
+
+  <div class="sum">
+    <span>{{ count }} item{% if count != 1 %}s{% endif %} &middot; {{ total_calories }} kcal</span>
+    <strong>{{ total_cents | money }}</strong>
+  </div>
+
+  {% if error %}
+    <p class="auth-error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="/checkout">
+    <fieldset class="pay-methods">
+      <legend>Pay with</legend>
+      {% for method in methods %}
+        <label class="pay-option">
+          <input type="radio" name="payment_method" value="{{ method }}" required>
+          {{ pay_icon(method) }}
+          <span>{{ method }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="primary">Pay and place order</button>
+  </form>
+</section>
+{% endblock %}

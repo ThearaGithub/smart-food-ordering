@@ -14,6 +14,13 @@ erDiagram
         text    created_at
     }
 
+    SMS_CODES {
+        text    phone PK
+        text    code
+        text    expires_at
+        text    created_at
+    }
+
     CUSTOMERS {
         integer id PK
         text    name UK
@@ -39,6 +46,7 @@ erDiagram
         integer total_cents
         integer total_calories
         text    status
+        text    payment_method
     }
     ORDER_ITEMS {
         integer order_id FK
@@ -73,10 +81,16 @@ immutable financial records.
 
 ## Data dictionary notes
 
-`users` holds the login accounts. `password_hash` is PBKDF2-HMAC-SHA256 with a
-per-user salt; `role` is `customer` or `admin`. An account is matched to its order
-history by the `customers` row with the same username, rather than a foreign key,
-so the existing order tables did not have to change.
+`users` holds the login accounts. For customer accounts `username` stores the
+normalised phone number; the seeded admin keeps the username `admin`.
+`password_hash` is PBKDF2-HMAC-SHA256 with a per-user salt; `role` is `customer`
+or `admin`. An account is matched to its order history by the `customers` row with
+the same username, rather than a foreign key, so the existing order tables did not
+have to change.
+
+`sms_codes` holds one pending verification code per phone number, with an expiry
+(5 minutes) and a creation time. A code is deleted when it is used or when it
+has expired.
 
 `items.rating_tenths` stores the rating as an integer (46 means 4.6), like the
 money and calorie columns, so the schema has no floats. `items.delivery_mins` and
