@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Set a password &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-card">
+    <h1>Set a password</h1>
+    {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
+    {% if message %}<p class="auth-lead" role="status">{{ message }}</p>{% endif %}
+
+    {% if step == "verify" %}
+      <p class="auth-lead">Type the 6-digit code sent to {{ phone }} and choose your password.</p>
+      {% if demo_code %}
+        <p class="auth-lead" role="note">Demo mode code: <strong>{{ demo_code }}</strong></p>
+      {% endif %}
+      <form class="auth-form" method="post" action="/reset/verify">
+        {% include "_csrf.html" %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <input type="hidden" name="phone" value="{{ phone }}">
+        <label for="reset-code">Verification code</label>
+        <input id="reset-code" type="text" name="code" inputmode="numeric"
+               pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+        <label for="reset-password">New password (at least 6 characters)</label>
+        <input id="reset-password" type="password" name="password"
+               minlength="6" autocomplete="new-password" required>
+        <label for="reset-confirm">Type the password again</label>
+        <input id="reset-confirm" type="password" name="confirm"
+               minlength="6" autocomplete="new-password" required>
+        <button class="primary" type="submit">Save password</button>
+      </form>
+      <p class="auth-switch">
+        <a href="/reset?next={{ next }}">Use another number or send a new code</a>
+      </p>
+    {% else %}
+      <p class="auth-lead">Enter your phone number. We send a code. After you verify it, you can choose a password. This creates a new account or replaces a forgotten password.</p>
+      <form class="auth-form" method="post" action="/reset/request">
+        {% include "_csrf.html" %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="reset-phone">Phone number</label>
+        <input id="reset-phone" type="tel" name="phone" value="{{ phone or '' }}"
+               inputmode="tel" autocomplete="tel" required autofocus>
+        <button class="primary" type="submit">Send code</button>
+      </form>
+      <p class="auth-switch"><a href="/login?tab=password&amp;next={{ next }}">Back to log in</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

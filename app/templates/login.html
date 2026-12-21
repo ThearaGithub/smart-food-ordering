@@ -18,8 +18,9 @@
 
     {% if mode == "password" %}
       <h1>Log in by password</h1>
-      <p class="auth-lead">Use your phone number and password. A new phone number creates an account.</p>
+      <p class="auth-lead">Use your phone number and password.</p>
       <form class="auth-form" method="post" action="/login">
+        {% include "_csrf.html" %}
         <input type="hidden" name="next" value="{{ next }}">
         <label for="login-phone">Phone number</label>
         <input id="login-phone" type="tel" name="phone" value="{{ phone or '' }}"
@@ -29,6 +30,9 @@
                minlength="6" autocomplete="current-password" required>
         <button class="primary" type="submit">Log in</button>
       </form>
+      <p class="auth-switch">
+        <a href="/reset?next={{ next }}">New phone, or forgot your password? Set a password with an SMS code</a>
+      </p>
     {% elif step == "verify" %}
       <h1>Enter your code</h1>
       <p class="auth-lead">Type the 6-digit code sent to {{ phone }}.</p>
@@ -36,6 +40,7 @@
         <p class="auth-lead" role="note">Demo mode code: <strong>{{ demo_code }}</strong></p>
       {% endif %}
       <form class="auth-form" method="post" action="/login/sms/verify">
+        {% include "_csrf.html" %}
         <input type="hidden" name="next" value="{{ next }}">
         <input type="hidden" name="phone" value="{{ phone }}">
         <label for="sms-code">Verification code</label>
@@ -48,8 +53,9 @@
       </p>
     {% else %}
       <h1>Log in by SMS</h1>
-      <p class="auth-lead">Enter your phone number to get a verification code.</p>
+      <p class="auth-lead">Enter your phone number to get a verification code. A new number creates an account.</p>
       <form class="auth-form" method="post" action="/login/sms/request">
+        {% include "_csrf.html" %}
         <input type="hidden" name="next" value="{{ next }}">
         <label for="sms-phone">Phone number</label>
         <input id="sms-phone" type="tel" name="phone" value="{{ phone or '' }}"

@@ -69,7 +69,7 @@ The interface the requirements describe, on the deployed instance:
 
 ## 4.3 Functional results
 
-23 planned functional requirements (FR-01 … FR-23), 23 implemented, 23 traced to
+34 planned functional requirements (FR-01 … FR-34), 34 implemented, 34 traced to
 code and to a test in `docs/rtm.md`.
 
 Evidence that the requirements hold, not that the pages render:

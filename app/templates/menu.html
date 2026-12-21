@@ -137,6 +137,7 @@
               <div class="card-actions">
                 {% set is_fav = item.id in favorites %}
                 <form class="inline" method="post" action="/favorites/toggle">
+                  {% include "_csrf.html" %}
                   <input type="hidden" name="item_id" value="{{ item.id }}">
                   <input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
                   <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
@@ -147,6 +148,7 @@
                   </button>
                 </form>
                 <form method="post" action="/cart/add">
+                  {% include "_csrf.html" %}
                   <input type="hidden" name="item_id" value="{{ item.id }}">
                   <button type="submit">Add</button>
                 </form>

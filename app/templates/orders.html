@@ -9,7 +9,7 @@
 {% else %}
   <table class="table">
     <thead>
-      <tr><th>Order</th><th>Placed</th><th>Calories</th><th>Total</th><th>Status</th></tr>
+      <tr><th>Order</th><th>Placed</th><th>Calories</th><th>Total</th><th>Status</th><th></th></tr>
     </thead>
     <tbody>
       {% for order in orders %}
@@ -19,6 +19,12 @@
           <td>{{ order.total_calories }} kcal</td>
           <td>{{ order.total_cents | money }}</td>
           <td><span class="status">{{ order.status }}</span></td>
+          <td>
+            <form class="inline" method="post" action="/orders/{{ order.id }}/reorder">
+              {% include "_csrf.html" %}
+              <button type="submit" class="ghost">Order again</button>
+            </form>
+          </td>
         </tr>
       {% endfor %}
     </tbody>

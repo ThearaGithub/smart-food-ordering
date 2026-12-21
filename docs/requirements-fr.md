@@ -17,7 +17,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
 | Date | 10 December 2026 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 
 ## Version history
 
@@ -27,6 +27,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 0.9.0 | Group 06 | 2026-12-01 | Added FR-16 (server-side totals) and FR-19 (reason shown) | Group 06 |
 | 1.0.0 | Khon Sotheara, Project Manager | 8 December 2026 | Baseline delivering the two required features and the ordering flow | Group 06 |
 | 1.1.0 | Group 06 | 2026-12-10 | Added FR-20 to FR-23: accounts, admin authorisation and menu sorting | Group 06 |
+| 1.2.0 | Group 06 | 2026-12-21 | Added FR-30 to FR-34: password reset by SMS, account favorites, order again, delivery details, order privacy and request hardening | Group 06 |
 
 ## Authorisation memorandum
 
@@ -84,8 +85,8 @@ keeps each customer's order history attached to the person instead of a browser.
   number and password; browsing stays anonymous, while the cart, checkout and
   order history need a login.
 - A single host and a single SQLite file are sufficient at this scale.
-- Payments, delivery tracking, a kitchen display and password reset are out of
-  scope (stated in `docs/requirements.md`).
+- Payments, delivery tracking and a kitchen display are out of scope (stated
+  in `docs/requirements.md`). Password reset by SMS code is in scope (FR-30).
 
 ## 3.0 Functional Requirements and User Impacts
 
@@ -110,7 +111,7 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-17 | An unavailable item cannot be added or checked out | Should |
 | FR-18 | Admin can see recent orders and hide/show items | Could |
 | FR-19 | Recommendations state their reason in the UI | Should |
-| FR-20 | Log in and log out with a phone number (SMS code or password); gate cart, checkout, orders and admin | Must |
+| FR-20 | Log in and log out with a phone number (SMS code or an existing account's password); gate cart, checkout, orders and admin | Must |
 | FR-21 | Only the admin role can open the admin screen or change availability | Must |
 | FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
 | FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
@@ -120,6 +121,11 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-27 | Heart button on each dish: fills when tapped, top bar heart shows the count and opens the favorites page | Should |
 | FR-28 | Show a demo amount sold under each dish name | Could |
 | FR-29 | Restaurant bar between the banner and the dishes, scrolls left to right | Could |
+| FR-30 | Set a password for a new account or replace a forgotten one after SMS verification of the phone | Should |
+| FR-31 | Save favorites per account in the database; guest favorites move to the account on login | Should |
+| FR-32 | Put the lines of a past order back in the cart; skip unavailable items | Should |
+| FR-33 | Collect a delivery phone and address at checkout, store them with the order and show them | Should |
+| FR-34 | Show an order only to its owner or the admin; require a CSRF token on POST; rate limit SMS and failed logins; drop a code after five wrong guesses | Must |
 
 ### 3.1 Usability requirements
 
@@ -150,7 +156,10 @@ determine the price or the calories. The session stores item ids and quantities
 only, and checkout re-reads every price from the database, so a tampered cart
 cannot change what is paid. FR-20 and FR-21 add the identity layer: passwords are
 PBKDF2 hashes, the session holds only the user id and role, and the admin routes
-check that role on the server (see `docs/requirements.md`).
+check that role on the server. FR-34 adds order ownership checks (another account
+gets 404), a per-session CSRF token on every POST form, rate limits on SMS
+requests and failed password logins, and a cap of five wrong guesses per SMS code
+(see `docs/requirements.md`).
 
 ### 3.5 Interface requirements
 
@@ -166,8 +175,9 @@ on JavaScript, WebGL or a CDN.
   Ch. 3 and Ch. 5).
 - Accounts are local to this application and keyed by phone number. SMS codes
   are sent through Sent when its credentials are set; otherwise demo mode shows
-  the code on the page. There is no password reset. Recommendation quality still
-  depends on how much history that account has (FR-11).
+  the code on the page. A password can be set or reset after SMS verification
+  (FR-30). Recommendation quality still depends on how much history that account
+  has (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be
   asserted in tests.
 
@@ -181,7 +191,10 @@ account would need a real password before it could hold real orders.
 
 ### 4.1 Assumptions and constraints
 
-- The phone number typed at login is demonstration data and is not verified.
+- SMS login, password reset and new-account creation verify the phone number
+  with a code (demo mode shows the code on the page when no provider is set).
+  Password login itself does not send a code, so it works only for an existing
+  account.
 - The system must not be presented as handling payments, because it does not.
 
 ## Appendix A: References

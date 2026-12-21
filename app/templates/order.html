@@ -5,6 +5,10 @@
 <h1>Order #{{ order.id }} placed</h1>
 <p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status }}</span> &middot; payment {{ order.payment_method }}</p>
 
+{% if order.delivery_address %}
+  <p class="desc">Deliver to {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
+{% endif %}
+
 <table class="table">
   <thead>
     <tr><th>Item</th><th>Qty</th><th>Calories</th><th>Price</th></tr>
@@ -22,6 +26,11 @@
 </table>
 
 <div class="sum"><span>Total</span><strong>{{ order.total_cents | money }} &middot; {{ order.total_calories }} kcal</strong></div>
+
+<form class="inline reorder" method="post" action="/orders/{{ order.id }}/reorder">
+  {% include "_csrf.html" %}
+  <button type="submit" class="primary">Order again</button>
+</form>
 
 <p><a href="/orders">All orders</a> &middot; <a href="/">Back to menu</a></p>
 {% endblock %}

@@ -5,6 +5,8 @@ erDiagram
     CUSTOMERS ||--o{ ORDERS : places
     ORDERS ||--|{ ORDER_ITEMS : contains
     ITEMS ||--o{ ORDER_ITEMS : "appears in"
+    USERS ||--o{ FAVORITES : saves
+    ITEMS ||--o{ FAVORITES : "saved as"
 
     USERS {
         integer id PK
@@ -14,11 +16,23 @@ erDiagram
         text    created_at
     }
 
+    FAVORITES {
+        integer user_id FK
+        integer item_id FK
+    }
+
     SMS_CODES {
         text    phone PK
         text    code
         text    expires_at
         text    created_at
+        integer attempts
+    }
+
+    AUTH_EVENTS {
+        integer id PK
+        text    key
+        text    at
     }
 
     CUSTOMERS {
@@ -47,6 +61,8 @@ erDiagram
         integer total_calories
         text    status
         text    payment_method
+        text    delivery_address
+        text    delivery_phone
     }
     ORDER_ITEMS {
         integer order_id FK
@@ -89,8 +105,19 @@ the same username, rather than a foreign key, so the existing order tables did n
 have to change.
 
 `sms_codes` holds one pending verification code per phone number, with an expiry
-(5 minutes) and a creation time. A code is deleted when it is used or when it
-has expired.
+(5 minutes), a creation time and a wrong-guess counter. A code is deleted when it
+is used, when it expires, or after five wrong guesses.
+
+`favorites` links a user to the dishes they saved; the primary key is
+`(user_id, item_id)`. Guest favorites live in the session cookie until login,
+when they are copied into this table.
+
+`auth_events` stores timestamped throttle keys: `sms:<phone>` for SMS requests
+(5 per 15 minutes, 30 seconds apart) and `login:<identifier>` for failed password
+logins (5 per 10 minutes). Events older than one hour are pruned.
+
+`orders.delivery_address` and `orders.delivery_phone` are snapshots taken at
+checkout, like the totals; both are added to existing databases in `_migrate()`.
 
 `items.rating_tenths` stores the rating as an integer (46 means 4.6), like the
 money and calorie columns, so the schema has no floats. `items.delivery_mins` and

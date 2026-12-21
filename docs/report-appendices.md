@@ -29,6 +29,17 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-21 | Admin screen limited to the admin role | Must |
 | FR-22 | Sort menu by delivery, distance or rating | Should |
 | FR-23 | Rating, delivery and distance on menu cards | Could |
+| FR-24 | Choose a payment method on a payment page before placing the order | Must |
+| FR-25 | Styled error pages for 400, 403, 404 and 409 | Should |
+| FR-26 | Top bar location menu with device location and map picker | Should |
+| FR-27 | Heart button on each dish and favorites page | Should |
+| FR-28 | Demo amount sold under each dish name | Could |
+| FR-29 | Scrollable restaurant bar between banner and dishes | Could |
+| FR-30 | Set or reset a password after SMS verification of the phone | Should |
+| FR-31 | Save favorites per account; guest favorites move on login | Should |
+| FR-32 | Order again from a past order, skipping unavailable items | Should |
+| FR-33 | Collect and store delivery phone and address at checkout | Should |
+| FR-34 | Order privacy, CSRF tokens, rate limits and SMS code attempt cap | Must |
 
 Non-functional requirements: ten, in `docs/requirements-nfr.md` (menu page under
 200 ms at p95; 80% coverage gate; phone layout; SUS ≥ 85; 3NF; one-command start;
@@ -47,10 +58,21 @@ codebase for three stages).
 | `POST /cart/update` | change quantity |
 | `POST /cart/remove` | remove a line |
 | `POST /cart/target` | set the calorie target |
-| `GET /payment` | choose a payment method |
-| `POST /checkout` | place the order with the chosen payment method |
+| `GET /payment` | choose a payment method and enter delivery details |
+| `POST /checkout` | place the order with method, phone and address |
 | `GET /orders` | orders placed by the signed-in account |
-| `GET /orders/{id}` | one order |
+| `GET /orders/{id}` | one order (owner or admin only) |
+| `POST /orders/{id}/reorder` | put a past order's lines back in the cart |
+| `GET /favorites` | favorites of the account or session |
+| `POST /favorites/toggle` | add or remove a favorite |
+| `GET /login` | SMS and password login tabs |
+| `POST /login/sms/request` | send a login code (rate limited) |
+| `POST /login/sms/verify` | verify the code and log in |
+| `POST /login` | log in an existing account with a password |
+| `GET /reset` | set or reset a password |
+| `POST /reset/request` | send a reset code (rate limited) |
+| `POST /reset/verify` | verify the code and save the password |
+| `POST /logout` | log out |
 | `GET /admin` | recent orders |
 | `POST /admin/items/{id}/availability` | hide or show a dish |
 | `GET /health` | status, env, database, item count |

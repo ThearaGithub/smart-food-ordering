@@ -3,7 +3,7 @@
 
 {% block content %}
 <h1>Admin</h1>
-<p class="warn">Demo screen with no authentication. It is not part of the PROD release.</p>
+<p class="warn">Admin account only. Hide a dish to take it off the menu for customers.</p>
 
 <h2>Recent orders</h2>
 <table class="table">
@@ -39,6 +39,7 @@
         <td>{{ item.price_cents | money }}</td>
         <td>
           <form class="inline" method="post" action="/admin/items/{{ item.id }}/availability">
+            {% include "_csrf.html" %}
             <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
             <button type="submit" class="ghost {% if not item.available %}danger{% endif %}">
               {% if item.available %}Hide{% else %}Show{% endif %}

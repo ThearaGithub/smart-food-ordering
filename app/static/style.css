@@ -556,6 +556,26 @@ footer {
 
 /* --- payment: choose a method before the order is placed ------------------ */
 
+.delivery-fields {
+  border: 0; padding: 0; margin: 1rem 0 1.2rem;
+  display: flex; flex-direction: column; gap: .35rem;
+}
+.delivery-fields legend { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: .35rem; }
+.delivery-fields label { font-size: .85rem; font-weight: 600; color: var(--muted); }
+.delivery-fields input, .delivery-fields textarea { width: 100%; }
+.delivery-fields textarea {
+  font: inherit; padding: .5rem .7rem; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--ink); resize: vertical;
+}
+.delivery-fields textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.reorder { margin: 1rem 0; }
+.topbar nav form { display: inline; margin: 0; }
+.topbar nav form button {
+  background: none; border: 0; padding: 0; border-radius: 0;
+  color: var(--ink); font-weight: 600;
+}
+.topbar nav form button:hover { color: var(--bar-red); }
+
 .pay-methods { border: 0; padding: 0; margin: 1rem 0 1.2rem; display: grid; gap: .5rem; }
 .pay-methods legend { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: .35rem; }
 .pay-option {

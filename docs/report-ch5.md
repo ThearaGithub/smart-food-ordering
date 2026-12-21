@@ -98,9 +98,10 @@ These are limitations of the delivered system, not of the report's honesty about
 1. **No usability score.** The single largest gap. Without eight participants there
    is no evidence of perceived usability, and the rubric's 85 threshold remains
    untested. Everything else in the evaluation is machine-verifiable; this is not.
-2. **Local accounts without recovery.** Accounts replaced the browser-only
-   identity, but there is no email verification, password reset or lockout. A
-   forgotten password means a new account; a demo deployment seeds one admin.
+2. **Local accounts with SMS recovery only.** Accounts replaced the browser-only
+   identity. A forgotten password is reset by SMS code (FR-30) and failed logins
+   are locked out (FR-34), but there is no email channel or second factor, so
+   recovery depends on access to the phone; a demo deployment seeds one admin.
 3. **Small demonstration corpus.** Twelve historical orders and five customers make
    co-occurrence demonstrable and make its accuracy unmeasurable. No offline
    evaluation (precision@k, recall@k) is reported, because with this corpus any such

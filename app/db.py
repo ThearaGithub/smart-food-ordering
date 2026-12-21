@@ -33,8 +33,23 @@ CREATE TABLE IF NOT EXISTS sms_codes (
     phone      TEXT PRIMARY KEY,
     code       TEXT NOT NULL,
     expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS favorites (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS auth_events (
+    id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_events_key ON auth_events(key, at);
 
 CREATE TABLE IF NOT EXISTS items (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +73,9 @@ CREATE TABLE IF NOT EXISTS orders (
     total_cents    INTEGER NOT NULL,
     total_calories INTEGER NOT NULL,
     status         TEXT NOT NULL DEFAULT 'placed',
-    payment_method TEXT NOT NULL DEFAULT 'ACLEDA'
+    payment_method TEXT NOT NULL DEFAULT 'ACLEDA',
+    delivery_address TEXT NOT NULL DEFAULT '',
+    delivery_phone   TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -144,9 +161,11 @@ def init_db(force: bool = False) -> None:
             conn.executescript(
                 "DROP TABLE IF EXISTS order_items;"
                 "DROP TABLE IF EXISTS orders;"
+                "DROP TABLE IF EXISTS favorites;"
                 "DROP TABLE IF EXISTS items;"
                 "DROP TABLE IF EXISTS customers;"
                 "DROP TABLE IF EXISTS sms_codes;"
+                "DROP TABLE IF EXISTS auth_events;"
                 "DROP TABLE IF EXISTS users;"
             )
         conn.executescript(SCHEMA)
@@ -192,6 +211,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute(
         "UPDATE orders SET payment_method = 'ACLEDA' WHERE payment_method = 'Cash on delivery'"
     )
+    if "delivery_address" not in order_columns:
+        conn.execute(
+            "ALTER TABLE orders ADD COLUMN delivery_address TEXT NOT NULL DEFAULT ''"
+        )
+    if "delivery_phone" not in order_columns:
+        conn.execute(
+            "ALTER TABLE orders ADD COLUMN delivery_phone TEXT NOT NULL DEFAULT ''"
+        )
+    sms_columns = {row["name"] for row in conn.execute("PRAGMA table_info(sms_codes)")}
+    if sms_columns and "attempts" not in sms_columns:
+        conn.execute(
+            "ALTER TABLE sms_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"
+        )
 
 
 def _seed(conn: sqlite3.Connection) -> None:
@@ -298,7 +330,8 @@ def save_sms_code(
         "INSERT INTO sms_codes (phone, code, expires_at, created_at)"
         " VALUES (?, ?, ?, ?)"
         " ON CONFLICT(phone) DO UPDATE SET code = excluded.code,"
-        " expires_at = excluded.expires_at, created_at = excluded.created_at",
+        " expires_at = excluded.expires_at, created_at = excluded.created_at,"
+        " attempts = 0",
         (
             phone,
             code,
@@ -308,10 +341,17 @@ def save_sms_code(
     )
 
 
+MAX_SMS_ATTEMPTS = 5
+
+
 def verify_sms_code(conn: sqlite3.Connection, phone: str, code: str) -> bool:
-    """Check a code once and delete it; expired or wrong codes return False."""
+    """Check a code once and delete it; expired or wrong codes return False.
+
+    Five wrong guesses in a row drop the code, so a 6-digit code cannot be
+    brute-forced inside its 5-minute lifetime.
+    """
     row = conn.execute(
-        "SELECT code, expires_at FROM sms_codes WHERE phone = ?", (phone,)
+        "SELECT code, expires_at, attempts FROM sms_codes WHERE phone = ?", (phone,)
     ).fetchone()
     if row is None:
         return False
@@ -319,6 +359,13 @@ def verify_sms_code(conn: sqlite3.Connection, phone: str, code: str) -> bool:
         conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
         return False
     if not hmac.compare_digest(row["code"], code):
+        attempts = int(row["attempts"]) + 1
+        if attempts >= MAX_SMS_ATTEMPTS:
+            conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
+        else:
+            conn.execute(
+                "UPDATE sms_codes SET attempts = ? WHERE phone = ?", (attempts, phone)
+            )
         return False
     conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
     return True
@@ -326,6 +373,80 @@ def verify_sms_code(conn: sqlite3.Connection, phone: str, code: str) -> bool:
 
 def get_user(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def update_password(conn: sqlite3.Connection, user_id: int, password: str) -> None:
+    """Set a new password after the phone number has been verified by SMS."""
+    conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (hash_password(password), user_id),
+    )
+
+
+# --- throttle events (SMS requests and failed logins) ----------------------
+
+
+def add_auth_event(conn: sqlite3.Connection, key: str) -> None:
+    """Record one throttled action and drop events older than one hour."""
+    now = datetime.now()
+    conn.execute(
+        "INSERT INTO auth_events (key, at) VALUES (?, ?)",
+        (key, now.isoformat(timespec="seconds")),
+    )
+    cutoff = (now - timedelta(hours=1)).isoformat(timespec="seconds")
+    conn.execute("DELETE FROM auth_events WHERE at < ?", (cutoff,))
+
+
+def auth_event_times(
+    conn: sqlite3.Connection, key: str, window_seconds: int
+) -> list[str]:
+    """Timestamps of `key` inside the last `window_seconds`, oldest first."""
+    cutoff = (datetime.now() - timedelta(seconds=window_seconds)).isoformat(
+        timespec="seconds"
+    )
+    rows = conn.execute(
+        "SELECT at FROM auth_events WHERE key = ? AND at > ? ORDER BY at",
+        (key, cutoff),
+    ).fetchall()
+    return [row["at"] for row in rows]
+
+
+def clear_auth_events(conn: sqlite3.Connection, key: str) -> None:
+    conn.execute("DELETE FROM auth_events WHERE key = ?", (key,))
+
+
+# --- favorites -------------------------------------------------------------
+
+
+def favorite_ids(conn: sqlite3.Connection, user_id: int) -> list[int]:
+    rows = conn.execute(
+        "SELECT item_id FROM favorites WHERE user_id = ? ORDER BY item_id",
+        (user_id,),
+    ).fetchall()
+    return [int(row["item_id"]) for row in rows]
+
+
+def add_favorite(conn: sqlite3.Connection, user_id: int, item_id: int) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO favorites (user_id, item_id) VALUES (?, ?)",
+        (user_id, item_id),
+    )
+
+
+def toggle_favorite(conn: sqlite3.Connection, user_id: int, item_id: int) -> bool:
+    """Add or remove a favorite; return True when it is now saved."""
+    exists = conn.execute(
+        "SELECT 1 FROM favorites WHERE user_id = ? AND item_id = ?",
+        (user_id, item_id),
+    ).fetchone()
+    if exists:
+        conn.execute(
+            "DELETE FROM favorites WHERE user_id = ? AND item_id = ?",
+            (user_id, item_id),
+        )
+        return False
+    add_favorite(conn, user_id, item_id)
+    return True
 
 
 # --- queries ---------------------------------------------------------------
@@ -404,6 +525,8 @@ def create_order(
     customer_id: int,
     lines: list[tuple[int, int]],
     payment_method: str = "ACLEDA",
+    delivery_address: str = "",
+    delivery_phone: str = "",
 ) -> int:
     """Insert an order from [(item_id, quantity)] and return its id."""
     priced: list[tuple[sqlite3.Row, int]] = []
@@ -419,13 +542,16 @@ def create_order(
 
     order_id = conn.execute(
         "INSERT INTO orders (customer_id, created_at, total_cents, total_calories, status,"
-        " payment_method) VALUES (?, ?, ?, ?, 'placed', ?)",
+        " payment_method, delivery_address, delivery_phone)"
+        " VALUES (?, ?, ?, ?, 'placed', ?, ?, ?)",
         (
             customer_id,
             datetime.now().isoformat(timespec="seconds"),
             total_cents,
             total_calories,
             payment_method,
+            delivery_address,
+            delivery_phone,
         ),
     ).lastrowid
     conn.executemany(

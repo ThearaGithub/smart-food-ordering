@@ -27,7 +27,7 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-17 | An unavailable item cannot be added to the cart or checked out. | Should |
 | FR-18 | An admin can see recent orders and hide or show menu items. | Could |
 | FR-19 | Recommendations state their reason in the UI. | Should |
-| FR-20 | A visitor can log in and log out with a phone number, either by SMS verification code or by phone number and password; a new phone creates an account. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
+| FR-20 | A visitor can log in and log out with a phone number, either by SMS verification code or by phone number and password; a new phone creates an account after SMS verification. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
 | FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
 | FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
 | FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
@@ -37,6 +37,11 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-27 | Each dish has a heart button near Add; a tap fills the heart, saves the dish to favorites, and the top bar heart shows the count and opens the favorites page. | Should |
 | FR-28 | Each dish shows an amount sold under its name, rounded down to tens with a plus (for example "130+"). The number is demo data, fixed per dish. | Could |
 | FR-29 | The menu page shows a restaurant bar between the banner and the dishes. The bar scrolls from left to right. The restaurants are demo data. | Could |
+| FR-30 | A visitor can set a password (new account) or replace a forgotten password by verifying the phone number with an SMS code. Password login works only for existing accounts. | Should |
+| FR-31 | A signed-in customer's favorites are saved in the database and follow the account across browsers; guest favorites move to the account on login. | Should |
+| FR-32 | A customer can put the lines of a past order back into the cart ("Order again"); unavailable items are skipped. | Should |
+| FR-33 | Checkout asks for a delivery phone number and address, stores them with the order and shows them on the order page. | Should |
+| FR-34 | Order pages are visible only to the owning account or the admin; POST forms carry a CSRF token; SMS requests and failed password logins are rate limited; a code is dropped after five wrong guesses. | Must |
 
 ## Non-functional requirements
 
@@ -57,8 +62,8 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 
 Real online payments (the customer picks a method from a fixed list and it is
 stored with the order; no money moves), delivery tracking, live order status for
-the kitchen, and password reset by email. Accounts, login and the admin role are in
-scope as FR-20 and FR-21.
+the kitchen, and password reset by email (the SMS reset in FR-30 is the available
+path). Accounts, login and the admin role are in scope as FR-20 and FR-21.
 
 ## Decisions
 
@@ -70,7 +75,7 @@ scope as FR-20 and FR-21.
   number; SMS codes use Sent when credentials are set, and a local demo mode shows
   the code on the page when they are not. The signed cookie still carries the cart
   and a session reference, so browsing stays public and checkout stays one page.
-  Password reset is future work.
+  Password reset uses an SMS code to the same phone number (FR-30).
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

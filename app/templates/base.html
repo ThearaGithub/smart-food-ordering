@@ -44,7 +44,10 @@
           <a href="/orders">Orders</a>
           {% if user and user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
           {% if user %}
-            <a href="/logout">Log out</a>
+            <form class="nav-form" method="post" action="/logout">
+              {% include "_csrf.html" %}
+              <button type="submit">Log out</button>
+            </form>
           {% else %}
             <a href="/login">Log in</a>
           {% endif %}

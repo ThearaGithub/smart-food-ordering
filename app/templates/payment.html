@@ -37,6 +37,16 @@
   {% endif %}
 
   <form method="post" action="/checkout">
+    {% include "_csrf.html" %}
+    <fieldset class="delivery-fields">
+      <legend>Delivery details</legend>
+      <label for="pay-phone">Contact phone</label>
+      <input id="pay-phone" type="tel" name="phone" value="{{ phone }}"
+             inputmode="tel" autocomplete="tel" required>
+      <label for="pay-address">Delivery address</label>
+      <textarea id="pay-address" name="address" rows="2" maxlength="200"
+                autocomplete="street-address" required>{{ address }}</textarea>
+    </fieldset>
     <fieldset class="pay-methods">
       <legend>Pay with</legend>
       {% for method in methods %}

@@ -415,7 +415,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(1.7), Inches(5.8), Inches(4.6), [
         ("LIMITS",),
         (15, "SUS not measured - the one objective without data"),
-        (15, "Local accounts without password reset or lockout"),
+        (15, "Accounts recover by SMS only; no email or second factor"),
         (15, "12 seed orders: co-occurrence is demonstrable, not measurable"),
         (15, "Ephemeral database in UAT; single-node SQLite"),
         (15, "No admin audit trail or second factor"),

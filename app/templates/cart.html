@@ -24,6 +24,7 @@
           <td>{{ line.line_cents | money }}</td>
           <td>
             <form class="inline" method="post" action="/cart/update">
+              {% include "_csrf.html" %}
               <input type="hidden" name="item_id" value="{{ line.item.id }}">
               <input type="number" name="quantity" value="{{ line.quantity }}" min="0" max="20">
               <button type="submit" class="ghost">Update</button>
@@ -31,6 +32,7 @@
           </td>
           <td>
             <form class="inline" method="post" action="/cart/remove">
+              {% include "_csrf.html" %}
               <input type="hidden" name="item_id" value="{{ line.item.id }}">
               <button type="submit" class="ghost danger">Remove</button>
             </form>
@@ -53,6 +55,7 @@
       {% endif %}
     </p>
     <form class="inline" method="post" action="/cart/target">
+      {% include "_csrf.html" %}
       <label>Daily target
         <input type="number" name="target" value="{{ target }}" min="500" max="6000" step="50">
       </label>
@@ -87,6 +90,7 @@
             <div class="card-actions">
               {% set is_fav = s.id in favorites %}
               <form class="inline" method="post" action="/favorites/toggle">
+                {% include "_csrf.html" %}
                 <input type="hidden" name="item_id" value="{{ s.id }}">
                 <input type="hidden" name="next" value="/cart">
                 <button type="submit" class="fav-btn{% if is_fav %} is-active{% endif %}"
@@ -97,6 +101,7 @@
                 </button>
               </form>
               <form method="post" action="/cart/add">
+                {% include "_csrf.html" %}
                 <input type="hidden" name="item_id" value="{{ s.id }}">
                 <button type="submit">Add</button>
               </form>
