@@ -97,7 +97,13 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   "my new route 404s" - check `netstat` before debugging.
 - The local `.venv` is gitignored and starts without dependencies; run
   `python -m pip install -r requirements.txt` before `pytest`. The bare system
-  `python` has no pytest either.
+  `python` has no pytest either. Without activating, use
+  `.venv\Scripts\python.exe -m pytest ...` on Windows.
+- `run.bat` installs requirements only when `.venv` is missing. After editing
+  `requirements.txt`, install into the existing venv yourself; otherwise the launcher
+  keeps serving with the old packages.
+- The suite needs no network or external services; each fixture builds a temporary
+  SQLite database.
 - `run.bat` stays ASCII with CRLF.
 
 ## The submitted documents
@@ -176,8 +182,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   Windows box with animations off report `reduce`, so the banner does not spin or
   auto-advance. That is correct: do not hard-code motion on. The carousel advance is
   deliberately not gated on the media query; only the spin and fades are.
-- **Target Python 3.13.** CI and `render.yaml` pin 3.13, and the local `.venv` is
-  3.13.15; still avoid 3.14-only syntax so the build stays green.
+- **Target Python 3.13.** CI and `render.yaml` pin 3.13, but the local `.venv` can
+  be newer, so 3.14-only syntax can pass `pytest` here and fail CI. Run the tests
+  with the venv interpreter (`.venv\Scripts\python.exe`) and keep the code 3.13-safe.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
 - Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders` and `/admin`
