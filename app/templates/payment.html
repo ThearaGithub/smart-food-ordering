@@ -31,10 +31,24 @@
     <span>{{ count }} item{% if count != 1 %}s{% endif %} &middot; {{ total_calories }} kcal</span>
     <strong>{{ total_cents | money }}</strong>
   </div>
+  {% if discount_cents %}
+    <p class="desc promo-line">
+      Subtotal {{ subtotal_cents | money }} &middot; promo <strong>{{ promo }}</strong> ({{ promo_label }})
+      &middot; you save {{ discount_cents | money }}
+    </p>
+  {% endif %}
 
   {% if error %}
     <p class="auth-error" role="alert">{{ error }}</p>
   {% endif %}
+
+  <form class="promo-form" method="post" action="/payment/promo">
+    {% include "_csrf.html" %}
+    <label for="pay-promo">Promo code</label>
+    <input id="pay-promo" type="text" name="code" value="{{ promo }}" maxlength="20"
+           placeholder="e.g. WOW5" autocomplete="off">
+    <button type="submit" class="ghost">{{ 'Remove code' if promo else 'Apply code' }}</button>
+  </form>
 
   <form method="post" action="/checkout">
     {% include "_csrf.html" %}

@@ -8,6 +8,10 @@
   <img class="detail-media" src="{{ item.image }}" alt="{{ item.name }}" width="800" height="600">
   <h1>{{ item.name }}</h1>
   <p class="sold">{{ item.id | sold }} sold</p>
+  <p class="card-meta">
+    <span class="rating" title="Average rating">&#9733; {{ item.rating_tenths | rating }}</span>
+    <span>{{ review_count }} review{% if review_count != 1 %}s{% endif %}</span>
+  </p>
   <p class="desc">{{ item.description }}</p>
   <dl class="facts">
     <div><dt>Category</dt><dd>{{ item.category }}</dd></div>
@@ -98,4 +102,47 @@
     </div>
   </section>
 {% endif %}
+
+<section class="reviews" id="reviews">
+  <h2>Reviews</h2>
+  {% if reviews %}
+    <div class="review-list">
+      {% for r in reviews %}
+        <article class="review">
+          <p class="review-head">
+            <strong>{{ r.reviewer | mask }}</strong>
+            <span class="rating">&#9733; {{ r.rating }}</span>
+          </p>
+          {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">No reviews yet. Be the first to rate this dish.</p>
+  {% endif %}
+
+  {% if user %}
+    {% if review_error %}
+      <p class="auth-error" role="alert">{{ review_error }}</p>
+    {% endif %}
+    {% set current_comment = review_comment if review_comment else (my_review.comment if my_review else '') %}
+    {% set current_rating = my_review.rating if my_review else 5 %}
+    <form class="review-form" method="post" action="/items/{{ item.id }}/reviews">
+      {% include "_csrf.html" %}
+      <label>Rating
+        <select name="rating">
+          {% for value in [5, 4, 3, 2, 1] %}
+            <option value="{{ value }}"{% if current_rating == value %} selected{% endif %}>{{ value }} star{% if value != 1 %}s{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Comment (optional)
+        <textarea name="comment" rows="3" maxlength="300" placeholder="What did you think of this dish?">{{ current_comment }}</textarea>
+      </label>
+      <button type="submit" class="primary">{{ 'Update your review' if my_review else 'Post review' }}</button>
+    </form>
+  {% else %}
+    <p><a href="/login?next=/items/{{ item.id }}">Log in</a> to write a review.</p>
+  {% endif %}
+</section>
 {% endblock %}

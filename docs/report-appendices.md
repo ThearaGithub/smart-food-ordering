@@ -40,6 +40,14 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-32 | Order again from a past order, skipping unavailable items | Should |
 | FR-33 | Collect and store delivery phone and address at checkout | Should |
 | FR-34 | Order privacy, CSRF tokens, rate limits and SMS code attempt cap | Must |
+| FR-35 | Demo promo code on the payment page and discount on the order | Should |
+| FR-36 | Admin sets an order status and the customer sees the progress steps | Should |
+| FR-37 | Fixed phone cart bar with item count and total | Should |
+| FR-38 | One review per customer and dish, with an average dish rating | Should |
+| FR-39 | Calorie goal presets and a meal tip in the cart | Could |
+| FR-40 | Recommended for you row with reasons on the home page | Should |
+| FR-41 | Restaurant owner page: own dishes, hide/show, own orders, preparing or on the way | Should |
+| FR-42 | Delivery page: orders on the way and Mark delivered | Should |
 
 Non-functional requirements: ten, in `docs/requirements-nfr.md` (menu page under
 200 ms at p95; 80% coverage gate; phone layout; SUS ≥ 85; 3NF; one-command start;

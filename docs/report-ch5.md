@@ -1,14 +1,16 @@
 # Chapter 5: Discussion
 
-## 5.1 Objectives revisited
+## 5.1 Result Discussion and Implications
+
+### 5.1.1 Objectives Revisited
 
 | # | Objective | Outcome |
 |---|---|---|
-| O1 | Requirements with priority | **Met.** 19 FR and 10 NFR, MoSCoW-prioritised, traced in `docs/rtm.md` |
+| O1 | Requirements with priority | **Met.** 42 FR and 10 NFR, MoSCoW-prioritised, traced in `docs/rtm.md` |
 | O2 | Personalised, always-available, explained recommendation | **Met.** three signals with explicit fallbacks; every suggestion carries its reason |
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** recomputed from the database at checkout, asserted by test |
-| O5 | Automated verification with a gate in CI | **Met.** 87 tests, 98% line coverage, CI fails below 80% |
+| O5 | Automated verification with a gate in CI | **Met.** 154 tests, 96% line coverage, CI fails below 80% |
 | O6 | Measured, not asserted, performance | **Met.** server-side p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke 10/10 |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
@@ -19,7 +21,7 @@ how the result should be read: everything that could be established by building,
 testing, measuring and deploying the system has been, and the one open item is
 evidence that requires participants.
 
-## 5.2 Result discussion and implications
+### 5.1.2 Result Discussion and Implications
 
 **The graded features are integrated, not bolted on.** Both features are properties
 of the ordering flow rather than separate pages: calories accumulate because the
@@ -35,7 +37,7 @@ suggestions whose reason is genuinely ambiguous ("a bit of everything"); the max
 is slightly less accurate by construction and unambiguously explainable, which is
 the trade the requirements (FR-19) ask for.
 
-## 5.3 Relation to the literature
+### 5.1.3 Relation to the Literature
 
 **Recommendation.** The system implements the item-based, implicit-feedback,
 top-N formulation described by [4] and
@@ -58,18 +60,18 @@ published failure modes, which is a stronger justification than "it seemed
 convenient".
 
 **Usability.** The instrument and threshold come from [11] and [12],
-and the protocol respects the methodological caution in §2.3 - post-task
+and the protocol respects the methodological caution in §2.3.2 - post-task
 administration with eight outside participants. The honest position in this report
 is that the *design* was informed by usability literature and the *measurement* is
 absent.
 
 **Architecture.** The choice of a server-rendered monolith over a separate API and
-SPA follows the reasoning in §2.4 and the discussion of single-node persistence in
+SPA follows the reasoning in §2.3.3 and the discussion of single-node persistence in
 [14]. It is a smaller solution than the
 literature's default for interactive products, and it is justified by the audience:
 a system that a grader, a supervisor or a teammate can run with one command.
 
-## 5.4 Challenges and findings
+## 5.2 Challenges and Findings
 
 **Measurement corrected a conclusion.** The first benchmark suggested the
 performance target was breached at 182 ms p95. Measuring the application's own time
@@ -91,7 +93,7 @@ survive a deployment. For a demonstration environment this is acceptable and is
 documented; for a production system it means the persistence layer has to move to a
 managed database, which is a design consequence, not a deployment detail.
 
-## 5.5 Limitations
+### 5.2.1 Limitations
 
 These are limitations of the delivered system, not of the report's honesty about it.
 

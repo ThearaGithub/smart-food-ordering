@@ -113,3 +113,35 @@ def test_unavailable_item_cannot_be_added(client, ids, conn):
 
 def test_empty_cart_page(client):
     assert "Your cart is empty" in client.get("/cart").text
+
+
+def test_calorie_presets_and_meal_tip(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    page = client.get("/cart")
+    assert "Light 1500" in page.text
+    assert "Normal 2000" in page.text
+    assert "High 2500" in page.text
+    assert "You have 1300 kcal left." in page.text
+    client.post("/cart/target", data={"target": 1500}, follow_redirects=True)
+    page = client.get("/cart")
+    assert "800 kcal left of your 1500 kcal target" in page.text
+    assert "You have 800 kcal left." in page.text
+    assert "ghost is-active" in page.text
+
+
+def test_meal_tip_warns_when_over_target(client, ids):
+    add(client, ids("Lok Lak Beef"))
+    add(client, ids("Grilled Chicken Rice"))
+    client.post("/cart/target", data={"target": 1000}, follow_redirects=True)
+    page = client.get("/cart")
+    assert "You are 350 kcal over your 1000 kcal target." in page.text
+    assert "meal-tip over" in page.text
+
+
+def test_sticky_cart_bar_shows_count_and_total(client, ids):
+    assert 'class="cart-bar"' not in client.get("/").text
+    add(client, ids("Lok Lak Beef"))
+    page = client.get("/")
+    assert 'class="cart-bar"' in page.text
+    assert "1 item" in page.text
+    assert "$5.50" in page.text

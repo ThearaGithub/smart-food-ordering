@@ -69,6 +69,36 @@
   </div>
 </section>
 
+{% if recommendations %}
+<section class="for-you" aria-label="Recommended for you">
+  <div class="restaurants-head">
+    <h2>Recommended for you</h2>
+  </div>
+  <div class="grid">
+    {% for s, reason in recommendations %}
+      <article class="card slim suggest-card">
+        <a class="card-media" href="/items/{{ s.id }}" tabindex="-1" aria-hidden="true">
+          <img class="suggest-thumb" src="{{ s.image }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+        </a>
+        <div class="card-head">
+          <h3><a href="/items/{{ s.id }}">{{ s.name }}</a></h3>
+          <span class="cal">{{ s.calories }} kcal</span>
+        </div>
+        <p class="reason">{{ reason }}</p>
+        <div class="card-foot">
+          <span class="price">{{ s.price_cents | money }}</span>
+          <form method="post" action="/cart/add">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="item_id" value="{{ s.id }}">
+            <button type="submit">Add</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <div class="menu-layout">
   <aside class="menu-aside" aria-label="Filters">
     <h2 class="filters-title">Filters</h2>

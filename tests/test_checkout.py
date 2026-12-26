@@ -228,3 +228,77 @@ def test_admin_lists_orders_and_toggles_availability(admin_client, ids):
 
     admin_client.post(f"/admin/items/{mango}/availability", data={"available": 1}, follow_redirects=True)
     assert "Mango Sticky Rice" in admin_client.get("/").text
+
+
+def test_promo_code_lowers_the_total(client, ids):
+    beef = ids("Lok Lak Beef")
+    client.post("/cart/add", data={"item_id": beef, "quantity": 1}, follow_redirects=True)
+    page = client.post("/payment/promo", data={"code": "wow5"}, follow_redirects=True)
+    assert "$0.50 off" in page.text
+    assert "$5.00" in page.text
+    placed = client.post(
+        "/checkout",
+        data={"payment_method": "ACLEDA", **DELIVERY},
+        follow_redirects=True,
+    )
+    assert "Promo <strong>WOW5</strong> saved $0.50" in placed.text
+    assert "$5.00 &middot;" in placed.text
+
+
+def test_percent_promo_unknown_code_and_removal(client, ids):
+    beef = ids("Lok Lak Beef")
+    client.post("/cart/add", data={"item_id": beef, "quantity": 1}, follow_redirects=True)
+    page = client.post("/payment/promo", data={"code": "SAVE10"}, follow_redirects=True)
+    assert "10% off" in page.text
+    assert "$4.95" in page.text
+    bad = client.post("/payment/promo", data={"code": "NOPE"}, follow_redirects=True)
+    assert "That promo code is not valid." in bad.text
+    cleared = client.post("/payment/promo", data={"code": ""}, follow_redirects=True)
+    assert "$5.50" in cleared.text
+    assert "10% off" not in cleared.text
+
+
+def test_order_status_changes_only_by_admin(admin_client, client, ids):
+    order(client, ids("Fish Amok"))
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
+    url = f"/orders/{row['id']}"
+    assert client.post(
+        f"/admin/orders/{row['id']}/status",
+        data={"status": "preparing", "next": url},
+        follow_redirects=False,
+    ).status_code == 403
+    done = admin_client.post(
+        f"/admin/orders/{row['id']}/status",
+        data={"status": "on the way", "next": url},
+        follow_redirects=True,
+    )
+    assert "status <span class=\"status\">on the way</span>" in done.text
+    assert "on the way" in client.get(url).text
+    assert "on the way" in client.get("/orders").text
+
+
+def test_order_status_rejects_unknown_status(admin_client, client, ids):
+    order(client, ids("Fish Amok"))
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
+    page = admin_client.post(
+        f"/admin/orders/{row['id']}/status",
+        data={"status": "lost in space", "next": "/admin"},
+        follow_redirects=True,
+    )
+    assert page.status_code == 400
+    assert "Choose a valid order status." in page.text
+    missing = admin_client.post(
+        "/admin/orders/9999/status",
+        data={"status": "preparing", "next": "/admin"},
+        follow_redirects=True,
+    )
+    assert missing.status_code == 404
+
+
+def test_order_page_lists_status_steps(client, ids):
+    page = order(client, ids("Fish Amok"))
+    assert "status-steps" in page.text
+    for step in ("placed", "preparing", "on the way", "delivered"):
+        assert step in page.text

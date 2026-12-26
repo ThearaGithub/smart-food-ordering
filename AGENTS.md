@@ -20,15 +20,18 @@ Entrypoints:
   first start).
 - `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, the
   PBKDF2 password helpers (`hash_password` / `verify_password`), favorites and
-  the auth-event throttle helpers.
+  the auth-event throttle helpers, and the `ensure_restaurants` / `ensure_staff`
+  helpers that add new demo rows to an existing database on every start.
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
 - `app/sms.py`: phone normalization, 6-digit code generation and Sent SMS sending.
   Without `SENT_API_KEY`/`SENT_PROJECT_ID` it runs in demo mode: the code is
   logged and shown on the login page.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: 12 server-rendered pages, one
-  stylesheet. `login.html` holds both tabs: Log in by SMS (phone then code) and
-  Log in by password (phone and password). `reset.html` sets or resets a
+- `app/templates/`, `app/static/style.css`: 13 page templates plus `base.html` and
+  the `_csrf.html` partial, one stylesheet. `owner.html` is the restaurant owner
+  page and `delivery.html` the delivery page (FR-41, FR-42). `login.html` holds both
+  tabs: Log in by SMS (phone then code) and
+  Log in by password (phone or username, and password). `reset.html` sets or resets a
   password after an SMS code. `_csrf.html` is the hidden token included in every
   POST form. `payment.html` is the payment and delivery page, `error.html` the
   styled 400/403/404/409 page, `favorites.html` the favorites list.
@@ -61,8 +64,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 129 tests, must stay green
-python -m pytest --cov=app           # 773 statements, 25 missed, 97%; CI fails below 80%
+python -m pytest                     # 154 tests, must stay green
+python -m pytest --cov=app           # 996 statements, 35 missed, 96%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -76,6 +79,7 @@ pip install python-docx pillow python-pptx
 python scripts/build_report_figures.py   # docs/report/figures/architecture.png
 python scripts/build_report.py           # docs/report/Group06_Final_Report.docx (53 pages)
 python scripts/build_slides.py           # docs/slides/Group06_Smart_Food_Ordering.pptx
+python scripts/build_requirements_docs.py # docs/requirements-fr.docx, docs/requirements-nfr.docx
 python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_forms.docx
 ```
 
@@ -85,7 +89,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - Nothing loads `.env` (no `python-dotenv`). Export real variables; `.env.example` is
   documentation only.
 - One database file per stage: `data/food-dev.db`, `food-uat.db`, `food-prod.db`,
-  re-seeded on start, gitignored. Never commit a database, `SECRET_KEY` or `.env`.
+  gitignored. `init_db()` runs on every start: it seeds only when `items` is empty,
+  keeps existing data and applies `_migrate()`. Render's free plan has no disk, so UAT
+  re-seeds on every deploy or restart. Never commit a database, `SECRET_KEY` or `.env`.
 - The agent shell is **Git Bash on Windows** (`C:\Program Files\Git\bin\bash.exe`),
   so use POSIX syntax and forward slashes. Export env vars with `FOOD_ENV=uat
   SECRET_KEY=x python ...` in bash; PowerShell uses `$env:FOOD_ENV="uat"`. Kill a
@@ -94,7 +100,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   `taskkill /PID <pid> /F`.
 - Run `uvicorn` as a background process; a long-lived foreground run hangs on the
   open pipe. A stale listener keeps answering with the old code, which looks like
-  "my new route 404s" - check `netstat` before debugging.
+  "my new route 404s" - check `netstat` before debugging. A server without
+  `--reload` re-reads templates but not `.py` files: new HTML can show while new
+  routes and seed rows are missing. Restart it after any `app/*.py` change.
 - The local `.venv` is gitignored and starts without dependencies; run
   `python -m pip install -r requirements.txt` before `pytest`. The bare system
   `python` has no pytest either. Without activating, use
@@ -128,12 +136,15 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Sources of truth
 
-- **Requirements:** `docs/requirements.md` (FR-01...FR-34, NFR-01...NFR-10). Add the
+- **Requirements:** `docs/requirements.md` (FR-01...FR-42, NFR-01...NFR-10). Add the
   requirement there first, then code, then a row in `docs/rtm.md`. The course
-  templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`.
+  templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`;
+  `scripts/build_requirements_docs.py` renders them to
+  `docs/requirements-fr.docx` and `docs/requirements-nfr.docx`.
 - **Traceability:** `docs/rtm.md`. A feature without a test row is not done.
 - **Schema:** `docs/erd.md` (ERD and the 1NF/2NF/3NF argument move with any schema
-  change). It covers `users` and the item sort/filter columns; `items.tags` is the
+  change). It covers `users`, `restaurants`, `items.restaurant_id` and the item
+  sort/filter columns; `items.tags` is the
   one documented normalisation deviation.
 - **Environments:** `docs/environments.md` plus `app/config.py`. A setting that
   differs between stages goes there, never inline in a route.
@@ -162,9 +173,11 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   (`test_menu.py::test_hiding_the_last_item_of_a_category_refreshes_the_nav`).
 - **Schema changes must be additive in `db._migrate()`.** `CREATE TABLE IF NOT EXISTS`
   does not alter an existing `data/*.db`; add a column with `ALTER TABLE` plus a
-  backfill. That is how `items.image` and the sort/filter columns
-  (`rating_tenths`, `delivery_mins`, `distance_m`) shipped. A fresh seed hides the
-  bug; an existing dev database does not.
+  backfill. That is how `items.image`, the sort/filter columns
+  (`rating_tenths`, `delivery_mins`, `distance_m`) and `items.restaurant_id` shipped.
+  New tables come from `SCHEMA` (`CREATE TABLE IF NOT EXISTS`), new demo rows from
+  the `ensure_*()` helpers. A fresh seed hides the bug; an existing dev database
+  does not.
 - **Menu sort values are whitelisted in `db.SORTS`** (`relevance`, `fastest`,
   `distance`, `top_rated`); never interpolate an unknown `sort` query value into SQL.
   Ratings are integer tenths (`46` displays as `4.6`); the Jinja `rating` / `distance`
@@ -182,12 +195,13 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   Windows box with animations off report `reduce`, so the banner does not spin or
   auto-advance. That is correct: do not hard-code motion on. The carousel advance is
   deliberately not gated on the media query; only the spin and fades are.
-- **Target Python 3.13.** CI and `render.yaml` pin 3.13, but the local `.venv` can
-  be newer, so 3.14-only syntax can pass `pytest` here and fail CI. Run the tests
-  with the venv interpreter (`.venv\Scripts\python.exe`) and keep the code 3.13-safe.
+- **Target Python 3.13.** CI and `render.yaml` pin 3.13, and the local `.venv` is
+  3.13.15. Run the tests with the venv interpreter (`.venv\Scripts\python.exe`);
+  the system `python` has no pytest. Keep the code 3.13-safe.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
-- Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders` and `/admin`
+- Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders`, `/admin`,
+  `/owner` and `/delivery`
   require an account, and guests are redirected to `/login` (including on POST, so
   a guest Add still opens the login page). `/favorites` and the favorite hearts are
   public; for a signed-in account favorites live in the `favorites` table, and for
@@ -197,6 +211,15 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   admin screen is limited to `role = 'admin'`; the account is seeded from
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
   password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
+- **Owner and delivery are roles, not extra screens.** `/owner` needs
+  `role = 'owner'` and reads the restaurant linked by `restaurants.owner_user_id`;
+  an owner acts only on its own dishes and on orders that contain one of those
+  dishes, and may set the status to `preparing` or `on the way` only. `/delivery`
+  needs `role = 'delivery'`; it lists `on the way` orders and can only move one
+  to `delivered`. The demo accounts are seeded from `OWNER_USERNAME` /
+  `OWNER_PASSWORD` (default `owner` / `owner123`) and `DELIVERY_USERNAME` /
+  `DELIVERY_PASSWORD` (default `delivery` / `delivery123`); the owner is linked
+  to Khmer Kitchen when no restaurant has an owner. A customer gets 403 on both pages.
 - **Every POST route calls `check_csrf`** and every POST form includes
   `_csrf.html`; tests send the token as the `X-CSRF-Token` header (the middleware
   echoes the session token on every response, and `tests/conftest.py` sets the
@@ -231,7 +254,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - Test fixtures live in `tests/conftest.py`: `client` is signed in as a fresh
   customer, `admin_client` as the seeded admin, `guest` is signed out, `conn` is a
   raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
-  calls `db.init_db(force=True)`.
+  calls `db.init_db(force=True)`. `tests/test_roles.py::login_as` opens a staff client
+  without re-seeding; do not call `db.init_db(force=True)` after placing an order in
+  that test.
 
 ## `wownow-rebuild/` (not part of the graded app)
 
@@ -265,7 +290,7 @@ the report, and do not point the FastAPI app at it.
 
 ## Status: do not overclaim
 
-Delivered: FR-01...FR-34 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+Delivered: FR-01...FR-42 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
@@ -277,10 +302,17 @@ delivery / distance / top rated, plus cuisines) as FR-20 to FR-23; the payment
 page, styled error pages, top bar location picker, dish favorites, demo amount
 sold and the scrollable restaurant bar as FR-24 to FR-29; SMS password reset,
 account favorites, order again, delivery details, and order privacy plus CSRF
-and rate-limit hardening as FR-30 to FR-34. Keep those rows and the tests in step
-when the flows change. The generated `.docx` and `.pptx` were built
-before FR-24 to FR-29, so they trail the code until `build_report.py` and
-`build_slides.py` run again.
+and rate-limit hardening as FR-30 to FR-34; a demo promo code at checkout, admin
+order status, a sticky phone cart bar, dish reviews with an average rating,
+calorie goal presets with a meal tip and a Recommended for you row on the home
+page as FR-35 to FR-40; a restaurant owner role with its own restaurant page
+and a delivery role with an on-the-way list as FR-41 and FR-42. Keep those rows
+and the tests in step
+when the flows change. The generated `.docx` and `.pptx` were rebuilt after FR-24 to FR-34 (129 tests,
+97% coverage, 34 FRs) and the DOCX table of contents was updated in Word; they do
+not yet include FR-35 to FR-42, and neither do `docs/requirements-fr.docx` and
+`docs/requirements-nfr.docx`. Rerun `build_report.py`, `build_slides.py` and
+`build_requirements_docs.py`, then update the DOCX TOC field.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).

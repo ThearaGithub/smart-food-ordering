@@ -66,6 +66,24 @@ def admin_password() -> str:
     return os.environ.get("ADMIN_PASSWORD", "admin123")
 
 
+def owner_username() -> str:
+    return os.environ.get("OWNER_USERNAME", "owner").strip() or "owner"
+
+
+def owner_password() -> str:
+    """Demo restaurant owner password; set OWNER_PASSWORD in any real deployment."""
+    return os.environ.get("OWNER_PASSWORD", "owner123")
+
+
+def delivery_username() -> str:
+    return os.environ.get("DELIVERY_USERNAME", "delivery").strip() or "delivery"
+
+
+def delivery_password() -> str:
+    """Demo delivery password; set DELIVERY_PASSWORD in any real deployment."""
+    return os.environ.get("DELIVERY_PASSWORD", "delivery123")
+
+
 def sms_api_key() -> str:
     return os.environ.get("SENT_API_KEY", "").strip()
 

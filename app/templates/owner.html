@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>{{ restaurant.name }}</h1>
+<p class="desc">
+  {{ restaurant.cuisine }} &middot; {{ restaurant.delivery_mins }} min &middot;
+  {{ restaurant.distance_m | distance }} &middot; rating {{ restaurant.rating_tenths | rating }}
+</p>
+<p class="warn">Restaurant owner account. You see only the dishes and orders of this restaurant.</p>
+
+<h2>Your dishes</h2>
+<table class="table">
+  <thead>
+    <tr><th>Dish</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th></tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.calories }} kcal</td>
+        <td>{{ item.price_cents | money }}</td>
+        <td>
+          <form class="inline" method="post" action="/owner/items/{{ item.id }}/availability">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
+            <button type="submit" class="ghost {% if not item.available %}danger{% endif %}">
+              {% if item.available %}Hide{% else %}Show{% endif %}
+            </button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Orders with your dishes</h2>
+{% if orders %}
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>Customer</th><th>Placed</th><th>Your dishes</th><th>Status</th><th>Set status</th></tr>
+    </thead>
+    <tbody>
+      {% for order, lines in orders %}
+        <tr>
+          <td>#{{ order.id }}</td>
+          <td>{{ order.customer_name }}</td>
+          <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
+          <td>
+            {% for line in lines %}
+              {{ line.name }} &times; {{ line.quantity }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </td>
+          <td><span class="status">{{ order.status }}</span></td>
+          <td>
+            <form class="inline status-form" method="post" action="/owner/orders/{{ order.id }}/status">
+              {% include "_csrf.html" %}
+              <select name="status" aria-label="Status for order {{ order.id }}">
+                {% for step in owner_statuses %}
+                  <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="ghost">Set</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="desc">No orders with your dishes yet.</p>
+{% endif %}
+{% endblock %}

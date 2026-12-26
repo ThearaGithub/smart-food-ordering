@@ -1,6 +1,6 @@
 # Chapter 1: Introduction
 
-## 1.1 Background
+## 1.1 Background to the Study
 
 Ordering food is now mostly a software interaction: a customer reads a menu on a
 screen, builds a basket, and pays without speaking to anyone. Small food
@@ -37,7 +37,7 @@ exists to make those two features meaningful - a menu to recommend from, a cart
 whose calories can be counted, and a checkout that produces the order the counter
 describes.
 
-## 1.2 Problem statement
+## 1.2 Problem Statement
 
 A customer choosing a meal on a phone faces three questions that a paper menu
 answers badly:
@@ -57,7 +57,7 @@ fourth incidentally, through an order history and an admin view. It does **not**
 attempt payments, delivery or kitchen workflow; those are out of scope and listed
 as such in `docs/requirements.md`.
 
-## 1.3 Objectives
+## 1.3 Aim and Objectives of the Study
 
 **General objective.** Design, implement, test and deploy a web-based food
 ordering system that recommends dishes to a customer and counts the calories of
@@ -67,16 +67,27 @@ the whole order, with evidence that it works.
 
 | # | Objective | How it is evidenced |
 |---|---|---|
-| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 23 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
+| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 42 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 87 tests, 98% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 154 tests, 96% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
 
-## 1.4 Scope
+## 1.4 Rationale of the Study
+
+- **For the customer**, the cost of knowing what an order contains in money and
+  calories drops to zero, because it is computed while they shop.
+- **For a small vendor**, the system replaces a comment thread with a record: which
+  dishes sell, what an order is worth, when it was placed.
+- **For the group**, the project is a worked example of the engineering the course
+  assesses: requirements with traceability, a justified architecture, automated
+  tests, measured performance, a deployment that is verified from outside, and a
+  usability evaluation rather than an opinion about usability.
+
+## 1.5 Limitation and Scope
 
 **In scope.** A server-rendered web application with: a menu of sixteen Cambodian
 dishes with photos, search, category filtering and a sort rail, item pages, a
@@ -98,17 +109,11 @@ presentation work, not graded features, and are built so that the application
 still works completely without them: the photo is plain HTML, and the 3D viewer
 fails back to it.
 
-## 1.5 Significance
-
-- **For the customer**, the cost of knowing what an order contains in money and
-  calories drops to zero, because it is computed while they shop.
-- **For a small vendor**, the system replaces a comment thread with a record: which
-  dishes sell, what an order is worth, when it was placed.
-- **For the group**, the project is a worked example of the engineering the course
-  assesses: requirements with traceability, a justified architecture, automated
-  tests, measured performance, a deployment that is verified from outside, and a
-  usability evaluation rather than an opinion about usability.
-
+**Limitations.** The evaluation is single-node: performance is measured on one
+laptop and on a free Render instance, not under production load. The
+recommendation quality cannot be measured with twelve historical orders, and
+usability is not yet measured with real participants. UAT storage is ephemeral,
+and there is no backup or recovery procedure yet.
 ## 1.6 Approach
 
 The work followed a lightweight incremental process rather than a single
@@ -127,7 +132,7 @@ session cart. There is no frontend build step and no ORM, so the whole system ca
 be read, reproduced and explained in the report - which is part of what the
 assessment asks for.
 
-## 1.7 Structure of this report
+## 1.7 Structure of the Study
 
 - **Chapter 2** reviews the literature this system draws on: recommender systems
   and their explainability, calorie tracking, usability evaluation, and the web
@@ -142,6 +147,3 @@ assessment asks for.
 - **Chapter 6** closes the report: a summary of the study, the conclusions drawn,
   and future work.
 
-- Choe, E. K., Lee, N. B., Lee, B., Pratt, W., & Kientz, J. A. (2014). Understanding quantified-selfers' practices in collecting and exploring personal data. *Proceedings of CHI '14*.
-- Cordeiro, F., Epstein, D. A., Thomaz, E., Bales, E., Jagannathan, A. K., Abowd, G. D., & Fogarty, J. (2015). Barriers and negative nudges: Exploring challenges in food journaling. *Proceedings of CHI '15*.
-- Ricci, F., Rokach, L., & Shapira, B. (Eds.). (2015). *Recommender Systems Handbook* (2nd ed.). Springer.

@@ -65,7 +65,7 @@ def test_password_login_does_not_create_an_account_for_an_unknown_phone(guest):
         data={"phone": "012345678", "password": "secret123"},
         follow_redirects=True,
     )
-    assert "Wrong phone number or password" in page.text
+    assert "Wrong phone or username, or wrong password" in page.text
     page = guest.get("/cart", follow_redirects=False)
     assert page.status_code == 303
 
@@ -73,12 +73,12 @@ def test_password_login_does_not_create_an_account_for_an_unknown_phone(guest):
 def test_password_login_rejects_a_wrong_password(guest):
     make_account()
     page = guest.post("/login", data={"phone": "012345678", "password": "wrong-one"})
-    assert "Wrong phone number or password" in page.text
+    assert "Wrong phone or username, or wrong password" in page.text
 
 
 def test_password_login_rejects_an_unknown_non_phone_identifier(guest):
     page = guest.post("/login", data={"phone": "nobody", "password": "secret123"})
-    assert "Wrong phone number or password" in page.text
+    assert "Wrong phone or username, or wrong password" in page.text
 
 
 def test_password_login_locks_after_five_wrong_tries(guest):
@@ -233,7 +233,7 @@ def test_reset_replaces_a_forgotten_password(guest):
     )
     assert "Password saved" in page.text
     old = guest.post("/login", data={"phone": "012345678", "password": "secret123"})
-    assert "Wrong phone number or password" in old.text
+    assert "Wrong phone or username, or wrong password" in old.text
     page = guest.post(
         "/login",
         data={"phone": "012345678", "password": "changed123"},

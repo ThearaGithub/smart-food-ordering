@@ -18,13 +18,13 @@
 
     {% if mode == "password" %}
       <h1>Log in by password</h1>
-      <p class="auth-lead">Use your phone number and password.</p>
+      <p class="auth-lead">Use your phone number or username, and your password.</p>
       <form class="auth-form" method="post" action="/login">
         {% include "_csrf.html" %}
         <input type="hidden" name="next" value="{{ next }}">
-        <label for="login-phone">Phone number</label>
-        <input id="login-phone" type="tel" name="phone" value="{{ phone or '' }}"
-               inputmode="tel" autocomplete="tel" required autofocus>
+        <label for="login-phone">Phone number or username</label>
+        <input id="login-phone" type="text" name="phone" value="{{ phone or '' }}"
+               autocomplete="username" autocapitalize="none" required autofocus>
         <label for="login-password">Password</label>
         <input id="login-password" type="password" name="password"
                minlength="6" autocomplete="current-password" required>

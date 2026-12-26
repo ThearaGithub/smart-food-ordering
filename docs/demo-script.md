@@ -105,9 +105,9 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `87 passed`, coverage `98%`, a few seconds.
+**Expected:** `154 passed`, coverage `96%`, about 90 seconds.
 
-> "Eighty-seven tests, 98% coverage, and CI fails the build below 80%. The whole flow is
+> "One hundred and fifty-four tests, 96% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that
 > covers it."
 

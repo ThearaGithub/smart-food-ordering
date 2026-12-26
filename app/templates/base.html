@@ -43,6 +43,8 @@
           <a href="/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
           <a href="/orders">Orders</a>
           {% if user and user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
+          {% if user and user.role == "owner" %}<a href="/owner">Restaurant</a>{% endif %}
+          {% if user and user.role == "delivery" %}<a href="/delivery">Delivery</a>{% endif %}
           {% if user %}
             <form class="nav-form" method="post" action="/logout">
               {% include "_csrf.html" %}
@@ -95,6 +97,14 @@
   <footer>
     Group 06 &middot; Project Practicum I &middot; FastAPI + SQLite
   </footer>
+
+  {% if cart_count %}
+    <a class="cart-bar" href="/cart" aria-label="View cart">
+      <span class="cart-bar-count">{{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span>
+      <span class="cart-bar-total">{{ cart_total_cents | money }}</span>
+      <span class="cart-bar-btn">View cart</span>
+    </a>
+  {% endif %}
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="{{ url_for('static', path='js/location.js') }}" defer></script>

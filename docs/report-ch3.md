@@ -33,7 +33,7 @@ Requirements were derived from three inputs: the course sheet (the two graded
 features), the ordering domain (what a customer has to do to place an order) and
 the deployment requirement (the system must be demonstrable by someone else).
 
-The output is `docs/requirements.md`: **23 functional** requirements, FR-01 … FR-23,
+The output is `docs/requirements.md`: **42 functional** requirements, FR-01 … FR-42,
 and **10 non-functional** requirements, NFR-01 … NFR-10. Each has an identifier, a
 testable statement and a MoSCoW priority. The two graded features are visible in
 the numbering: FR-07 … FR-09 are the calorie counter, FR-10 … FR-13 and FR-19 are
@@ -70,25 +70,28 @@ browser ──HTTP──► uvicorn ──► FastAPI app
 ![Figure 3.1 - Component and request flow, including the health endpoint, the scheduled probe and the two-stage deployment.](report/figures/architecture.png)
 
 There is no frontend build step, no ORM, no message queue and no second service.
-This is a deliberate trade-off, stated in §2.4: it maximises reproducibility for
+This is a deliberate trade-off, stated in §2.3.3: it maximises reproducibility for
 whoever assesses the project and keeps every mechanism inside the report's scope.
 
 ### 3.3.2 Modules and responsibilities
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 13 routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 154 statements |
-| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 112 statements |
+| `app/main.py` | 25 routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 443 statements |
+| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 206 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 30 statements |
-| `app/templates/` | 11 Jinja templates, one shared base | - |
+| `app/sms.py` | phone normalization, 6-digit codes, Sent SMS delivery | 23 statements |
+| `app/templates/` | 11 page templates, one shared base, CSRF partial | - |
 | `app/static/` | one stylesheet, dish photos, two optional scripts | - |
 
-The route table is the interface: `GET /` (menu with search and category),
-`GET /items/{id}`, `POST /cart/add`, `GET /cart`, `POST /cart/update`,
-`POST /cart/remove`, `POST /cart/target`, `GET /payment`, `POST /checkout`, `GET /orders`,
-`GET /orders/{id}`, `GET /admin`, `POST /admin/items/{id}/availability`,
-`GET /health`.
+The route table is the interface: `GET /`, `GET /items/{id}`, `GET /login`,
+`POST /login/sms/request`, `POST /login/sms/verify`, `POST /login`,
+`GET /reset`, `POST /reset/request`, `POST /reset/verify`, `POST /logout`,
+`POST /favorites/toggle`, `GET /favorites`, `POST /cart/add`, `GET /cart`,
+`POST /cart/update`, `POST /cart/remove`, `POST /cart/target`, `GET /payment`,
+`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/reorder`,
+`GET /admin`, `POST /admin/items/{id}/availability`, `GET /health`.
 
 ### 3.3.3 Request flow for the menu page
 
@@ -101,7 +104,7 @@ The route table is the interface: `GET /` (menu with search and category),
    the benchmark reads (§3.9).
 
 The category cache exists because the first measurement found a connection leak and
-a per-render `SELECT DISTINCT` (§4.7). Invalidation is explicit: writes to `items`
+a per-render `SELECT DISTINCT` (§4.4). Invalidation is explicit: writes to `items`
 call `db.invalidate_menu_cache()`, and a test covers the resulting stale-navigation
 bug.
 
@@ -124,14 +127,18 @@ machine that has never seen the CDN.
 
 ## 3.4 Data model
 
-Six tables (`docs/erd.md`):
+Ten tables (`docs/erd.md`):
 
 | Table | Purpose | Key |
 |---|---|---|
-| `users` | one row per account: phone number (or admin username), PBKDF2 hash, role | `id` |
+| `users` | one row per account: phone number (or staff username), PBKDF2 hash, role | `id` |
 | `sms_codes` | one pending SMS verification code per phone, with expiry | `phone` |
+| `auth_events` | timestamped throttle keys for SMS requests and failed logins | `id` |
 | `customers` | one row per ordering identity, matched to a username | `id` |
-| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability | `id` |
+| `favorites` | the dishes saved by each account | `(user_id, item_id)` |
+| `reviews` | one 1 to 5 star review per customer and dish | `id` |
+| `restaurants` | the demo restaurants and the owner account linked to each | `id` |
+| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability, restaurant | `id` |
 | `orders` | one row per placed order, with totals, payment method and status | `id` |
 | `order_items` | the lines of an order | `(order_id, item_id)` |
 
@@ -207,7 +214,7 @@ All three signals are single SQL queries over the order tables; there is no mode
 no training step and no background job. On the seeded database the item page - the
 heaviest page, because it also recommends - costs 5.2 ms p50 locally
 (`docs/performance.md`). A learned ranker would add a fitting pipeline for accuracy
-that a sixteen-dish catalogue cannot use; that is stated as future work in §5.5.
+that a sixteen-dish catalogue cannot use; that is stated as future work in §5.2.1.
 
 ## 3.6 Calorie counter
 
@@ -264,9 +271,9 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 87 tests run in under eight seconds, which is fast enough to run on every save.
-- Coverage of `app/` is **98%** (476 statements, 11 missed) and CI fails below 80%
-  (NFR-02). The three uncovered lines are the `lifespan` fallbacks, not logic.
+- 154 tests run in about 90 seconds, fast enough to run before every commit.
+- Coverage of `app/` is **96%** (996 statements, 35 missed) and CI fails below 80%
+  (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
 
@@ -285,7 +292,7 @@ The important methodological point is **what is measured**:
 
 This distinction was learned the hard way: the first benchmark reported 182 ms p95
 and appeared to breach the target, when the application's own time was about 4 ms
-(§4.6). The same script was later used over the public internet against the
+(§4.3.4). The same script was later used over the public internet against the
 deployed instance, where round-trip time (~140 ms) is network, not application.
 
 ## 3.10 Deployment and operations
@@ -325,16 +332,16 @@ scores plus mean and standard deviation.
 
 **Status.** The instrument, protocol and scorer are complete; the sessions have not
 been run, so no score is reported anywhere in this document. A score without
-administered tasks would not be evidence (§2.3).
+administered tasks would not be evidence (§2.3.2).
 
-## 3.12 Tools and workflow
+## 3.12 Tools and Technologies
 
 | Concern | Choice | Note |
 |---|---|---|
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | SQLite via the `sqlite3` module | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 87 tests, 98% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 154 tests, 96% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |

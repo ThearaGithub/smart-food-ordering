@@ -28,10 +28,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-129 passed
+154 passed
 
 $ python -m pytest --cov=app
-TOTAL    773 stmts    25 miss    97%
+TOTAL    996 stmts    35 miss    96%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -44,8 +44,10 @@ phone number by SMS code or by phone number and password. New accounts verify
 the phone with an SMS code; a forgotten password is replaced the same way on
 `/reset`. SMS uses Sent when `SENT_API_KEY` and `SENT_PROJECT_ID` are set;
 otherwise demo mode shows the code on the page. Still out of scope: real
-payments and delivery tracking. The seeded admin account is `admin` /
-`admin123`; set `ADMIN_PASSWORD` before a real deployment.
+payments and live delivery tracking; order status is changed by hand. The seeded
+staff accounts are `admin` / `admin123`, `owner` / `owner123` (Khmer Kitchen)
+and `delivery` / `delivery123`; set `ADMIN_PASSWORD`, `OWNER_PASSWORD` and
+`DELIVERY_PASSWORD` before a real deployment.
 
 ## Stages
 
@@ -81,7 +83,7 @@ seeded on first start, in `data/food-dev.db` (ignored by git).
 Tests:
 
 ```bash
-python -m pytest                # 129 tests
+python -m pytest                # 154 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -125,7 +127,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | SQLite, schema and seed created on startup, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 129 tests, 97% line coverage |
+| Tests | pytest + httpx TestClient, 154 tests, 96% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -137,13 +139,13 @@ and no database server to install. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: menu, item, cart, checkout, orders, admin, reset, /health
+  main.py            routes: menu, item, cart, checkout, orders, admin, owner, delivery, reset, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
   sms.py             phone normalisation, SMS codes, Sent sender with demo mode
   config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, login, reset, payment, order, orders,
-                     favorites, admin, error, _csrf
+                     favorites, admin, owner, delivery, error, _csrf
   static/style.css   one stylesheet, responsive below 560px
   static/js/         banner3d.js (decorative), reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
@@ -154,9 +156,9 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               129 tests over routes, config and the scripts
+tests/               154 tests over routes, config and the scripts
 docs/
-  requirements.md    34 functional, 10 non-functional requirements, MoSCoW
+  requirements.md    42 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
   erd.md             ERD plus the 1NF/2NF/3NF argument
   deploy.md          Render runbook: import, verify, monitor, troubleshooting

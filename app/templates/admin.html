@@ -19,7 +19,18 @@
         <td>{{ order.total_calories }} kcal</td>
         <td>{{ order.total_cents | money }}</td>
         <td>{{ order.payment_method }}</td>
-        <td><span class="status">{{ order.status }}</span></td>
+        <td>
+          <form class="inline status-form" method="post" action="/admin/orders/{{ order.id }}/status">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="next" value="/admin">
+            <select name="status" aria-label="Status for order {{ order.id }}">
+              {% for step in statuses %}
+                <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="ghost">Set</button>
+          </form>
+        </td>
       </tr>
     {% endfor %}
   </tbody>

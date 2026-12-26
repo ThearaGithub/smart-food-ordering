@@ -1,10 +1,6 @@
 # Chapter 2: Literature Review
 
-> **Note to the group.** The sources below are real, published works and are cited
-> by author and year in the text. Before submission, check each entry against a
-> library or publisher copy for edition, page range and DOI, and reformat the list
-> to the RUPP template. Add any local (Cambodian) studies your supervisor expects;
-> none are invented here.
+## 2.1 Overview of the Research Topic
 
 This chapter reviews four bodies of work that the system depends on:
 recommendation algorithms and their explainability, calorie awareness in food
@@ -13,9 +9,9 @@ architecture and process choices behind a small web application. It ends by
 stating what this project borrows, what it deliberately rejects, and where the gap
 it fills actually lies.
 
-## 2.1 Recommender systems
+## 2.2 Key Theories and Models
 
-### 2.1.1 The three families
+### 2.2.1 The three families
 
 Recommender systems are usually described in three families
 ([3]):
@@ -34,7 +30,7 @@ domain knowledge** - no chef has to tag every dish with 30 attributes - and that
 its output is **easy to explain** in the language of the interface: "customers who
 ordered this also ordered that".
 
-### 2.1.2 Collaborative filtering in practice
+### 2.2.2 Collaborative filtering in practice
 
 The item-to-item formulation of CF ([4]) computes
 similarity between *items* rather than users, from the co-occurrence of items in
@@ -57,7 +53,7 @@ a predicted rating; it asks which three dishes to put in a strip under the cart.
 Top-N recommendation from implicit feedback (an order is a signal, a non-order is
 not) is a different and, for this purpose, easier problem.
 
-### 2.1.3 Cold start and the explanation requirement
+### 2.2.3 Cold start and the explanation requirement
 
 Every CF system has to answer "what do I show when I know nothing?" The standard
 answers are popularity, recency, or content similarity
@@ -73,7 +69,7 @@ recommendations changes acceptance, and that explanatory styles differ in how mu
 they persuade. For a course assessment this has a practical consequence: the reason
 string is part of the feature, not a tooltip added afterwards.
 
-### 2.1.4 What a small system should take from this
+### 2.2.4 What a small system should take from this
 
 Taken together, the literature suggests a system of this size should:
 
@@ -87,7 +83,9 @@ Taken together, the literature suggests a system of this size should:
 
 That is precisely the design adopted in `app/recommend.py` (§3.5).
 
-## 2.2 Calorie awareness in food software
+## 2.3 Previous Studies and Findings
+
+### 2.3.1 Calorie awareness in food software
 
 Nutrition tracking research is dominated by a finding that is uncomfortable for
 app designers: people abandon food journals because logging is laborious and
@@ -110,7 +108,7 @@ directions explicitly - "1050 kcal left of your 1500 kcal target" and, when it
 happens, how far over the order goes - instead of a red warning, and the target is
 capped at 6000 kcal so a typo cannot silently distort the display.
 
-## 2.3 Usability evaluation
+### 2.3.2 Usability evaluation
 
 Usability is defined in ISO 9241-11 as the extent to which a system can be used by
 specified users to achieve specified goals with effectiveness, efficiency and
@@ -133,7 +131,7 @@ tasks is meaningless. And the recommended sample for a stable estimate is around
 eight to twelve respondents, which is why the protocol in `docs/usability/` targets
 eight participants outside the group rather than a handful of teammates.
 
-## 2.4 Architecture and data
+### 2.3.3 Architecture and data
 
 FastAPI is a modern Python framework built on ASGI, type hints and Pydantic
 validation; its documentation positions it for APIs first and mounted applications
@@ -161,7 +159,7 @@ naming used throughout: `/items/{id}`, `/cart`, `/orders/{id}`. Even a
 server-rendered application benefits from resources that mean something, because
 it makes the acceptance test (`scripts/smoke_uat.py`) readable.
 
-## 2.5 Process, quality and delivery
+### 2.3.4 Process, quality and delivery
 
 Software engineering textbooks converge on the same process skeleton: elicitation,
 specification, design, implementation, verification, maintenance
@@ -186,7 +184,7 @@ without losing the intent of a requirement. Its practical effect here is visible
 `docs/requirements.md`: seven requirements are *Should* or *Could*, and they are
 still traceable, rather than being quietly dropped.
 
-## 2.6 Synthesis and the gap this project addresses
+## 2.4 Gap in Existing Research
 
 Three conclusions follow from the review.
 

@@ -9,6 +9,30 @@
   <p class="desc">Deliver to {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
 {% endif %}
 
+<ol class="status-steps" aria-label="Order progress">
+  {% set current = statuses.index(order.status) if order.status in statuses else 0 %}
+  {% for step in statuses %}
+    <li class="{% if loop.index0 < current %}is-done{% elif loop.index0 == current %}is-current{% endif %}">
+      {{ step }}
+    </li>
+  {% endfor %}
+</ol>
+
+{% if user and user.role == "admin" %}
+  <form class="inline status-form" method="post" action="/admin/orders/{{ order.id }}/status">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="next" value="/orders/{{ order.id }}">
+    <label>Change status
+      <select name="status">
+        {% for step in statuses %}
+          <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="ghost">Set status</button>
+  </form>
+{% endif %}
+
 <table class="table">
   <thead>
     <tr><th>Item</th><th>Qty</th><th>Calories</th><th>Price</th></tr>
@@ -26,6 +50,12 @@
 </table>
 
 <div class="sum"><span>Total</span><strong>{{ order.total_cents | money }} &middot; {{ order.total_calories }} kcal</strong></div>
+{% if order.discount_cents %}
+  <p class="desc promo-line">
+    Promo <strong>{{ order.promo_code }}</strong> saved {{ order.discount_cents | money }}
+    (subtotal {{ (order.total_cents + order.discount_cents) | money }}).
+  </p>
+{% endif %}
 
 <form class="inline reorder" method="post" action="/orders/{{ order.id }}/reorder">
   {% include "_csrf.html" %}

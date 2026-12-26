@@ -12,8 +12,8 @@ integration and evidence rather than algorithmic novelty; Chapter 3 described th
 design that follows from that - a server-rendered FastAPI application over SQLite,
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
-pipeline; Chapter 4 reported what that produced: 23 functional and 10 non-functional
-requirements implemented and traced, 87 automated tests at 98% line coverage with a
+pipeline; Chapter 4 reported what that produced: 42 functional and 10 non-functional
+requirements implemented and traced, 154 automated tests at 96% line coverage with a
 coverage gate in CI, a measured p95 response time of 6.1 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 

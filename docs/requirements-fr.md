@@ -16,8 +16,8 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Document | Functional Requirements |
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
-| Date | 10 December 2026 |
-| Version | 1.2.0 |
+| Date | 22 December 2026 |
+| Version | 1.2.2 |
 
 ## Version history
 
@@ -26,8 +26,10 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 0.1.0 | Group 06 | 2026-11-24 | Initial FR set after the course sheet was issued | Group 06 |
 | 0.9.0 | Group 06 | 2026-12-01 | Added FR-16 (server-side totals) and FR-19 (reason shown) | Group 06 |
 | 1.0.0 | Khon Sotheara, Project Manager | 8 December 2026 | Baseline delivering the two required features and the ordering flow | Group 06 |
-| 1.1.0 | Group 06 | 2026-12-10 | Added FR-20 to FR-23: accounts, admin authorisation and menu sorting | Group 06 |
+| 1.1.0 | Group 06 | 2026-12-10 | Added FR-20 to FR-29: accounts, admin authorisation, menu sorting, payment page, styled errors, location picker, favorites, amount sold and restaurant bar | Group 06 |
 | 1.2.0 | Group 06 | 2026-12-21 | Added FR-30 to FR-34: password reset by SMS, account favorites, order again, delivery details, order privacy and request hardening | Group 06 |
+| 1.2.1 | Group 06 | 2026-12-26 | Added FR-35 to FR-40: promo code, order status, phone cart bar, dish reviews, calorie presets and home recommendations | Group 06 |
+| 1.2.2 | Group 06 | 2026-12-27 | Added FR-41 and FR-42: restaurant owner role and delivery role | Group 06 |
 
 ## Authorisation memorandum
 
@@ -126,6 +128,14 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-32 | Put the lines of a past order back in the cart; skip unavailable items | Should |
 | FR-33 | Collect a delivery phone and address at checkout, store them with the order and show them | Should |
 | FR-34 | Show an order only to its owner or the admin; require a CSRF token on POST; rate limit SMS and failed logins; drop a code after five wrong guesses | Must |
+| FR-35 | Apply a demo promo code on the payment page and show the discount on the payment page and the order page | Should |
+| FR-36 | Let the admin set an order status (placed, preparing, on the way, delivered) and show the steps to the customer | Should |
+| FR-37 | Show a fixed cart bar with item count and total on phone screens when the cart has items | Should |
+| FR-38 | Let a signed-in customer write one review per dish with 1 to 5 stars and a comment; the dish rating is the review average | Should |
+| FR-39 | Offer three calorie goal presets and show one meal tip under the calorie counter | Could |
+| FR-40 | Show a Recommended for you row with reasons to a signed-in customer on the menu home page | Should |
+| FR-41 | Give a restaurant owner account its own restaurant page: its dishes, hide/show for those dishes, the orders that contain them, and a status change to preparing or on the way | Should |
+| FR-42 | Give a delivery account the list of orders on the way and a Mark delivered action that sets the status to delivered | Should |
 
 ### 3.1 Usability requirements
 
@@ -159,7 +169,10 @@ PBKDF2 hashes, the session holds only the user id and role, and the admin routes
 check that role on the server. FR-34 adds order ownership checks (another account
 gets 404), a per-session CSRF token on every POST form, rate limits on SMS
 requests and failed password logins, and a cap of five wrong guesses per SMS code
-(see `docs/requirements.md`).
+(see `docs/requirements.md`). FR-41 and FR-42 extend the role checks: the owner
+page needs the `owner` role and acts on the owner's own dishes and orders only;
+the delivery page needs the `delivery` role and moves only an order that is on
+the way to delivered.
 
 ### 3.5 Interface requirements
 

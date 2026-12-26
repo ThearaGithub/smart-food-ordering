@@ -42,6 +42,14 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-32 | A customer can put the lines of a past order back into the cart ("Order again"); unavailable items are skipped. | Should |
 | FR-33 | Checkout asks for a delivery phone number and address, stores them with the order and shows them on the order page. | Should |
 | FR-34 | Order pages are visible only to the owning account or the admin; POST forms carry a CSRF token; SMS requests and failed password logins are rate limited; a code is dropped after five wrong guesses. | Must |
+| FR-35 | The payment page has a promo code field. A valid demo code lowers the order total, and the discount shows on the payment page and the order page. | Should |
+| FR-36 | The admin can set an order status: placed, preparing, on the way or delivered. The order page shows the progress steps, and the customer sees the status. | Should |
+| FR-37 | When the cart has items, a fixed cart bar on phone screens shows the item count and the total, and opens the cart. | Should |
+| FR-38 | A signed-in customer can give a dish one review with 1 to 5 stars and an optional comment. The dish rating becomes the average of its reviews, and reviewer names are masked. | Should |
+| FR-39 | The cart offers three calorie goal presets (Light 1500, Normal 2000, High 2500) and shows one meal tip under the calorie counter. | Could |
+| FR-40 | A signed-in customer sees a Recommended for you row on the menu home page, with the reason for each suggestion. The row hides when a search or category filter is on. | Should |
+| FR-41 | A restaurant owner account sees only its own restaurant: its dishes, a hide/show control for those dishes, and the orders that contain them. The owner can set the order status to preparing or on the way. Other accounts get 403, and other restaurants' dishes and orders get 404. | Should |
+| FR-42 | A delivery account sees the orders with status on the way, with the customer, address, phone and lines. The delivery account marks one delivered, which moves the status to delivered. A customer or owner gets 403, and an order that is not on the way cannot be marked delivered. | Should |
 
 ## Non-functional requirements
 
@@ -61,9 +69,11 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 ## Out of scope for this version
 
 Real online payments (the customer picks a method from a fixed list and it is
-stored with the order; no money moves), delivery tracking, live order status for
-the kitchen, and password reset by email (the SMS reset in FR-30 is the available
-path). Accounts, login and the admin role are in scope as FR-20 and FR-21.
+stored with the order; no money moves), real delivery tracking (the admin, the
+owner or the delivery account changes the order status by hand, FR-36, FR-41 and
+FR-42), and password reset by email (the SMS reset in FR-30 is the available
+path). Accounts, login and the admin, owner and delivery roles are in scope as
+FR-20, FR-21, FR-41 and FR-42.
 
 ## Decisions
 
@@ -71,11 +81,20 @@ path). Accounts, login and the admin role are in scope as FR-20 and FR-21.
   step for the grader to reproduce; SQLite needs no server, and the schema is
   small enough to show in the report.
 - **Thin accounts, not a full identity system.** A `users` table with PBKDF2
-  hashes and two roles covers FR-20 and FR-21. The account identifier is the phone
+  hashes and four roles (`customer`, `admin`, `owner`, `delivery`) covers FR-20,
+  FR-21, FR-41 and FR-42. The owner and delivery demo accounts are seeded like the
+  admin account (`owner` / `owner123`, `delivery` / `delivery123`), and the owner
+  is linked to the demo restaurant Khmer Kitchen. Restaurant ownership is a
+  `restaurants` table with `items.restaurant_id`; an order belongs to a restaurant
+  when it contains one of that restaurant's dishes. The account identifier is the phone
   number; SMS codes use Sent when credentials are set, and a local demo mode shows
   the code on the page when they are not. The signed cookie still carries the cart
   and a session reference, so browsing stays public and checkout stays one page.
   Password reset uses an SMS code to the same phone number (FR-30).
+- **Demo promo codes and demo reviews.** The promo codes (`WOW5`, `SAVE10`)
+  are fixed values in `app/main.py`; the discount is stored with the order. A
+  review replaces the customer's earlier review of the same dish, and the dish
+  rating is recalculated from the reviews as an integer tenth.
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

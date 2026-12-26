@@ -137,3 +137,17 @@ def test_item_detail_shows_calories(client, ids):
 
 def test_unknown_item_returns_404(client):
     assert client.get("/items/9999").status_code == 404
+
+
+def test_recommended_row_shows_for_signed_in_user(client):
+    page = client.get("/")
+    assert "Recommended for you" in page.text
+    assert "popular right now" in page.text
+    assert page.text.index('class="for-you"') < page.text.index('class="menu-layout"')
+    filtered = client.get("/", params={"q": "amok"})
+    assert "Recommended for you" not in filtered.text
+
+
+def test_guest_does_not_see_recommended_row(guest):
+    page = guest.get("/")
+    assert "Recommended for you" not in page.text

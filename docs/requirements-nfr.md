@@ -1,9 +1,10 @@
 # Non-Functional Requirements - Smart Food Ordering System
 
 Structure follows `Non-FunctionalRequirementsTemplate.docx`: document history,
-referenced documents, then one five-field block per requirement - **Scenario,
-Requirement, Constraints, Verification Method, Notes** - grouped by category
-(Performance, Security, Compatibility, Maintainability, Operational).
+an introduction, an overview of the five requirement fields, referenced
+documents, then one five-field block per requirement - **Scenario, Requirement,
+Constraints, Verification Method, Notes** - grouped by category (Performance,
+Security, Compatibility, Maintainability, Operational), and Appendix A.
 
 Each block keeps its original ID (`NFR-xx`) so `docs/rtm.md` still traces it, with
 the template's group ID in front.
@@ -14,19 +15,39 @@ the template's group ID in front.
 |---|---|---|---|
 | 2026-11-24 | 0.1 | Initial NFR set | Group 06 |
 | 2026-12-07 | 1.0 | Targets fixed after the first measurement; verification methods named | Group 06 |
+| 2026-12-22 | 1.1 | Updated metrics; aligned section structure with the template | Group 06 |
 
-## Referenced documents
+## 1. Introduction
+
+This document specifies the non-functional requirements for the Smart Food
+Ordering System. The requirements were elicited from the project scope and the
+course sheet, then analysed and formatted into a standard structure so that each
+one can be verified.
+
+## 2. Overview
+
+Each non-functional requirement in this document consists of five fields:
+
+| Field | Content |
+|---|---|
+| **Scenario** | Who or what initiates the scenario, the event, and the system conditions. |
+| **Requirement** | The measurable quality the system shall possess. |
+| **Constraints** | Limitations and boundaries that apply to the scenario or requirement. |
+| **Verification Method** | How the requirement is tested or verified. |
+| **Notes** | Additional context, measurements, or known gaps. |
+
+## 3. Referenced Documents
 
 - ISO/IEC/IEEE 24765 - systems and software engineering vocabulary.
 - ISO 9241-11:2018 - usability definitions (used for NFR-04).
 - `docs/performance.md` - measurement method and results for NFR-01.
 - `docs/environments.md` - stage configuration for NFR-10.
 
----
+## 4. Non-functional Requirements
 
-## 4.1 Performance
+### 4.1 Performance
 
-### NF-PU-01 (NFR-01) - Menu page response time
+#### NF-PU-01 (NFR-01) - Menu page response time
 
 | Field | Content |
 |---|---|
@@ -38,9 +59,9 @@ the template's group ID in front.
 
 ---
 
-## 4.2 Security
+### 4.2 Security
 
-### NF-SA-01 (NFR-07) - No secret in the repository
+#### NF-SA-01 (NFR-07) - No secret in the repository
 
 | Field | Content |
 |---|---|
@@ -50,7 +71,7 @@ the template's group ID in front.
 | **Verification Method** | Code review of `app/config.py` (`secret_key()`, `https_only()`); `tests/test_environment.py` asserts prod raises without the variable; `git grep` for the fallback value in tracked files returns nothing; `.env` and `*.db` are gitignored. |
 | **Notes** | There is no `.env` loader by design, so a deployment cannot silently inherit a developer's file. |
 
-### NF-SE-01 (NFR-06) - Money and calories are exact
+#### NF-SE-01 (NFR-06) - Money and calories are exact
 
 | Field | Content |
 |---|---|
@@ -62,9 +83,9 @@ the template's group ID in front.
 
 ---
 
-## 4.3 Compatibility
+### 4.3 Compatibility
 
-### NF-CB-01 (NFR-03) - Usable on a phone
+#### NF-CB-01 (NFR-03) - Usable on a phone
 
 | Field | Content |
 |---|---|
@@ -74,7 +95,7 @@ the template's group ID in front.
 | **Verification Method** | Screenshots at 1280×900 and 390×844 (`docs/screenshots/menu-desktop.png`, `menu-mobile.png`); manual pass recorded in report Ch. 4. |
 | **Notes** | Accessibility (contrast, focus order) has not been audited; stated as a limitation. |
 
-### NF-CB-02 (NFR-10) - Same code, three stages
+#### NF-CB-02 (NFR-10) - Same code, three stages
 
 | Field | Content |
 |---|---|
@@ -86,9 +107,9 @@ the template's group ID in front.
 
 ---
 
-## 4.4 Maintainability
+### 4.4 Maintainability
 
-### NF-MT-01 (NFR-02) - Automated tests gate the build
+#### NF-MT-01 (NFR-02) - Automated tests gate the build
 
 | Field | Content |
 |---|---|
@@ -96,9 +117,9 @@ the template's group ID in front.
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 87 tests, 98% coverage (476 statements, 11 missed), suite under 8 s. |
+| **Notes** | Current state: 154 tests, 96% coverage (996 statements, 35 missed), suite about 90 seconds. |
 
-### NF-MT-02 (NFR-05) - Normalised data
+#### NF-MT-02 (NFR-05) - Normalised data
 
 | Field | Content |
 |---|---|
@@ -108,7 +129,7 @@ the template's group ID in front.
 | **Verification Method** | `docs/erd.md` - ERD plus the 1NF/2NF/3NF argument and the named deviation; schema review in `app/db.py`. |
 | **Notes** | Normalising `tags` into `item_tags` is the first change on the roadmap. |
 
-### NF-MT-03 (NFR-08) - Starts with one command, no manual setup
+#### NF-MT-03 (NFR-08) - Starts with one command, no manual setup
 
 | Field | Content |
 |---|---|
@@ -120,9 +141,9 @@ the template's group ID in front.
 
 ---
 
-## 4.5 Operational
+### 4.5 Operational
 
-### NF-OP-01 (NFR-04) - Usable without training
+#### NF-OP-01 (NFR-04) - Usable without training
 
 | Field | Content |
 |---|---|
@@ -132,7 +153,7 @@ the template's group ID in front.
 | **Verification Method** | `docs/usability/README.md` (protocol, tasks, statements), `docs/usability/facilitator-guide.md` (session script), `python scripts/sus_score.py docs/usability/responses.csv` (standard formula, mean and SD). |
 | **Notes** | **Not yet measured.** Instrument and scorer are complete; no participants have been run, so no score is claimed anywhere in this project. |
 
-### NF-OP-02 (NFR-09) - Failure is noticed without a user reporting it
+#### NF-OP-02 (NFR-09) - Failure is noticed without a user reporting it
 
 | Field | Content |
 |---|---|
@@ -141,3 +162,11 @@ the template's group ID in front.
 | **Constraints** | Free-tier instances sleep, so a single failed attempt is never treated as an outage: the probe retries (timeout 90 s, 2 retries, 20 s apart). Network time is excluded from latency figures. |
 | **Verification Method** | `GET /health` returns `{status, env, database, items}`; `.github/workflows/monitor.yml` runs every 30 minutes; `tests/test_scripts.py` covers the probe's success and failure paths; the failure path posts to `ALERT_WEBHOOK` when set. |
 | **Notes** | The alert path is tested but has never been fired at a real chat, because no webhook URL is configured. Stated as a gap. |
+
+## Appendix A: Considerations
+
+This is a custom implementation, so all non-functional requirement categories
+apply. The design assumes a single host and a local SQLite file; a commercial
+deployment would need a managed database, backups, HTTPS-only cookies, a real SMS
+provider, and a privacy notice. Accessibility and contrast have not been audited,
+and usability has not yet been measured with real participants.

@@ -3,9 +3,9 @@
 The project rubric scores role clarity, task–skill fit, a backup plan (bus factor)
 and proof of work. This page is the artefact for those criteria.
 
-> **Proposed split.** The assignment below is a starting point: if a name does not
-> match who actually did the work, swap it. The rubric compares this table with the
-> commit history, so the table and the history must agree.
+> This page records the team's agreed split of responsibilities. The rubric
+> compares this table with the commit history, so the table and the history must
+> agree.
 
 ## Members
 

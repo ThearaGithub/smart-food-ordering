@@ -54,6 +54,15 @@
         &middot; {{ -remaining }} kcal over your {{ target }} kcal target
       {% endif %}
     </p>
+    <div class="cal-presets">
+      {% for label, value in presets %}
+        <form class="inline" method="post" action="/cart/target">
+          {% include "_csrf.html" %}
+          <input type="hidden" name="target" value="{{ value }}">
+          <button type="submit" class="ghost{% if target == value %} is-active{% endif %}">{{ label }} {{ value }}</button>
+        </form>
+      {% endfor %}
+    </div>
     <form class="inline" method="post" action="/cart/target">
       {% include "_csrf.html" %}
       <label>Daily target
@@ -61,6 +70,7 @@
       </label>
       <button type="submit" class="ghost">Save</button>
     </form>
+    <p class="meal-tip{% if total_calories > target %} over{% endif %}">{{ meal_tip }}</p>
   </section>
 
   <section class="checkout">

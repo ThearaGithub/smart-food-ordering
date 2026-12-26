@@ -48,7 +48,7 @@ NOTES = {
             "it with one command. Point at the failure-path table."),
     9: (35, "Five tables, 3NF, and the one deliberate denormalisation (price snapshot "
             "on order_items) with its reason."),
-    10: (65, "87 tests, 98% coverage, gate at 80% in CI, security tests for the "
+    10: (65, "154 tests, 96% coverage, gate at 80% in CI, security tests for the "
              "tampered cart and the forged cookie, environment tests for the three "
              "stages."),
     11: (45, "The measurement story: the first number was the harness, not the "
@@ -233,7 +233,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "87 tests, 98%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "154 tests, 96%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "p50 3.9 ms / p95 6.1 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -299,7 +299,7 @@ def main() -> int:
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2 templates, SQLite via sqlite3, signed-cookie session"),
-        (16, "13 routes: menu, item, cart, checkout, orders, admin, /health"),
+        (16, "25 routes: menu, item, cart, checkout, orders, admin, /health"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
         (16, "JavaScript is decoration only: 3D banner and scroll reveal, both optional"),
@@ -337,14 +337,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("87 tests, 98% line coverage",),
-        (15, "476 statements, 11 missed"),
+        ("154 tests, 96% line coverage",),
+        (15, "996 statements, 35 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "config tests prove the three stages differ correctly"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "87 tests run in about 20 seconds"),
+        (15, "154 tests run in about 90 seconds"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -438,7 +438,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 87 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 154 tests",
     ], size=18, color=WARM)
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
          "Group 06 · DSE Year 3, Semester 1 · Project Practicum I", size=12, color=ACCENT)

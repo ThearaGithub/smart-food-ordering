@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Delivery &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<h1>Delivery</h1>
+<p class="warn">Delivery account. Orders marked "on the way" show here. Mark an order delivered after you hand it to the customer.</p>
+
+{% if orders %}
+  {% for order, lines in orders %}
+    <article class="delivery-order">
+      <h2>Order #{{ order.id }} &middot; {{ order.customer_name }}</h2>
+      <p class="desc">
+        Placed {{ order.created_at.replace("T", " ")[:16] }} &middot;
+        {{ order.total_cents | money }} &middot; payment {{ order.payment_method }}
+      </p>
+      <p class="desc">Deliver to {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
+      <table class="table">
+        <thead>
+          <tr><th>Item</th><th>Qty</th></tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+            <tr><td>{{ line.name }}</td><td>{{ line.quantity }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form class="inline" method="post" action="/delivery/orders/{{ order.id }}/delivered">
+        {% include "_csrf.html" %}
+        <button type="submit" class="primary">Mark delivered</button>
+      </form>
+    </article>
+  {% endfor %}
+{% else %}
+  <p class="desc">No orders are on the way right now.</p>
+{% endif %}
+{% endblock %}
