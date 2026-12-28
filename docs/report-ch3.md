@@ -78,11 +78,11 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 39 application routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 751 statements |
-| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 346 statements |
+| `app/main.py` | 37 application routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 701 statements |
+| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 345 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
-| `app/config.py` | stage selection, database path, secret key, cookie policy | 52 statements |
-| `app/accounts.py` | username/email normalization and password rules | — |
+| `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
+| `app/config.py` | stage selection, database path, secret key, cookie policy | 44 statements |
 | `app/templates/` | 14 page templates, one shared base, CSRF partial | - |
 | `app/static/` | one stylesheet, dish photos, five progressive-enhancement scripts | - |
 | `app/storefront/` | static home page served at `/` with its own CSS, JS and images | - |
@@ -90,8 +90,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 The route table is the interface: `GET /` serves the static storefront;
 `GET /menu` and `GET /items/{item_id}` browse the menu and a dish;
 `POST /items/{item_id}/reviews` saves a review; `GET /login`,
-`POST /login`, `POST /reset`,
-`GET /reset`, `POST /reset/request`, `POST /reset/verify` and `POST /logout`
+`POST /login`, `GET /reset`, `POST /reset` and `POST /logout`
 handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
 `POST /cart/add`, `GET /cart`, `POST /cart/update`, `POST /cart/remove` and
 `POST /cart/target` manage the cart; `GET /payment`, `POST /payment/promo` and
@@ -103,7 +102,7 @@ handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
 `GET /owner/items/{item_id}/edit`, `POST /owner/items/{item_id}/edit`,
 `POST /owner/items/{item_id}/availability` and
 `POST /owner/orders/{order_id}/status` cover the owner tools; `GET /delivery`
-and `POST /delivery/orders/{order_id}/delivered` cover delivery; and `GET /health`
+and `POST /delivery/orders/{order_id}/arrived` cover delivery; and `GET /health`
 reports status. Four static mounts serve `/static`, `/assets`, `/css` and `/js`;
 FastAPI also exposes its documentation routes.
 
@@ -144,11 +143,11 @@ machine that has never seen the CDN.
 
 ## 3.4 Data model
 
-Ten tables (`docs/erd.md`):
+Nine tables (`docs/erd.md`):
 
 | Table | Purpose | Key |
 |---|---|---|
-| `users` | one row per account: phone number (or staff username), PBKDF2 hash, role | `id` |
+| `users` | one row per account: username or email (or staff username), PBKDF2 hash, role | `id` |
 | `auth_events` | timestamped throttle keys for failed logins | `id` |
 | `customers` | one row per ordering identity, matched to a username | `id` |
 | `favorites` | the dishes saved by each account | `(user_id, item_id)` |
@@ -287,8 +286,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 166 tests run in about 20 seconds, fast enough to run before every commit.
-- Coverage of `app/` is **95%** (1262 statements, 67 missed) and CI fails below 80%
+- 163 tests run in about 20 seconds, fast enough to run before every commit.
+- Coverage of `app/` is **95%** (1170 statements, 58 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -359,7 +358,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 166 tests, 95% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 163 tests, 95% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |

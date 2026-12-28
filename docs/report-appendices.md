@@ -46,8 +46,8 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-38 | One review per customer and dish, with an average dish rating | Should |
 | FR-39 | Calorie goal presets and a meal tip in the cart | Could |
 | FR-40 | Recommended for you row with reasons on the home page | Should |
-| FR-41 | Restaurant owner page: own dishes, hide/show, own orders, preparing or on the way | Should |
-| FR-42 | Delivery page: orders on the way and Mark delivered | Should |
+| FR-41 | Restaurant owner page: own dishes, hide/show, own orders, preparing or delivering | Should |
+| FR-42 | Delivery page: delivering orders and Mark arrived | Should |
 | FR-43 | Owner edits the restaurant profile shown on the menu strip | Should |
 | FR-44 | Owner adds a dish to its own restaurant | Should |
 | FR-45 | Owner edits a dish of its own restaurant; other restaurants get 404 | Should |
@@ -59,7 +59,7 @@ codebase for three stages).
 
 ## Appendix B - HTTP surface
 
-39 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+37 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
 and FastAPI's documentation routes.
 
 | Method and path | Purpose |
@@ -81,13 +81,10 @@ and FastAPI's documentation routes.
 | `POST /orders/{order_id}/reorder` | put a past order's lines back in the cart |
 | `GET /favorites` | favorites of the account or session |
 | `POST /favorites/toggle` | add or remove a favorite |
-| `GET /login` | username/email and password login |
-| `POST /login` | sign in or create an account with username/email and password |
-| `GET /reset`, `POST /reset` | set or reset a password with no verification |
-| `POST /login` | log in an existing account with a password |
+| `GET /login` | username or email and password login |
+| `POST /login` | sign in or create an account |
 | `GET /reset` | set or reset a password |
-| `POST /reset/request` | send a reset code (rate limited) |
-| `POST /reset/verify` | verify the code and save the password |
+| `POST /reset` | save the new password |
 | `POST /logout` | log out |
 | `GET /admin` | recent orders and status control |
 | `POST /admin/orders/{order_id}/status` | set an order status |
@@ -99,9 +96,9 @@ and FastAPI's documentation routes.
 | `GET /owner/items/{item_id}/edit` | edit form for an own dish |
 | `POST /owner/items/{item_id}/edit` | save changes to an own dish |
 | `POST /owner/items/{item_id}/availability` | hide or show an own dish |
-| `POST /owner/orders/{order_id}/status` | move an own order to preparing or on the way |
-| `GET /delivery` | delivery page: orders on the way |
-| `POST /delivery/orders/{order_id}/delivered` | mark an order delivered |
+| `POST /owner/orders/{order_id}/status` | move an own order to preparing or delivering |
+| `GET /delivery` | delivery page: delivering orders |
+| `POST /delivery/orders/{order_id}/arrived` | mark an order arrived |
 | `GET /health` | status, env, database, item count |
 
 ## Appendix C - Artefact index

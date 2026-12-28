@@ -15,6 +15,21 @@ with a calorie counter for the whole order.
 |---|---|
 | ![Cart on a phone](docs/screenshots/cart-mobile.png) | ![3D banner](docs/screenshots/hero-banner.png) |
 
+More screenshots from the running app:
+
+![Storefront home](docs/screenshots/home-storefront.png)
+![Menu on a phone](docs/screenshots/menu-mobile.png)
+![Item page](docs/screenshots/item-detail.png)
+![Payment page](docs/screenshots/payment.png)
+![Order detail](docs/screenshots/order-detail.png)
+![Orders list](docs/screenshots/orders-list.png)
+![Favorites](docs/screenshots/favorites.png)
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+![Owner page](docs/screenshots/owner.png)
+![Delivery page](docs/screenshots/delivery.png)
+![Login](docs/screenshots/login.png)
+![Reset password](docs/screenshots/reset.png)
+
 | Orders list | Admin dashboard |
 |---|---|
 | ![Orders list](docs/screenshots/orders-list.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |

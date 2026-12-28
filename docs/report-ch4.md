@@ -65,10 +65,10 @@ need to be meaningful.
 | Module | Lines | Responsibility |
 |---|---|---|
 | `app/main.py` | — | application routes: storefront, menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
-| `app/db.py` | 346 | schema (10 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
+| `app/db.py` | 345 | schema (9 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
-| `app/config.py` | 52 | Dev / UAT / Prod settings |
-| `app/accounts.py` | — | username/email normalization and validation |
+| `app/config.py` | 44 | Dev / UAT / Prod settings |
+| `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
 | `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial, one stylesheet |
 | `app/storefront/` | - | static storefront home page served at `/`, with its own CSS, JS and images |
 
@@ -150,11 +150,11 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1262 statements, 67 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1170 statements, 58 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **166 tests, 166 passed** (`python -m pytest -o addopts=""`), about
+Test suite: **163 tests, 163 passed** (`python -m pytest -o addopts=""`), about
 20 seconds. CI runs the same suite, a coverage gate at 80 %, then starts the app
 and curls `/`, on every push and pull request.
 
