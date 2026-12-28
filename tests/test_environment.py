@@ -110,7 +110,7 @@ def test_health_reports_the_environment_and_seeded_menu(client):
 
 
 def test_every_response_reports_its_server_side_time(client):
-    response = client.get("/")
+    response = client.get("/menu")
     assert float(response.headers["X-Response-Time-ms"]) >= 0
 
 

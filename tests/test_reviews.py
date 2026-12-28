@@ -6,7 +6,7 @@ from app.main import app
 
 
 def sign_in(test_client, phone: str, password: str = "secret123"):
-    page = test_client.get("/")
+    page = test_client.get("/menu")
     test_client.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
     test_client.post("/login", data={"phone": phone, "password": password})
 
@@ -44,7 +44,7 @@ def test_review_saves_and_updates_the_dish_rating(reviewer):
     assert "1 review" in page.text
     assert "5.0" in page.text
     assert "Update your review" in page.text
-    assert "5.0" in reviewer.get("/").text
+    assert "5.0" in reviewer.get("/menu").text
 
 
 def test_review_needs_a_valid_rating(reviewer):

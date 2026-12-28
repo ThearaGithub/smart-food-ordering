@@ -4,14 +4,13 @@ A responsive, dependency-free rebuild of the WOWNOW food-delivery app at
 `https://fd.wownow.net/app/home`. The original is a mobile web app pinned to a
 phone-sized frame; this version is rebuilt for **phones, tablets and desktops**.
 
-Open `index.html` through a local server (browsers block `file://` fetches for
-some APIs) or double-click `run.bat`.
+This folder is the home page of the Smart Food Ordering app. Start the FastAPI
+app and open <http://127.0.0.1:8000/>: `GET /` returns `index.html`, and
+`/assets`, `/css` and `/js` are mounted from this folder. The header and footer
+link to the real ordering app at `/menu`.
 
-```bat
-run.bat
-```
-
-Then open <http://127.0.0.1:8099/>.
+The storefront is a static demo (state in `localStorage`, no server calls). The
+graded app (accounts, cart, orders, admin) is the Smart Food app at `/menu`.
 
 The live app stays pinned to a 500 px phone frame even on a desktop screen, which
 is why this rebuild lays the same content out for desktop:
@@ -66,7 +65,6 @@ wownow-rebuild/
   js/app.js           hash router, state, cart, checkout, views
   assets/img/         product and banner images
   assets/img/wow/     real WOWNOW offer, category, brand, dish and store images
-  run.bat             one-command local server
 ```
 
 No framework, no build step, no npm install. State is a single object in

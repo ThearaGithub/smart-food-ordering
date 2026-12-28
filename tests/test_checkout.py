@@ -116,7 +116,7 @@ def test_history_is_per_account(client, ids):
     with db.session() as conn:
         db.create_user(conn, "098765432", "secret123")
     with TestClient(app) as other:
-        page = other.get("/")
+        page = other.get("/menu")
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         other.post(
             "/login",
@@ -162,7 +162,7 @@ def test_another_customer_cannot_open_my_order(client, ids):
         row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
         db.create_user(conn, "098765432", "secret123")
     with TestClient(app) as other:
-        page = other.get("/")
+        page = other.get("/menu")
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         other.post("/login", data={"phone": "098765432", "password": "secret123"})
         page = other.get(f"/orders/{row['id']}")
@@ -224,10 +224,10 @@ def test_admin_lists_orders_and_toggles_availability(admin_client, ids):
 
     mango = ids("Mango Sticky Rice")
     admin_client.post(f"/admin/items/{mango}/availability", data={"available": 0}, follow_redirects=True)
-    assert "Mango Sticky Rice" not in admin_client.get("/").text
+    assert "Mango Sticky Rice" not in admin_client.get("/menu").text
 
     admin_client.post(f"/admin/items/{mango}/availability", data={"available": 1}, follow_redirects=True)
-    assert "Mango Sticky Rice" in admin_client.get("/").text
+    assert "Mango Sticky Rice" in admin_client.get("/menu").text
 
 
 def test_promo_code_lowers_the_total(client, ids):

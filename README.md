@@ -19,6 +19,10 @@ Live instance after the acceptance test placed a real order:
 
 ![Deployed UAT](docs/screenshots/uat-live.png)
 
+The home page `/` is a WOWNOW-style desktop storefront from `app/wownow/` (a
+static demo with no backend). The ordering app opens at `/menu`; the screenshots
+on this page are from that app.
+
 ## Status
 
 Working prototype. Both features required by the course sheet are implemented and
@@ -77,7 +81,8 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://127.0.0.1:8000. The database and demo order history are created and
+Open http://127.0.0.1:8000/ for the storefront, or http://127.0.0.1:8000/menu
+for the ordering app. The database and demo order history are created and
 seeded on first start, in `data/food-dev.db` (ignored by git). Set `DATABASE_URL`
 to the Supabase PostgreSQL connection string to store the data in Supabase
 instead; see `.env.example`.
@@ -91,6 +96,9 @@ python -m pytest --cov=app      # with coverage
 
 ## What it does
 
+- **Home page** - `/` is the WOWNOW-style storefront from `app/wownow/`: offer
+  tiles, 20 category shortcuts, the "Lunch Must-Haves" dish rail and the store
+  list, laid out for desktop. It is a static demo; the ordering app is `/menu`.
 - **Menu** - 16 dishes by category, search by name or tag, calorie badge on every
   item, and a photo per dish (openly licensed, credited in
   `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
@@ -142,7 +150,7 @@ test suite use SQLite. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: menu, item, cart, checkout, orders, admin, owner, delivery, reset, /health
+  main.py            routes: / (storefront), /menu, item, cart, checkout, orders, admin, owner, delivery, reset, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
   sms.py             phone normalisation, SMS codes, Sent sender with demo mode
@@ -152,6 +160,7 @@ app/
   static/style.css   one stylesheet, responsive below 560px
   static/js/         banner3d.js (decorative), reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
+  wownow/            WOWNOW-style storefront served at / (index.html, css, js, assets, docs)
 scripts/
   monitor.py         probe /health, JSON log, webhook alert, cold-start retries
   smoke_uat.py       acceptance test: one order against a deployed URL
@@ -186,8 +195,6 @@ docs/
   demo-script.md     timed demo of the live UAT (talk plan in the deck notes)
   screenshots/       menu, item, cart, banner and live-UAT images
   slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
-wownow-rebuild/      standalone static WOWNOW clone for reference (not part of
-                     the graded app; see AGENTS.md)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
 ```

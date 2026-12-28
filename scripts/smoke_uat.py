@@ -95,9 +95,9 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
          f"/health reports items={health.get('items')!r}")
 
     # 2. menu ---------------------------------------------------------------
-    status, headers, menu_html = client.request("/")
+    status, headers, menu_html = client.request("/menu")
     ids = ITEM_LINK.findall(menu_html)
-    step("menu page renders", status == 200 and bool(ids), f"GET / -> {status}, {len(ids)} dish links", headers)
+    step("menu page renders", status == 200 and bool(ids), f"GET /menu -> {status}, {len(ids)} dish links", headers)
     item_id = ids[0]
 
     status, headers, item_html = client.request(f"/items/{item_id}")

@@ -44,7 +44,7 @@ def login_as(username, password):
     """A TestClient already logged in with the given demo staff account."""
     staff = TestClient(app)
     staff.__enter__()
-    page = staff.get("/")
+    page = staff.get("/menu")
     staff.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
     staff.post("/login", data={"phone": username, "password": password})
     return staff
@@ -108,7 +108,7 @@ def test_owner_page_shows_only_its_restaurant(owner_client, ids):
     assert "Fish Amok" in page.text
     assert "Papaya Salad" in page.text
     assert "Lok Lak Beef" not in page.text
-    menu_nav = owner_client.get("/").text
+    menu_nav = owner_client.get("/menu").text
     assert 'href="/owner"' in menu_nav
     assert 'href="/admin"' not in menu_nav
 
@@ -117,9 +117,9 @@ def test_owner_hides_and_shows_an_own_dish(owner_client, ids):
     fish = ids("Fish Amok")
     beef = ids("Lok Lak Beef")
     owner_client.post(f"/owner/items/{fish}/availability", data={"available": 0})
-    assert "Fish Amok" not in owner_client.get("/").text
+    assert "Fish Amok" not in owner_client.get("/menu").text
     owner_client.post(f"/owner/items/{fish}/availability", data={"available": 1})
-    assert "Fish Amok" in owner_client.get("/").text
+    assert "Fish Amok" in owner_client.get("/menu").text
     assert owner_client.post(
         f"/owner/items/{beef}/availability", data={"available": 0}
     ).status_code == 404
@@ -174,8 +174,8 @@ def test_customer_and_guest_cannot_open_staff_pages(client):
     assert client.get("/owner/items/new").status_code == 403
     assert client.post("/owner/profile", data=PROFILE).status_code == 403
     assert client.post("/owner/items/new", data=DISH).status_code == 403
-    assert 'href="/owner"' not in client.get("/").text
-    assert 'href="/delivery"' not in client.get("/").text
+    assert 'href="/owner"' not in client.get("/menu").text
+    assert 'href="/delivery"' not in client.get("/menu").text
     with TestClient(app) as guest:
         page = guest.get("/owner", follow_redirects=False)
         assert page.status_code == 303
@@ -189,8 +189,8 @@ def test_owner_and_delivery_cannot_open_each_other_pages(owner_client):
         assert delivery.get("/owner").status_code == 403
         assert delivery.get("/owner/items/new").status_code == 403
         assert delivery.get("/admin").status_code == 403
-        assert 'href="/delivery"' in delivery.get("/").text
-        assert 'href="/owner"' in owner_client.get("/").text
+        assert 'href="/delivery"' in delivery.get("/menu").text
+        assert 'href="/owner"' in owner_client.get("/menu").text
     finally:
         delivery.__exit__(None, None, None)
 
@@ -236,7 +236,7 @@ def test_owner_edits_restaurant_profile(owner_client):
     assert "<h1>Khmer Garden</h1>" in done.text
     assert "Khmer fusion" in done.text
     assert "1.5 km" in done.text
-    menu = owner_client.get("/").text
+    menu = owner_client.get("/menu").text
     assert "Khmer Garden" in menu
     assert "Khmer Kitchen" not in menu
     assert "Khmer fusion" in menu
@@ -282,7 +282,7 @@ def test_owner_adds_a_dish_for_sale(owner_client):
     done = owner_client.post("/owner/items/new", data=DISH, follow_redirects=True)
     assert done.status_code == 200
     assert "Fish Soup" in done.text
-    menu = owner_client.get("/").text
+    menu = owner_client.get("/menu").text
     assert "Fish Soup" in menu
     assert "Specials" in menu
     with db.session() as conn:
@@ -343,7 +343,7 @@ def test_owner_edits_an_own_dish(owner_client, ids):
     )
     assert done.status_code == 200
     assert "Fish Amok Special" in done.text
-    assert "Fish Amok Special" in owner_client.get("/").text
+    assert "Fish Amok Special" in owner_client.get("/menu").text
     with db.session() as conn:
         row = conn.execute("SELECT * FROM items WHERE id = ?", (fish,)).fetchone()
     assert row["name"] == "Fish Amok Special"
