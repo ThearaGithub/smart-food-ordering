@@ -53,7 +53,7 @@ Run `python -m pytest -q --cov=app` to check the last column.
 
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|
-| NFR-01 | Fast pages | measured: menu p50 3.9 ms, p95 6.1 ms at rest, p95 75.9 ms at concurrency 20 (`docs/performance.md`) | Done |
+| NFR-01 | Fast pages | measured: menu p50 1.4 ms, p95 1.6 ms at rest, p95 65.3 ms at concurrency 20 (`docs/performance.md`) | Done |
 | NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`) | Done |
 | NFR-03 | Responsive | `static/style.css`, single column below 560 px, filters collapse to chips; checked at 390×844 in Chrome | Done, not on a physical phone |
 | NFR-04 | Usable without training | three-step path menu → cart → order | Done, no user test yet |

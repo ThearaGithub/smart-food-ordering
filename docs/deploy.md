@@ -42,13 +42,16 @@ python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 
 Result on 2026-12-07: **10/10 checks passed**, `/health`
 `{"status":"ok","env":"uat","items":16}`, menu p50 1.7 ms / p95 2.0 ms server
-side at 50 requests, 0 failures.
+side at 50 requests, 0 failures. Re-verified on 2026-12-28: **10/10 checks
+passed**.
 
 Ten checks print `PASS` and the script exits 0: health, stage is `uat`, menu
-seeded, menu page, dish page, add to cart, cart, checkout, order page, order
-status. It prints the server-side `X-Response-Time-ms` next to each page, so a
-slow deploy shows up in the same output. A first run against a sleeping instance
-can take ~60 s; pass `--timeout 90` (the default) and let it wait.
+seeded, menu page, SMS login creates an account, dish page, add to cart, cart,
+checkout creates an order, order page confirms it. It prints the server-side
+`X-Response-Time-ms` next to each page, so a slow deploy shows up in the same
+output. The script creates a demo phone account and writes one order, so run it
+against UAT, not a production stage. A first run against a sleeping instance can
+take ~60 s; pass `--timeout 90` (the default) and let it wait.
 
 If it fails, read the top of the output - the first `FAIL` line names the step
 and the status it got.

@@ -48,6 +48,9 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-40 | Recommended for you row with reasons on the home page | Should |
 | FR-41 | Restaurant owner page: own dishes, hide/show, own orders, preparing or on the way | Should |
 | FR-42 | Delivery page: orders on the way and Mark delivered | Should |
+| FR-43 | Owner edits the restaurant profile shown on the menu strip | Should |
+| FR-44 | Owner adds a dish to its own restaurant | Should |
+| FR-45 | Owner edits a dish of its own restaurant; other restaurants get 404 | Should |
 
 Non-functional requirements: ten, in `docs/requirements-nfr.md` (menu page under
 200 ms at p95; 80% coverage gate; phone layout; SUS ≥ 85; 3NF; one-command start;
@@ -56,21 +59,26 @@ codebase for three stages).
 
 ## Appendix B - HTTP surface
 
+39 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+and FastAPI's documentation routes.
+
 | Method and path | Purpose |
 |---|---|
-| `GET /` | menu, search, category filter |
-| `GET /items/{id}` | item detail with recommendations |
-| `GET /items/{id}/3d` | removed before submission (kept out of the route table) |
+| `GET /` | static storefront home page |
+| `GET /menu` | ordering menu, search, category filter, sort, recommendations |
+| `GET /items/{item_id}` | item detail with reviews and recommendations |
+| `POST /items/{item_id}/reviews` | save the customer's 1 to 5 star review |
 | `POST /cart/add` | add an item |
 | `GET /cart` | cart with totals and recommendations |
 | `POST /cart/update` | change quantity |
 | `POST /cart/remove` | remove a line |
 | `POST /cart/target` | set the calorie target |
 | `GET /payment` | choose a payment method and enter delivery details |
+| `POST /payment/promo` | apply a demo promo code |
 | `POST /checkout` | place the order with method, phone and address |
 | `GET /orders` | orders placed by the signed-in account |
-| `GET /orders/{id}` | one order (owner or admin only) |
-| `POST /orders/{id}/reorder` | put a past order's lines back in the cart |
+| `GET /orders/{order_id}` | one order (owner or admin only) |
+| `POST /orders/{order_id}/reorder` | put a past order's lines back in the cart |
 | `GET /favorites` | favorites of the account or session |
 | `POST /favorites/toggle` | add or remove a favorite |
 | `GET /login` | SMS and password login tabs |
@@ -81,8 +89,19 @@ codebase for three stages).
 | `POST /reset/request` | send a reset code (rate limited) |
 | `POST /reset/verify` | verify the code and save the password |
 | `POST /logout` | log out |
-| `GET /admin` | recent orders |
-| `POST /admin/items/{id}/availability` | hide or show a dish |
+| `GET /admin` | recent orders and status control |
+| `POST /admin/orders/{order_id}/status` | set an order status |
+| `POST /admin/items/{item_id}/availability` | hide or show a dish |
+| `GET /owner` | restaurant owner page: own dishes, orders and profile |
+| `POST /owner/profile` | edit the owner's restaurant profile |
+| `GET /owner/items/new` | new dish form |
+| `POST /owner/items/new` | add a dish to the owner's restaurant |
+| `GET /owner/items/{item_id}/edit` | edit form for an own dish |
+| `POST /owner/items/{item_id}/edit` | save changes to an own dish |
+| `POST /owner/items/{item_id}/availability` | hide or show an own dish |
+| `POST /owner/orders/{order_id}/status` | move an own order to preparing or on the way |
+| `GET /delivery` | delivery page: orders on the way |
+| `POST /delivery/orders/{order_id}/delivered` | mark an order delivered |
 | `GET /health` | status, env, database, item count |
 
 ## Appendix C - Artefact index

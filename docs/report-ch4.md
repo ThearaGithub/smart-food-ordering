@@ -59,16 +59,18 @@ corpus size rather than estimated (Chapter 5).
 
 Group 06 delivered a server-rendered web application with the two features the
 course sheet requires - **personalised recommendation** and a **food calories
-counter** - plus the surrounding ordering flow they need to be meaningful.
+counter** - plus the surrounding ordering flow, storefront and staff roles they
+need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | 443 | 25 routes: menu, item, cart, payment, checkout, phone/SMS login, orders, admin, `/health` |
-| `app/db.py` | 206 | schema, seed (16 dishes, 5 customers, 12 historical orders), cached category list, additive migrations |
+| `app/main.py` | 751 | 39 application routes: storefront, menu, item and reviews, cart, payment and promo, checkout, SMS and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
+| `app/db.py` | 346 | schema (10 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
-| `app/config.py` | 30 | Dev / UAT / Prod settings |
+| `app/config.py` | 52 | Dev / UAT / Prod settings |
 | `app/sms.py` | 23 | phone normalization, code generation, Sent SMS |
-| `app/templates/` + `style.css` | - | 11 page templates plus base layout and CSRF partial, one stylesheet |
+| `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial, one stylesheet |
+| `app/storefront/` | - | static storefront home page served at `/`, with its own CSS, JS and images |
 
 The interface the requirements describe, on the deployed instance:
 
@@ -82,7 +84,7 @@ The interface the requirements describe, on the deployed instance:
 
 ### 4.3.1 Functional Results
 
-42 planned functional requirements (FR-01 … FR-42), 42 implemented, 42 traced to
+45 planned functional requirements (FR-01 … FR-45), 45 implemented, 45 traced to
 code and to a test in `docs/rtm.md`.
 
 Evidence that the requirements hold, not that the pages render:
@@ -91,20 +93,27 @@ Evidence that the requirements hold, not that the pages render:
   calorie value from the database; the session holds only item ids and
   quantities (`test_checkout.py`).
 - **Recommendations explain themselves** - each suggestion carries its reason
-  ("ordered with your cart", "matches your history", "popular"), asserted in
-  `test_recommend.py`, because the reason is graded, not decorative.
+  ("ordered with your cart", "from your history", "popular right now"), asserted
+  in `test_recommend.py`, because the reason is graded, not decorative.
 - **Calorie counter** - order total compared against a 500–6000 kcal target,
   clamped and tested at both bounds (`test_cart.py`).
+- **Roles and owner tools** - admin, owner and delivery routes check the role on
+  the server, scope owner actions to the owner's own restaurant and return 404 for
+  another restaurant's dish (`test_roles.py`).
+- **Promo codes and reviews** - the discount is computed on the server and stored
+  with the order; one review per customer and dish updates the dish rating
+  (`test_checkout.py`, `test_menu.py`).
 
 #### 4.3.1.1 Manual pass in a real browser
 
 One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
 path a first-time user takes, driving the actual forms rather than the test
-client: open the menu → **Add** Fish Amok → cart shows `Cart 1` → set the daily
-target to 1500 → the counter reads `450 kcal in this order · 1050 kcal left of
-your 1500 kcal target` → **Place order** → **ACLEDA** → **Pay and place order** → `/orders/13` with
-`Total $5.00 · 450 kcal` → history lists the order → `/admin` lists it for the
-staff view. Cart emptied on checkout, as designed.
+client: open `/menu` → sign in by SMS with the demo code → **Add** Fish Amok →
+cart shows `Cart 1` → set the daily target to 1500 → the counter reads `450 kcal
+in this order · 1050 kcal left of your 1500 kcal target` → **Place order** →
+enter delivery phone and address → **ACLEDA** → **Pay and place order** → the
+order page with `Total $5.00 · 450 kcal` → history lists the order → `/admin`
+lists it for the staff view. Cart emptied on checkout, as designed.
 
 Two cosmetic defects were found and one is fixed: the admin banner read "Hides on
 the PROD checklist", which is not a sentence, and now says the screen is not part
@@ -136,17 +145,17 @@ and a frozen banner is not an accessibility win.
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
-| NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1210 statements, 66 missed) | met |
+| NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1231 statements, 66 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **164 tests, 164 passed** (`python -m pytest -o addopts=""`), about 90 seconds. CI runs the same
-suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
-and pull request.
+Test suite: **165 tests, 165 passed** (`python -m pytest -o addopts=""`), about
+20 seconds. CI runs the same suite, a coverage gate at 80 %, then starts the app
+and curls `/`, on every push and pull request.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
-Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 3000
+Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 1500
 requests, 0 failures - using the app's own `X-Response-Time-ms` header rather than
 the client's wall clock.
 
@@ -177,27 +186,29 @@ rubric's 85 is an open question and is reported as open.
   `GET /health` returns `{"status":"ok","env":"uat","database":"ok","items":16}`,
   which is how the environment is proven rather than assumed.
 - The deployment is accepted from the outside by `scripts/smoke_uat.py`, which
-  walks one real order through health → menu → dish → cart → checkout → order
-  page: **10/10 checks passed** against the URL above. The **UAT smoke** GitHub
-  workflow ran the same test again in CI (green, run 47759637798).
+  walks one real order through health → menu → SMS login → dish → cart → checkout
+  → order page: **10/10 checks passed** against the URL above, re-verified on
+  28 December 2026. The **UAT smoke** GitHub workflow ran the same test again in
+  CI (green, run 47759637798).
 - The scheduled probe pointed at the deployed URL returned
   `{"ok": true, "status": 200, "latency_ms": 212.7, "attempts": 1}` (run
   47759632983, green), so monitoring now watches a real host rather than a local
   process.
-- Deployed response times, `scripts/bench.py` at 50 requests and concurrency 1
-  over the public internet (server time from `X-Response-Time-ms`): menu p50
-  **1.7 ms** / p95 **2.0 ms**, item page 1.9 / 2.3 ms, cart 1.6 / 1.9 ms, 0 failed
-  requests. The round trip is ~140 ms from Phnom Penh to Singapore, which is
-  network, not the application.
-- One limitation is unchanged and stated: the free plan's disk is ephemeral, so
-  the UAT database is rebuilt and re-seeded on each deploy or restart. Every
-  test order placed above will be gone after the next deploy - acceptable for a
-  demo environment, not acceptable for Prod.
+- Deployed response times measured on 7 December 2026 with `scripts/bench.py` at
+  50 requests and concurrency 1 over the public internet (server time from
+  `X-Response-Time-ms`): menu p50 **1.7 ms** / p95 **2.0 ms**, item page 1.9 /
+  2.3 ms, cart 1.6 / 1.9 ms, 0 failed requests. The round trip is ~140 ms from
+  Phnom Penh to Singapore, which is network, not the application.
+- One limitation is unchanged and stated: without `DATABASE_URL`, the free plan's
+  disk is ephemeral, so the UAT database is rebuilt and re-seeded on each deploy
+  or restart. Every test order placed above will be gone after the next deploy -
+  acceptable for a demo environment, not acceptable for Prod. The app supports
+  Supabase PostgreSQL through `DATABASE_URL` for persistent storage.
 
 ## 4.4 Results Summary and Insights
 
 The functional side is solid: every requirement is implemented, tested, and
-traceable to a test, at 96 % coverage, and the totals are computed where they
+traceable to a test, at 95 % coverage, and the totals are computed where they
 cannot be forged. Response times meet the target at the median.
 
 Three gaps are real and are reported as gaps:

@@ -69,11 +69,11 @@ customer can actually order:
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 ```
 
-It runs the menu → cart → checkout → order-page journey against the deployed URL
-and exits 1 on the first broken step, printing the server's own
+It runs the menu → SMS login → cart → checkout → order-page journey against the
+deployed URL and exits 1 on the first broken step, printing the server's own
 `X-Response-Time-ms` per page. The **UAT smoke** workflow (Actions → UAT smoke →
 Run workflow) runs it in CI after a deploy; it is manual on purpose, because each
-run writes an order.
+run writes a demo phone account and one order.
 
 ### What is not monitored
 

@@ -12,9 +12,9 @@ integration and evidence rather than algorithmic novelty; Chapter 3 described th
 design that follows from that - a server-rendered FastAPI application over PostgreSQL (Supabase) with SQLite for tests,
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
-pipeline; Chapter 4 reported what that produced: 42 functional and 10 non-functional
-requirements implemented and traced, 164 automated tests at 95% line coverage with a
-coverage gate in CI, a measured p95 response time of 6.1 ms at rest against a 200 ms
+pipeline; Chapter 4 reported what that produced: 45 functional and 10 non-functional
+requirements implemented and traced, 165 automated tests at 95% line coverage with a
+coverage gate in CI, a measured p95 response time of 1.6 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 
 The work was carried out in twenty weeks across five stages, with the shop closed at

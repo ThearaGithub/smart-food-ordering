@@ -55,7 +55,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The menu page shall respond in under 200 ms, measured as time inside the application, for at least 95% of requests at concurrency up to 20. |
 | **Constraints** | Network time and browser rendering are outside the measurement; the figure reported is the application's own `X-Response-Time-ms` header. A free cloud instance adds a network hop and is reported separately, not counted against this requirement. |
 | **Verification Method** | `python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 1|5|20`, which reads the response-time header and prints p50/p95/max per endpoint. Results recorded in `docs/performance.md`. |
-| **Notes** | Measured p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target - see the note in `docs/performance.md`. |
+| **Notes** | Measured p50 1.4 ms / p95 1.6 ms at rest; p95 65.3 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target - see the note in `docs/performance.md`. |
 
 ---
 
@@ -117,7 +117,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 164 tests, 95% coverage (1210 statements, 66 missed), suite about 90 seconds. |
+| **Notes** | Current state: 165 tests, 95% coverage (1231 statements, 66 missed), suite about 20 seconds. |
 
 #### NF-MT-02 (NFR-05) - Normalised data
 
