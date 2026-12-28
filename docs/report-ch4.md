@@ -134,8 +134,7 @@ files fetched and cropped by `scripts/fetch_dish_photos.py`; attribution for all
 sixteen is in `app/static/img/dishes/CREDITS.md` and the images are lazy-loaded so
 the first menu render does not wait for them.
 
-Beyond the course sheet, the menu page carries a hero banner
-(`docs/screenshots/hero-banner.png`): the real photo of a dish beside a 3D version
+Beyond the course sheet, the menu page carries a hero banner: the real photo of a dish beside a 3D version
 of the same dish assembled from Three.js primitives, drag-to-spin, auto-advancing
 through five dishes every 5.5 s or by dot. No model files are shipped. Three.js is
 a pinned CDN import that the menu page loads and nothing else does; the photo in

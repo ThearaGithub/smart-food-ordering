@@ -258,11 +258,11 @@ def main() -> int:
     # 5 - menu
     s = slide(prs)
     header(s, "The menu", "SCREEN")
-    picture(s, SHOTS / "uat-live.png", Inches(1.1), Inches(1.8), Inches(7.4), Inches(4.6))
+    picture(s, SHOTS / "menu-desktop.png", Inches(1.1), Inches(1.8), Inches(7.4), Inches(4.6))
     text(s, Inches(9.2), Inches(1.9), Inches(3.4), Inches(4.2), [
         (16, "Cards carry the photo, the category colour and the calorie badge"),
-        (16, "Banner: real photo beside a 3D model of the same dish - decoration only, fails back to the photo"),
-        (14, "Drag to spin, or it cycles every 5.5 s"),
+        (16, "Search by name or tag; filter by category"),
+        (16, "Menu reads the same JSON as /api/dishes"),
     ])
 
     # 5b - orders and admin
