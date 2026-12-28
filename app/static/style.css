@@ -552,7 +552,7 @@ footer {
   .loc-map { height: 260px; }
 }
 
-/* --- login: SMS code and password ----------------------------------------- */
+/* --- login: username or email and password ------------------------------- */
 
 .auth { display: grid; place-items: center; padding: 1.5rem 0; }
 .auth-card {
