@@ -76,10 +76,16 @@ Without a database URL, the free plan's disk is ephemeral: every deploy or resta
 rebuilds and re-seeds `data/food-uat.db`. To keep data in Supabase PostgreSQL:
 
 1. In the Supabase dashboard open **Connect -> Connection string**. Copy the
-   **Session pooler** or **Direct** URL. It includes the database password.
+   **Session pooler** URL. It includes the database password. The **Direct**
+   host only answers on IPv6, so Render (and most IPv4-only hosts) cannot reach
+   it; the pooler address includes the region name, for example
+   `aws-0-eu-west-2.pooler.supabase.com`, and the user is
+   `postgres.<project-ref>`.
 2. Add it to the Render service as `DATABASE_URL` (Environment tab), or set it
    locally in the shell. Never commit it. `render.yaml` declares the variable with
-   `sync: false` so the dashboard asks for the value.
+   `sync: false` so the dashboard asks for the value. The password in a pooler
+   URI may contain `.` or `@`; URL-encode those characters if the driver rejects
+   the URL.
 3. Start the app or redeploy. `db.init_db()` creates the tables and the demo seed
    on the first start against that database.
 4. Check `GET /health` for `"database":"ok"` and run
