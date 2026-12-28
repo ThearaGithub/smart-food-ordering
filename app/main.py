@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -22,6 +23,20 @@ from . import config, db, recommend, sms
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = ROOT / "app" / "static" / "img" / "dishes"
 DEFAULT_TARGET = 2000
+
+# Photo categories on the menu page. key, label, file in static/img/All_Dishes,
+# category filter, search filter. Long labels wrap on the tile.
+PHOTO_CATEGORIES = (
+    ("all", "All dishes", "food_poster.jpeg", "", ""),
+    ("burger", "Burger", "Burger.jpeg", "Mains", ""),
+    ("pizza", "Pizza", "pizza.jpeg", "Mains", ""),
+    ("chinese", "Chinese food", "Chiness_food.jpeg", "", "noodle"),
+    ("japan", "Japan food", "Japan_food.jpeg", "", "soup"),
+    ("korean", "Korean food", "Korean_food.jpeg", "", "spicy"),
+    ("coffee", "Coffee", "coffee.jpeg", "", "coffee"),
+    ("milktea", "Milk tea", "milk_tea.jpeg", "", "tea"),
+    ("snack", "Snack", "snack.jpeg", "Snacks", ""),
+)
 
 logger = logging.getLogger("smartfood")
 if not logging.getLogger().handlers:
@@ -645,6 +660,25 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
                 customer_id=request.session.get("customer_id"),
                 limit=3,
             )
+    active_tile = request.query_params.get("tile", "")
+    photo_categories = []
+    for key, label, filename, tile_category, tile_q in PHOTO_CATEGORIES:
+        params: dict[str, str] = {}
+        if tile_category:
+            params["category"] = tile_category
+        if tile_q:
+            params["q"] = tile_q
+        if sort != "relevance":
+            params["sort"] = sort
+        params["tile"] = key
+        photo_categories.append(
+            {
+                "label": label,
+                "image": f"/static/img/All_Dishes/{filename}",
+                "href": "/?" + urlencode(params),
+                "active": active_tile == key,
+            }
+        )
     return page(
         request,
         "menu.html",
@@ -654,6 +688,7 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
         sort=sort,
         restaurants=restaurants,
         recommendations=recommendations,
+        photo_categories=photo_categories,
     )
 
 

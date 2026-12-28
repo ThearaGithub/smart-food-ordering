@@ -43,6 +43,8 @@ Entrypoints:
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
   in `CREDITS.md` beside them. Real photos only, no generated images.
+- `app/static/img/All_Dishes/`: 9 category photos for the menu category tiles;
+  `main.PHOTO_CATEGORIES` maps each tile to a `category` or `q` filter.
 - `app/static/img/icons/`: payment logos (`ACLEDA.png`, `ABA.png`, `Wing.png`,
   `Bakong.png`, `VISA_Mastercard.png`) shown by the `pay_icon` macro in
   `payment.html`. `app/static/img/logo.png` is the header logo and favicon.

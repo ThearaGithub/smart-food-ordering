@@ -69,6 +69,21 @@
   </div>
 </section>
 
+<section class="dish-categories" aria-label="Dish categories">
+  <div class="restaurants-head">
+    <h2>Categories</h2>
+  </div>
+  <nav class="cat-tile-grid" aria-label="Browse by dish category">
+    {% for tile in photo_categories %}
+      <a class="cat-tile{% if tile.active %} active{% endif %}" href="{{ tile.href }}"
+         {% if tile.active %}aria-current="page"{% endif %}>
+        <img src="{{ tile.image }}" alt="" width="160" height="160" loading="lazy" decoding="async">
+        <span>{{ tile.label }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+</section>
+
 {% if recommendations %}
 <section class="for-you" aria-label="Recommended for you">
   <div class="restaurants-head">

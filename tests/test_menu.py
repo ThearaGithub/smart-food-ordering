@@ -151,3 +151,21 @@ def test_recommended_row_shows_for_signed_in_user(client):
 def test_guest_does_not_see_recommended_row(guest):
     page = guest.get("/")
     assert "Recommended for you" not in page.text
+
+
+def test_photo_category_tiles_render_and_filter(client):
+    page = client.get("/")
+    photos = set(re.findall(r'src="(/static/img/All_Dishes/[^"]+)"', page.text))
+    assert len(photos) == 9, "one photo per category tile"
+    for src in sorted(photos):
+        assert client.get(src).status_code == 200, src
+    assert 'class="cat-tile active"' not in client.get("/").text
+
+    snack = client.get("/", params={"category": "Snacks", "tile": "snack"})
+    assert "Papaya Salad" in snack.text
+    assert "Fish Amok" not in snack.text
+    assert 'class="cat-tile active" href="/?category=Snacks&amp;tile=snack"' in snack.text
+
+    coffee = client.get("/", params={"q": "coffee", "tile": "coffee"})
+    assert "Cambodian Iced Coffee" in coffee.text
+    assert "Fish Amok" not in coffee.text
