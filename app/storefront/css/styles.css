@@ -566,9 +566,11 @@ main { display: block; min-height: 55vh; }
 .pay-tile { position: relative; }
 .pay-tile input { position: absolute; opacity: 0; }
 .pay-tile label {
-  display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--line);
-  border-radius: 8px; padding: 8px 9px; cursor: pointer; font-size: 12px; font-weight: 700;
+  display: flex; flex-direction: row; align-items: center; gap: 10px; border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; cursor: pointer; font-size: 12px; font-weight: 700;
 }
+.pay-tile label span { display: flex; flex-direction: column; gap: 1px; }
+.pay-tile-icon { width: 32px; height: 32px; object-fit: contain; border-radius: 6px; flex-shrink: 0; }
 .pay-tile label small { color: var(--muted); font-weight: 400; font-size: 10px; }
 .pay-tile input:checked + label { border-color: var(--red); background: var(--red-soft); }
 

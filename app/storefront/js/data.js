@@ -599,10 +599,10 @@ const REVIEWS = [
 ];
 
 const PAYMENTS = [
-  { id: "cash", name: "Cash on delivery", note: "Pay the rider" },
-  { id: "aba", name: "ABA Pay", note: "Scan to pay" },
-  { id: "wing", name: "Wing", note: "Transfer" },
-  { id: "card", name: "Card", note: "Visa / Mastercard" },
+  { id: "cash", name: "Cash on delivery", note: "Pay the rider", icon: "assets/img/icons/Bakong.png" },
+  { id: "aba", name: "ABA Pay", note: "Scan to pay", icon: "assets/img/icons/ABA.png" },
+  { id: "wing", name: "Wing", note: "Transfer", icon: "assets/img/icons/Wing.png" },
+  { id: "card", name: "Card", note: "Visa / Mastercard", icon: "assets/img/icons/VISA_Mastercard.png" },
 ];
 
 const PROMOS = { SAVE5: 50, FREESHIP: 100 };

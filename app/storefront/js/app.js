@@ -916,7 +916,10 @@
                 ${PAYMENTS.map((p, i) => `
                   <div class="pay-tile">
                     <input type="radio" name="pay" id="pay-${p.id}" value="${p.id}" ${i === 0 ? "checked" : ""}>
-                    <label for="pay-${p.id}">${esc(p.name)}<small>${esc(p.note)}</small></label>
+                    <label for="pay-${p.id}">
+                      ${p.icon ? `<img class="pay-tile-icon" src="${p.icon}" alt="${esc(p.name)}">` : ""}
+                      <span>${esc(p.name)}<small>${esc(p.note)}</small></span>
+                    </label>
                   </div>`).join("")}
               </div>
               <div class="qr-pay">
