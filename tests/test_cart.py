@@ -23,7 +23,7 @@ def test_add_with_fetch_header_returns_count_json(client, ids):
     )
     assert res.status_code == 200
     assert res.json() == {"count": 2, "item_id": beef}
-    assert "/static/js/cart.js" in client.get("/menu").text
+    assert "/static/js/cart.js" in client.get("/shop").text
 
 
 def test_cart_suggestion_cards_show_a_picture(client, ids):
@@ -139,9 +139,9 @@ def test_meal_tip_warns_when_over_target(client, ids):
 
 
 def test_sticky_cart_bar_shows_count_and_total(client, ids):
-    assert 'class="cart-bar"' not in client.get("/menu").text
+    assert 'class="cart-bar"' not in client.get("/shop").text
     add(client, ids("Lok Lak Beef"))
-    page = client.get("/menu")
+    page = client.get("/shop")
     assert 'class="cart-bar"' in page.text
     assert "1 item" in page.text
     assert "$5.50" in page.text

@@ -19,8 +19,6 @@
   const usd = (cents) => "$" + (cents / 100).toFixed(2);
   const khr = (cents) => "KHR " + Math.round((cents / 100) * KHR_RATE).toLocaleString("en-US");
   const kcal = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " kcal";
-  /* Demo payment link: the QR code and the Pay now button open this video. */
-  const RICKROLL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
   /* ---------------- state ---------------- */
   const defaults = {
@@ -39,6 +37,7 @@
   };
 
   let state = load();
+  let pendingScreenshot = null;
 
   function load() {
     try {
@@ -887,6 +886,21 @@
       });
       $("#placeOrder").addEventListener("click", placeOrder);
       $("#voucherInput").value = state.voucher;
+      const shotInput = $("#payScreenshot");
+      if (shotInput) shotInput.addEventListener("change", () => {
+        const file = shotInput.files[0];
+        const preview = $("#payShotPreview");
+        if (!file) { pendingScreenshot = null; preview.hidden = true; preview.removeAttribute("src"); return; }
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          toast("Upload a JPG, PNG or WEBP image"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          toast("The screenshot must be 5 MB or smaller"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => { pendingScreenshot = reader.result; preview.src = reader.result; preview.hidden = false; };
+        reader.readAsDataURL(file);
+      });
     });
     const fee = deliveryFee();
     return `
@@ -898,10 +912,10 @@
             <section class="panel">
               <h2>Delivery details</h2>
               <div class="field-row">
-                <div class="field"><label for="coName">Name</label><input id="coName" value="${esc(user.name || "")}" placeholder="Your name" autocomplete="name"></div>
-                <div class="field"><label for="coPhone">Phone</label><input id="coPhone" value="${esc(user.phone || "")}" placeholder="012 345 678" inputmode="tel" autocomplete="tel"></div>
+                <div class="field"><label for="coName">Name <span class="req" aria-hidden="true">*</span></label><input id="coName" value="${esc(user.name || "")}" placeholder="Your name" autocomplete="name" required></div>
+                <div class="field"><label for="coPhone">Phone <span class="req" aria-hidden="true">*</span></label><input id="coPhone" value="${esc(user.phone || "")}" placeholder="012 345 678" inputmode="tel" autocomplete="tel" required></div>
               </div>
-              <div class="field"><label for="coAddress">Address</label><textarea id="coAddress" rows="2" placeholder="Street, building, floor, room">${esc(user.address || "")}</textarea></div>
+              <div class="field"><label for="coAddress">Address <span class="req" aria-hidden="true">*</span></label><textarea id="coAddress" rows="2" placeholder="Street, building, floor, room" required>${esc(user.address || "")}</textarea></div>
               <div class="field-row">
                 <div class="field"><label for="coTime">Delivery time</label>
                   <select id="coTime"><option>As soon as possible</option><option>Within 30 minutes</option><option>Within 1 hour</option><option>Schedule for later</option></select>
@@ -923,14 +937,19 @@
                   </div>`).join("")}
               </div>
               <div class="qr-pay">
-                <a class="qr-box" href="${RICKROLL}" target="_blank" rel="noopener" title="Pay by QR (demo video)" aria-label="Pay by QR (demo video)">
+                <span class="qr-box">
                   <img src="${IMG}pay-qr.png" alt="Payment QR code" width="148" height="148">
-                </a>
+                </span>
                 <div>
                   <strong>Scan to pay</strong>
-                  <p>Scan the QR with your banking app, or tap <strong>Pay now</strong> You can also click the button to pay directly.</p>
-                  <a class="btn btn-primary btn-sm" href="${RICKROLL}" target="_blank" rel="noopener" id="payDemoBtn">Pay now</a>
+                  <p>Scan the QR with your banking app, then upload your payment screenshot below.</p>
                 </div>
+              </div>
+              <div class="field" style="margin-top:1rem">
+                <label for="payScreenshot">Payment screenshot <span class="req" aria-hidden="true">*</span></label>
+                <input id="payScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required>
+                <p class="mini-note">After you pay, upload a screenshot of the payment (JPG, PNG or WEBP, max 5 MB). Required to place the order.</p>
+                <img id="payShotPreview" alt="Payment screenshot preview" hidden style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);margin-top:.5rem">
               </div>
             </section>
 
@@ -961,13 +980,31 @@
       </div>`;
   }
 
-  function placeOrder() {
+  async function placeOrder() {
     const name = $("#coName").value.trim();
     const phone = $("#coPhone").value.trim();
     const address = $("#coAddress").value.trim();
     if (!name || phone.replace(/\D/g, "").length < 8 || !address) {
       toast("Add a name, phone and address");
       return;
+    }
+    const shotInput = $("#payScreenshot");
+    const shotFile = shotInput && shotInput.files[0];
+    if (!shotFile) { toast("Upload your payment screenshot to place the order"); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(shotFile.type)) {
+      toast("Upload a JPG, PNG or WEBP image"); return;
+    }
+    if (shotFile.size > 5 * 1024 * 1024) { toast("The screenshot must be 5 MB or smaller"); return; }
+    let screenshotUrl = pendingScreenshot || "";
+    try {
+      const form = new FormData();
+      form.append("file", shotFile);
+      const res = await fetch("/api/payment-screenshots", { method: "POST", body: form });
+      const payload = await res.json();
+      if (!res.ok) { toast(payload.error || "Could not upload the screenshot"); return; }
+      screenshotUrl = payload.url;
+    } catch {
+      if (!screenshotUrl) { toast("Could not upload the screenshot"); return; }
     }
     const payment = ($$('input[name="pay"]').find((i) => i.checked) || {}).value || "cash";
     const note = $("#coNote").value.trim();
@@ -994,12 +1031,14 @@
       total: cartTotal(),
       totalCalories, calorieGoal,
       name, phone, address, payment, note, when,
+      paymentScreenshot: screenshotUrl,
       status: "preparing",
     };
     state.orders.unshift(order);
     state.user = { ...(state.user || {}), name, phone, address };
     state.cart = [];
     state.voucher = "";
+    pendingScreenshot = null;
     save();
     location.hash = "#/order/" + order.id;
   }
@@ -1106,6 +1145,7 @@
           <p style="font-size:.9rem">${esc(order.name)} · ${esc(order.phone)}</p>
           <p style="font-size:.9rem;color:var(--muted)">${esc(order.address)}</p>
           <p style="font-size:.85rem;margin-top:.4rem">Payment: <strong>${esc((PAYMENTS.find((p) => p.id === order.payment) || {}).name || order.payment)}</strong></p>
+          ${order.paymentScreenshot ? `<div style="margin-top:.6rem"><p style="font-size:.85rem;color:var(--muted);margin-bottom:.3rem">Payment screenshot</p><a href="${esc(order.paymentScreenshot)}" target="_blank" rel="noopener"><img src="${esc(order.paymentScreenshot)}" alt="Payment screenshot" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line)"></a></div>` : ""}
           ${order.note ? `<p style="font-size:.85rem;color:var(--muted)">Note: ${esc(order.note)}</p>` : ""}
           <div style="display:flex;gap:.6rem;margin-top:.9rem;flex-wrap:wrap">
             <button class="btn btn-primary" data-reorder="${order.id}">Reorder</button>
@@ -1138,16 +1178,35 @@
           $("#authNameField").hidden = t.dataset.mode !== "signup";
           $("#authSubmit").textContent = t.dataset.mode === "signup" ? "Sign up" : "Log in";
         }));
-        $("#authForm").addEventListener("submit", (e) => {
+        $("#authForm").addEventListener("submit", async (e) => {
           e.preventDefault();
+          const username = $("#authUser").value.trim();
+          const password = $("#authPass").value;
           const nameEl = $("#authName");
-          const name = (nameEl && !$("#authNameField").hidden ? nameEl.value : $("#authPhone").value).trim() || "Guest";
-          const phone = $("#authPhone").value.trim();
-          if (phone.replace(/\D/g, "").length < 8) { toast("Enter a valid phone number"); return; }
-          state.user = { name, phone, address: "" };
-          save();
-          toast("Signed in");
-          render();
+          const displayName = (nameEl && !$("#authNameField").hidden ? nameEl.value.trim() : "") || username;
+          if (username.length < 3) { toast("Enter a username or email (at least 3 characters)"); return; }
+          if (password.length < 6) { toast("Password must be at least 6 characters"); return; }
+          try {
+            const res = await fetch("/api/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username, password }),
+            });
+            const data = await res.json();
+            if (!res.ok) { toast(data.error || "Could not log in"); return; }
+            state.user = {
+              name: data.role === "customer" ? displayName : data.username,
+              username: data.username,
+              role: data.role,
+              phone: state.user?.phone || "",
+              address: "",
+            };
+            save();
+            toast(data.role === "admin" ? "Signed in as administrator" : "Signed in");
+            render();
+          } catch {
+            toast("Could not reach the server");
+          }
         });
       });
       return `
@@ -1163,11 +1222,11 @@
               <form id="authForm">
                 <input type="hidden" id="authMode" value="login">
                 <div class="field" id="authNameField" hidden><label for="authName">Name</label><input id="authName" placeholder="Your name"></div>
-                <div class="field"><label for="authPhone">Phone number</label><input id="authPhone" placeholder="012 345 678" inputmode="tel"></div>
-                <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" placeholder="At least 6 characters"></div>
+                <div class="field"><label for="authUser">Username or email</label><input id="authUser" autocomplete="username" autocapitalize="none" placeholder="username or name@example.com"></div>
+                <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
                 <button class="btn btn-primary btn-block btn-lg" id="authSubmit" type="submit">Log in</button>
               </form>
-              <p class="auth-alt">Demo only: any phone number and password work. <button type="button" onclick="location.hash='#/orders'">Continue as guest</button></p>
+              <p class="auth-alt">Use your account username/email and password. Demo accounts: admin / admin123, owner / owner123, delivery / delivery123. <button type="button" onclick="location.hash='#/orders'">Continue as guest</button></p>
             </div>
           </div>
         </div>`;
@@ -1189,10 +1248,13 @@
         <div class="profile-head">
           <span class="avatar">${esc(state.user.name.slice(0, 1).toUpperCase())}</span>
           <div>
-            <h1>${esc(state.user.name)}</h1>
-            <p>${esc(state.user.phone)} · ${state.region}</p>
+            <h1>${esc(state.user.name)} <small class="status">${esc(state.user.role || "customer")}</small></h1>
+            <p>${esc(state.user.username || state.user.phone || "")} · ${state.region}</p>
           </div>
         </div>
+        ${state.user.role === "admin" ? `<div class="panel" style="margin-bottom:1rem"><h2>Administrator</h2><p class="muted" style="margin-bottom:.6rem">You are signed in as an administrator.</p><a class="btn btn-primary" href="/admin">Open admin dashboard</a></div>` : ""}
+        ${state.user.role === "owner" ? `<div class="panel" style="margin-bottom:1rem"><h2>Restaurant owner</h2><a class="btn btn-primary" href="/owner">Open owner page</a></div>` : ""}
+        ${state.user.role === "delivery" ? `<div class="panel" style="margin-bottom:1rem"><h2>Delivery account</h2><a class="btn btn-primary" href="/delivery">Open delivery page</a></div>` : ""}
         <div class="stat-grid">
           <div class="stat"><strong>${orders}</strong><span>Orders</span></div>
           <div class="stat"><strong>${usd(spend)}</strong><span>Lifetime spend</span></div>

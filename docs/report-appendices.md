@@ -59,13 +59,16 @@ codebase for three stages).
 
 ## Appendix B - HTTP surface
 
-37 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+40 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
 and FastAPI's documentation routes.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /` | static storefront home page |
-| `GET /menu` | ordering menu, search, category filter, sort, recommendations |
+| `GET /` | public storefront served from `app/storefront/` |
+| `POST /api/login` | storefront JSON login; returns the account role and starts the backend session |
+| `POST /api/payment-screenshots` | upload the required checkout payment screenshot (JPG/PNG/WEBP, max 5 MB) |
+| `GET /menu` | redirect to `/#/home` (old menu address) |
+| `GET /shop` | backend ordering menu, search, category filter, sort, recommendations |
 | `GET /items/{item_id}` | item detail with reviews and recommendations |
 | `POST /items/{item_id}/reviews` | save the customer's 1 to 5 star review |
 | `POST /cart/add` | add an item |

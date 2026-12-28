@@ -5,9 +5,10 @@ dependency-free storefront: home feed, store menus, customisable dishes, cart,
 checkout and orders, laid out for phones, tablets and desktops.
 
 The FastAPI app serves this folder at `/` (`index.html`, with `/css`, `/js` and
-`/assets` mounted from here). Start the app and open <http://127.0.0.1:8000/>.
-The header and footer link to the ordering app at `/menu` (accounts, orders,
-admin, recommendation).
+`/assets` mounted from here). Start the app and open
+<http://127.0.0.1:8000/#/home>. This is the only public website now: the old
+`/menu` address redirects here, and the admin, owner and delivery dashboards
+link back to the storefront home.
 
 ## What is here
 
@@ -20,9 +21,9 @@ admin, recommendation).
 | Dish page | photo, USD + KHR, reviews, kcal per serving and for the quantity, quantity and option pricing |
 | Customisation | required spec, spice, free toppings (radio groups with price deltas) |
 | Cart | items, options, quantity, fees, calorie counter (daily goal 500-6000, presets 1500/2000/2500, meal tip); persisted in `localStorage`; USD and KHR |
-| Checkout | address, delivery time, payment panel with a demo QR and a Pay now button (both open a sample video, not a payment) and a Continue button that places the order; voucher; promo codes `SAVE5` / `FREESHIP` |
-| Orders | status (Preparing, Delivering, Arrived) and receipt, total calories against the goal at checkout, reorder |
-| Account | demo login (any name and phone); orders and favourites stay in this browser |
+| Checkout | required fields marked with red `*` (name, phone, address, payment screenshot); delivery time; payment methods with a demo QR; required payment screenshot upload (JPG/PNG/WEBP, max 5 MB) saved by the server and attached to the order; voucher; promo codes `SAVE5` / `FREESHIP` |
+| Orders | status (Preparing, Delivering, Arrived) and receipt, payment screenshot, total calories against the goal at checkout, reorder |
+| Account | username/email + password login through the backend `/api/login`; recognizes admin, owner and delivery roles and links to their dashboards; orders and favourites stay in this browser |
 | Look and feel | dark mode switch (saved, follows the system by default), Home and Back-to-top buttons bottom right, light CSS motion that respects `prefers-reduced-motion` |
 | Layout | desktop 4-column offers, 10-column categories, 5-column dish rail, 3-column store grid, 2-column menu; tablet 2-column; mobile bottom tab bar |
 
@@ -41,7 +42,8 @@ admin, recommendation).
 - dark palette through `[data-theme="dark"]`; the moon/sun button in the top bar
   flips it and stores the choice
 
-Screenshots are in `docs/` (desktop home and store page).
+Screenshots are in `docs/` (`home-desktop.png`, `store-desktop.png` and
+`checkout-desktop.png`).
 
 ## Structure
 
@@ -61,10 +63,14 @@ No framework, no build step, no npm install. State is one object in
 
 ## Notes and limits
 
-- **Demo only.** There is no server connected to this storefront and no real
-  payment. The login form accepts any phone number and password, and the checkout
-  QR code and Pay now button open a sample video; do not enter real credentials.
-  Branding is Smart Food only, with the logo in `assets/img/logo.png`.
+- **Demo only, partial backend.** There is no real payment; the checkout QR code
+  is an image only (the old Pay now video link was removed). Login calls the
+  backend `POST /api/login` (demo accounts: `admin` / `admin123`, `owner` /
+  `owner123`, `delivery` / `delivery123`), and the required payment screenshot is
+  uploaded to `POST /api/payment-screenshots`. Cart, favourites, profile and
+  placed orders stay in this browser's `localStorage`, so they are not yet shown
+  in the admin dashboard. Branding is Smart Food only, with the logo in
+  `assets/img/logo.png`.
 - **Demo catalogue.** Eight stores have menus. The 20 category shortcuts run a
   search, and six of them (Vietnamese Food, Japan Food, World food, Hot Pot,
   Fruit, Flower & Gift) find no store in the demo yet and show the normal empty
@@ -75,4 +81,5 @@ No framework, no build step, no npm install. State is one object in
   fixed rate 1 USD = 4075 KHR.
 - **Order status** is simulated from the time since the order was placed
   (0-2 min Preparing, 2-10 min Delivering, then Arrived) because there is no
-  kitchen or rider backend. Real orders live in the Smart Food app at `/menu`.
+  kitchen or rider backend. Server-side orders live in the backend app at `/shop`
+  and appear in `/admin`.

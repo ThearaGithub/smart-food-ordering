@@ -18,7 +18,7 @@ from app.main import app  # noqa: E402
 
 def arm_csrf(test_client):
     """Give the client its session CSRF token, sent as a header on every POST."""
-    page = test_client.get("/menu")
+    page = test_client.get("/shop")
     token = page.headers.get("X-CSRF-Token")
     assert token, "the session did not issue a CSRF token"
     test_client.headers["X-CSRF-Token"] = token

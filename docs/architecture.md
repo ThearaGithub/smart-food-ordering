@@ -1,23 +1,27 @@
 # Architecture
 
 The architecture is a server-rendered monolith: one FastAPI process, Jinja
-templates, one database, and a static storefront home page. The database is
+templates, one database, and a public storefront. The database is
 Supabase PostgreSQL when `DATABASE_URL` is set, and a local SQLite file otherwise
 (local dev and tests). It is the smallest design that satisfies the requirements,
 and it is chosen so that a reader or a reviewer can run the whole system with one
 command.
 
-The public home page at `/` is a no-build static storefront in `app/storefront/`
-(HTML, CSS, JavaScript and images mounted by the app). The ordering application
-lives under `/menu` and its other routes; every link from the storefront to the
-ordering app points at `/menu`.
+The public website at `/` is the no-build storefront in `app/storefront/`
+(HTML, CSS, JavaScript and images mounted by the app). It calls backend JSON APIs
+for username/password login (`POST /api/login`) and required payment-screenshot
+upload (`POST /api/payment-screenshots`). The old `/menu` address redirects to
+`/#/home`; the graded FastAPI ordering app lives under `/shop` (menu, item, cart,
+checkout, orders, admin, owner, delivery) and the admin dashboard at `/admin` uses
+the same storefront styling.
 
 ## Component and request flow
 
 ```mermaid
 flowchart TD
-    B[Browser] -->|GET /| SF[Static storefront<br/>app/storefront/]
-    B -->|GET /menu, forms| R[FastAPI app<br/>app/main.py]
+    B[Browser] -->|GET /| SF[Public storefront<br/>app/storefront/]
+    SF -->|POST /api/login<br/>POST /api/payment-screenshots| R
+    B -->|GET /shop, /admin, forms| R[FastAPI app<br/>app/main.py]
     R --> S{Signed session cookie<br/>item ids + quantities, user id, CSRF}
     R --> Q[Queries<br/>app/db.py]
     Q --> D[(PostgreSQL / SQLite<br/>9 tables: users, restaurants,<br/>items, orders, order_items,<br/>reviews, favorites,<br/>auth_events, customers)]
@@ -58,7 +62,7 @@ Failure paths, not only the happy path:
 | `app/accounts.py` | username and email clean-up, delivery phone normalization | nothing |
 | `app/recommend.py` | scoring and reasons, pure functions | nothing |
 | `app/config.py` | stage settings from `FOOD_ENV` | environment |
-| `app/storefront/` | static home page at `/`; links into the app at `/menu` | nothing (no build step) |
+| `app/storefront/` | public website at `/`; login and screenshot upload call `/api/*`; backend pages at `/shop`, `/admin`, `/owner`, `/delivery` | nothing (no build step) |
 
 `recommend.py` has no imports from the web layer and is tested directly, which is
 what makes the two graded algorithms testable without HTTP. A second front end

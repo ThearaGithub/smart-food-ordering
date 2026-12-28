@@ -92,4 +92,4 @@ The first version of this benchmark reported only wall-clock time and produced
 `urllib` + threads on one laptop. The `X-Response-Time-ms` header exists so this
 cannot be confused again - `scripts/bench.py` reads it, and the access log prints
 the same value. That first run was on an earlier route layout where `/` served the
-menu; the menu is now `/menu` and `/` serves the static storefront.
+menu. The ordering menu then moved to `/menu` while `/` served the storefront; it is now `/shop`, while `/` is the public storefront and `/menu` redirects to it.

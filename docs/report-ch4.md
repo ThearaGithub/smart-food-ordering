@@ -64,25 +64,25 @@ need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | — | application routes: storefront, menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
+| `app/main.py` | - | application routes: storefront, `/menu` redirect, `/api/login`, `/api/payment-screenshots`, backend `/shop` menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
 | `app/db.py` | 345 | schema (9 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
 | `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
-| `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial, one stylesheet |
-| `app/storefront/` | - | static storefront home page served at `/`, with its own CSS, JS and images |
+| `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial; the admin template has its own storefront-matched stylesheet `admin.css` |
+| `app/storefront/` | - | public storefront served at `/`, with its own CSS, JS and images; login and payment-screenshot upload call the backend APIs |
 
-The interface the requirements describe, on the deployed instance:
+The interface the requirements describe, on the current app:
 
-![Figure 4.1 - Menu page at 1280 px: category filter, search, per-dish price and calorie badge.](screenshots/menu-desktop.png)
+![Figure 4.1 - Public storefront home at 1280 px: banners, category shortcuts, brand tiles and dish rail.](screenshots/home-storefront.png)
 
-![Figure 4.2 - Item page: calories, tags, and recommendations with their stated reason.](screenshots/item-detail.png)
+![Figure 4.2 - Storefront store page: cover, rating, coupons, category rail and dish rows with USD/KHR and kcal.](screenshots/storefront-store.png)
 
-![Figure 4.3 - Cart at 390 px: one column, quantity controls, money and calorie totals, and the target comparison.](screenshots/cart-mobile.png)
+![Figure 4.3 - Storefront cart: line items, quantity controls, money totals and the calorie counter against a daily goal.](screenshots/cart-calories.png)
 
-![Figure 4.4 - Orders list: placed order summary, calorie total, status badge, and Order again action.](screenshots/orders-list.png)
+![Figure 4.4 - Storefront checkout: red * on required fields, payment methods, demo QR image and required payment screenshot upload (no Pay now video link).](screenshots/checkout-payment.png)
 
-![Figure 4.5 - Admin dashboard: live KPIs, order pipeline, top dishes, order status controls, and menu availability.](screenshots/admin-dashboard.png)
+![Figure 4.5 - Admin dashboard matched to the storefront: live KPIs, order pipeline, top dishes, order status controls, menu availability and review moderation.](screenshots/admin-dashboard.png)
 
 ## 4.3 Model Evaluation
 
@@ -110,23 +110,24 @@ Evidence that the requirements hold, not that the pages render:
 
 #### 4.3.1.1 Manual pass in a real browser
 
-One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
-path a first-time user takes, driving the actual forms rather than the test
-client: open `/menu` → sign in with username/email and password → **Add** Fish Amok →
-cart shows `Cart 1` → set the daily target to 1500 → the counter reads `450 kcal
-in this order · 1050 kcal left of your 1500 kcal target` → **Place order** →
-enter delivery phone and address → **ACLEDA** → **Pay and place order** → the
-order page with `Total $5.00 · 450 kcal` → history lists the order → `/admin`
-lists it for the staff view. Cart emptied on checkout, as designed.
+One walkthrough in Chrome (headless, 1280x900) followed the current public path,
+driving the rendered pages rather than the test client: open the storefront at
+`/#/home`, browse a store page, open a dish, add items to the cart, set the daily
+calorie target to 1500 and open checkout. The checkout form shows a red `*` on
+Name, Phone, Address and Payment screenshot, displays the payment methods and demo
+QR image, and requires a payment screenshot upload (JPG, PNG or WEBP, max 5 MB);
+the old Pay now link to a sample video was removed. The storefront login was
+checked as `admin` / `admin123` through `POST /api/login`, which returned the
+`admin` role and unlocked the admin link. The admin dashboard was checked as the
+admin account: it uses the storefront red/white styling, has a dark-mode toggle,
+and its Home link returns to `/#/home` instead of the old site. The backend
+ordering path at `/shop` was also exercised for a database order, where `/admin`
+lists it and status controls move it through the order pipeline.
 
-Two cosmetic defects were found and one is fixed: the admin banner read "Hides on
-the PROD checklist", which is not a sentence, and now says the screen is not part
-of the PROD release. Noted but not changed: the order page shows `status placed`
-next to `Placed …`, which is redundant (FR-14 wording, cosmetic).
-
-Screenshots from that pass: `docs/screenshots/menu-desktop.png`,
-`menu-mobile.png`, `cart-mobile.png`. Mobile layout holds at 390 px: one column,
-the calorie badge stays on the item line, the nav fits without a hamburger.
+Screenshots from that pass: `docs/screenshots/home-storefront.png`,
+`storefront-store.png`, `product-detail.png`, `cart-calories.png`,
+`checkout-payment.png`, `login.png` and `admin-dashboard.png`. The refreshed
+storefront screenshots also appear in `app/storefront/docs/`.
 
 Each dish card carries a photo (`items.image`, a 4:3 JPEG under
 `app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons
@@ -149,13 +150,16 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1170 statements, 58 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1217 statements, 63 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **163 tests, 163 passed** (`python -m pytest -o addopts=""`), about
-20 seconds. CI runs the same suite, a coverage gate at 80 %, then starts the app
-and curls `/`, on every push and pull request.
+Test suite: **169 tests, 169 passed** (`python -m pytest -o addopts=""`), about
+4 minutes on the local Windows machine. CI runs the same suite, a coverage gate
+at 80 %, then starts the app and curls `/`, on every push and pull request.
+The suite now includes `tests/test_storefront_api.py`, which checks the `/menu`
+redirect, JSON login roles, unknown-account creation, wrong-password rejection,
+and payment-screenshot upload validation.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
 Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 1500
@@ -169,10 +173,11 @@ three tasks, the standard ten SUS statements, a responses CSV and the scoring
 script `scripts/sus_score.py`, which applies the standard formula and prints
 mean and SD. Eight participants are needed; none have been run.
 
-What exists today is a checklist the test can fail on: the demo path is menu →
-item → cart → checkout, the calorie target is editable with no explanation
-needed, and browsing needs no account (ordering does). Whether that reaches the
-rubric's 85 is an open question and is reported as open.
+What exists today is a checklist the test can fail on: the demo path is
+storefront home -> store -> dish -> cart -> checkout, the calorie target is
+editable with no explanation needed, and browsing needs no account (ordering
+does). Whether that reaches the rubric's 85 is an open question and is reported as
+open.
 
 ### 4.3.4 Monitoring and Environments
 

@@ -12,6 +12,7 @@ node_modules/
 *.sqlite3
 .env
 logs/
+app/static/img/payments/
 
 # PowerShell / editors
 .vscode/

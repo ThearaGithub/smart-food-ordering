@@ -556,6 +556,7 @@ main { display: block; min-height: 55vh; }
 .panel h2 { font-size: 15px; font-weight: 700; margin-bottom: 9px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; min-width: 0; }
 .field label { font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.field label .req, .req { color: var(--red); font-weight: 700; margin-left: 1px; }
 .field input, .field textarea, .field select {
   border: 1px solid var(--line); background: var(--surface-3); border-radius: 8px;
   padding: 9px 10px; font-size: 13px; outline: 0; width: 100%; min-width: 0;

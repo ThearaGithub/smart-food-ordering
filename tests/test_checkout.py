@@ -53,13 +53,13 @@ def test_payment_page_lists_methods(client, ids):
     assert 'name="phone"' in page.text
 
 
-def test_payment_page_has_demo_qr_and_pay_button_that_open_the_video(client, ids):
+def test_payment_page_has_demo_qr_without_a_pay_now_link(client, ids):
     client.post("/cart/add", data={"item_id": ids("Lok Lak Beef"), "quantity": 1}, follow_redirects=True)
     page = client.get("/payment")
     assert "/static/img/pay-qr.png" in page.text
-    assert 'id="payDemoBtn"' in page.text
-    assert page.text.count("https://www.youtube.com/watch?v=dQw4w9WgXcQ") >= 2
-    assert 'target="_blank"' in page.text
+    assert 'id="payDemoBtn"' not in page.text
+    assert "youtube.com" not in page.text
+    assert "Pay now" not in page.text
     assert "Continue and place order" in page.text
 
 
@@ -126,7 +126,7 @@ def test_history_is_per_account(client, ids):
     with db.session() as conn:
         db.create_user(conn, "098765432", "secret123")
     with TestClient(app) as other:
-        page = other.get("/menu")
+        page = other.get("/shop")
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         other.post(
             "/login",
@@ -172,7 +172,7 @@ def test_another_customer_cannot_open_my_order(client, ids):
         row = conn.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()
         db.create_user(conn, "098765432", "secret123")
     with TestClient(app) as other:
-        page = other.get("/menu")
+        page = other.get("/shop")
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         other.post("/login", data={"username": "098765432", "password": "secret123"})
         page = other.get(f"/orders/{row['id']}")
@@ -234,10 +234,10 @@ def test_admin_lists_orders_and_toggles_availability(admin_client, ids):
 
     mango = ids("Mango Sticky Rice")
     admin_client.post(f"/admin/items/{mango}/availability", data={"available": 0}, follow_redirects=True)
-    assert "Mango Sticky Rice" not in admin_client.get("/menu").text
+    assert "Mango Sticky Rice" not in admin_client.get("/shop").text
 
     admin_client.post(f"/admin/items/{mango}/availability", data={"available": 1}, follow_redirects=True)
-    assert "Mango Sticky Rice" in admin_client.get("/menu").text
+    assert "Mango Sticky Rice" in admin_client.get("/shop").text
 
 
 def test_promo_code_lowers_the_total(client, ids):

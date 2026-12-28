@@ -9,29 +9,22 @@ with a calorie counter for the whole order.
 
 All screenshots below are from the current app.
 
-| Storefront home | Menu, desktop | Menu, phone |
+| Storefront home | Store page | Dish page |
 |---|---|---|
-| <img src="docs/screenshots/home-storefront.png" width="260"> | <img src="docs/screenshots/menu-desktop.png" width="260"> | <img src="docs/screenshots/menu-mobile.png" width="130"> |
+| <img src="docs/screenshots/home-storefront.png" width="260"> | <img src="docs/screenshots/storefront-store.png" width="260"> | <img src="docs/screenshots/product-detail.png" width="260"> |
 
-| Item page | Cart, phone | Payment |
+| Cart and calorie counter | Checkout and payment | Login |
 |---|---|---|
-| <img src="docs/screenshots/item-detail.png" width="260"> | <img src="docs/screenshots/cart-mobile.png" width="130"> | <img src="docs/screenshots/payment.png" width="260"> |
+| <img src="docs/screenshots/cart-calories.png" width="260"> | <img src="docs/screenshots/checkout-payment.png" width="260"> | <img src="docs/screenshots/login.png" width="260"> |
 
-| Orders list | Order detail | Favorites |
-|---|---|---|
-| <img src="docs/screenshots/orders-list.png" width="260"> | <img src="docs/screenshots/order-detail.png" width="260"> | <img src="docs/screenshots/favorites.png" width="260"> |
+| Admin dashboard |
+|---|
+| <img src="docs/screenshots/admin-dashboard.png" width="260"> |
 
-| Admin dashboard | Owner page | Delivery page |
-|---|---|---|
-| <img src="docs/screenshots/admin-dashboard.png" width="260"> | <img src="docs/screenshots/owner.png" width="260"> | <img src="docs/screenshots/delivery.png" width="260"> |
-
-| Login | Reset password |
-|---|---|
-| <img src="docs/screenshots/login.png" width="260"> | <img src="docs/screenshots/reset.png" width="260"> |
-
-The home page `/` is a desktop storefront from `app/storefront/` (a static demo
-with no backend). The ordering app opens at `/menu`; the screenshots on this page
-are from that app.
+The public website is the storefront from `app/storefront/`, served at `/`
+(`http://127.0.0.1:8000/#/home`). The old `/menu` address now redirects there.
+The styled admin dashboard is at `/admin`; owner and delivery dashboards are at
+`/owner` and `/delivery`.
 
 ## Status
 
@@ -42,30 +35,33 @@ against a daily target).
 
 ```
 $ python -m pytest
-163 passed
+169 passed
 
 $ python -m pytest --cov=app
-TOTAL    1170 stmts    58 miss    95%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
 auto-deploys from `main`, `GET /health` reports `env: uat`). Accept it with
 `python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com`.
 
-Accounts, login and the admin-only admin screen are built, as is the menu Filters
-rail (sort by relevance, fastest delivery, distance or rating). Log in with a
-username or an email address and a password; there is no SMS or email code, a
-new identifier creates the account at once, and `/reset` sets or replaces a
-password. The payment page shows a demo QR code and a **Pay now** button that
-both open a sample video, and a **Continue and place order** button that places
-the order. Checkout accepts the demo promo codes `SAVE5` and `SAVE10`, customers
-can review dishes, and staff move an order through `placed`, `preparing`,
-`delivering` and `arrived` (Order placed, Preparing, Delivering, Arrived); the
-delivery account sees the `delivering` queue and marks an order `arrived`. Still
-out of scope: real payments and live delivery tracking; order status is changed
-by hand. The seeded staff accounts are `admin` / `admin123`, `owner` /
-`owner123` (Khmer Kitchen) and `delivery` / `delivery123`; set `ADMIN_PASSWORD`,
-`OWNER_PASSWORD` and `DELIVERY_PASSWORD` before a real deployment.
+The storefront login uses a username or email and password through the backend
+`POST /api/login`; the returned role unlocks the admin, owner or delivery
+dashboard. The checkout requires a payment screenshot (JPG, PNG or WEBP, max 5 MB)
+uploaded through `POST /api/payment-screenshots`; the file is stored under
+`app/static/img/payments/` and its URL is saved with the order. The demo QR code
+is shown, but there is no external payment link or Pay now video button. Required
+checkout fields are marked with a red `*`. Checkout accepts the demo promo codes
+`SAVE5` and `SAVE10`; the admin dashboard tracks backend orders, menu availability
+and reviews, and staff move orders through `placed`, `preparing`, `delivering`
+and `arrived`. The seeded staff accounts are `admin` / `admin123`, `owner` /
+`owner123` (Khmer Kitchen) and `delivery` / `delivery123`; set
+`ADMIN_PASSWORD`, `OWNER_PASSWORD` and `DELIVERY_PASSWORD` before a real
+deployment.
+
+The storefront cart, favorites, profile and placed orders are still kept in
+browser `localStorage`; the backend `/shop` ordering flow and the admin dashboard
+read orders from the database (`data/food-dev.db` or Supabase PostgreSQL when
+`DATABASE_URL` is set).
 
 ## Stages
 
@@ -95,16 +91,17 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://127.0.0.1:8000/ for the storefront, or http://127.0.0.1:8000/menu
-for the ordering app. The database and demo order history are created and
-seeded on first start, in `data/food-dev.db` (ignored by git). Set `DATABASE_URL`
-to the Supabase PostgreSQL connection string to store the data in Supabase
-instead; see `.env.example`.
+Open http://127.0.0.1:8000/ for the public storefront. The old `/menu` address
+redirects to `/#/home`; the internal backend ordering pages live under `/shop`,
+and the admin dashboard is at `/admin`. The database and demo order history are
+created and seeded on first start, in `data/food-dev.db` (ignored by git). Set
+`DATABASE_URL` to the Supabase PostgreSQL connection string to store the data in
+Supabase instead; see `.env.example`.
 
 Tests:
 
 ```bash
-python -m pytest                # 163 tests
+python -m pytest                # 169 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -114,11 +111,14 @@ python -m pytest --cov=app      # with coverage
   20 category shortcuts, the "Lunch Must-Haves" dish rail and the store list,
   with the Smart Food logo in the header. It has a calorie counter (per dish, per dish page,
   in the cart with a daily goal and meal tip), a dark mode switch, a Home button,
-  a Back-to-top button and light CSS motion. It is a static demo; the ordering
-  app is `/menu`.
-- **Menu** - 16 dishes by category, search by name or tag, calorie badge on every
-  item, and a photo per dish (openly licensed, credited in
+  a Back-to-top button and light CSS motion. Login calls the backend and shows
+  admin/owner/delivery panels for staff accounts. The old `/menu` page redirects
+  to `/#/home`.
+- **Internal menu at `/shop`** - 16 dishes by category, search by name or tag,
+  calorie badge on every item, and a photo per dish (openly licensed, credited in
   `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
+  This is the backend ordering UI kept for the admin/owner/delivery workflow and
+  tests; it is no longer linked from the public storefront.
 - **Item page** - description, price, calories, tags, and "goes well with"
   suggestions that state why they were picked.
 - **Favorites** - heart on every dish; favorites are saved per account in the
@@ -130,26 +130,29 @@ python -m pytest --cov=app      # with coverage
 - **Recommendations** - three signals, in order: items other customers ordered in
   the same order as your cart, items sharing tags with your past orders, and
   popularity as a cold-start fallback. Every suggestion carries its reason.
-- **Checkout** - a payment page with a payment method, a demo QR code and a
-  **Pay now** button (both open a sample video, not a payment), delivery phone
-  and address, an optional promo code, then **Continue and place order** and the
-  order confirmation; totals are recomputed from the database, so a tampered cart
-  cannot change the price or the calories.
+- **Checkout** - the storefront checkout marks required fields (name, phone,
+  address, payment screenshot) with a red `*`. It shows payment methods, a demo
+  QR code, and a required payment screenshot upload (JPG/PNG/WEBP, max 5 MB)
+  saved on the server and shown on the order detail page; the Pay now video link
+  was removed. The backend `/shop` checkout also takes delivery phone/address and
+  an optional promo code, then **Continue and place order**; totals are recomputed
+  from the database, so a tampered cart cannot change the price or calories.
 - **Orders** - the signed-in account's history, per order detail with lines,
   totals, progress steps, promo and delivery details, and an "Order again" button
   that refills the cart. An order is visible only to its owner and the admin.
 - **Reviews** - a signed-in customer gives a dish one 1-5 star review and an
   optional comment; the dish rating becomes the masked-name review average.
-- **Accounts** - login with a username or an email address and a password, with
-  no verification step; a new identifier creates the account at once, and
-  `/reset` sets or replaces a password. Every POST form carries a CSRF token;
-  failed logins are rate limited.
+- **Accounts** - the storefront login and backend login use a username or email
+  address and a password, with no verification step; a new identifier creates the
+  account at once, and `/reset` sets or replaces a password. Every POST form
+  carries a CSRF token; failed logins are rate limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
   admin; five wrong passwords lock the login for 10 minutes.
-- **Admin** - a dashboard with totals (orders, revenue, calories sold, live menu
+- **Admin** - a storefront-styled dashboard (red/white cards, dark mode toggle,
+  responsive tables) with totals (orders, revenue, calories sold, live menu
   items, reviews), top dishes, recent orders with status control (Order placed,
   Preparing, Delivering, Arrived), a hide/show toggle per dish and review
-  moderation.
+  moderation. The Home link opens the public storefront.
 - **Owner and delivery** - an owner edits its restaurant profile and dishes, hides
   its own dishes and moves their orders to `preparing` or `delivering`; a delivery
   account lists `delivering` orders and marks them `arrived`.
@@ -165,7 +168,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 163 tests, 95% line coverage |
+| Tests | pytest + httpx TestClient, 169 tests |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -178,17 +181,21 @@ test suite use SQLite. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: / (storefront), /menu, item, cart, checkout, orders, admin, owner, delivery, reset, /health
+  main.py            routes: / (storefront), /menu redirect, /api/login,
+                     /api/payment-screenshots, /shop, item, cart, checkout, orders,
+                     admin, owner, delivery, reset, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
   accounts.py        username/email clean-up, delivery phone normalisation
   config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, login, reset, payment, order, orders,
                      favorites, admin, owner, owner_item, delivery, error, _csrf
-  static/style.css   one stylesheet, responsive below 560px
+  static/style.css   backend stylesheet, responsive below 560px
+  static/admin.css   storefront-matched admin dashboard styles
   static/js/         banner3d.js, reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
-  storefront/        home page served at / (index.html, css, js, assets, docs)
+  static/img/payments/ uploaded payment screenshots (runtime, ignored)
+  storefront/        public website served at / (index.html, css, js, assets, docs)
 scripts/
   monitor.py         probe /health, JSON log, webhook alert, cold-start retries
   smoke_uat.py       acceptance test: one order against a deployed URL
@@ -196,7 +203,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               163 tests over routes, config and the scripts
+tests/               169 tests over routes, storefront APIs, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status

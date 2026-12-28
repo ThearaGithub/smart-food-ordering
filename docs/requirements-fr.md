@@ -31,7 +31,8 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 1.2.1 | Group 06 | 2026-12-26 | Added FR-35 to FR-40: promo code, order status, phone cart bar, dish reviews, calorie presets and home recommendations | Group 06 |
 | 1.2.2 | Group 06 | 2026-12-27 | Added FR-41 and FR-42: restaurant owner role and delivery role | Group 06 |
 | 1.2.3 | Group 06 | 2026-12-27 | Added FR-43 to FR-45: restaurant owner profile, add a dish and edit an own dish | Group 06 |
-| 1.3.0 | Group 06 | 2026-12-28 | Replaced SMS login and reset with username or email and password only; added the demo payment QR and Pay now link; renamed the order statuses to Order placed, Preparing, Delivering and Arrived | Group 06 |
+| 1.3.0 | Group 06 | 2026-12-28 | Replaced SMS login and reset with username or email and password only; added the demo payment QR; renamed the order statuses to Order placed, Preparing, Delivering and Arrived | Group 06 |
+| 1.4.0 | Group 06 | 2026-12-29 | Removed the Pay now video link; added required-field stars and required payment screenshot upload to the public storefront checkout; made the storefront the only public site and matched the admin dashboard to it | Group 06 |
 
 ## Authorisation memorandum
 
@@ -120,7 +121,7 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-21 | Only the admin role can open the admin screen or change availability | Must |
 | FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
 | FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
-| FR-24 | Choose a payment method on a payment page before the order is placed; a demo QR and Pay now button open a sample video and Continue places the order | Must |
+| FR-24 | Choose a payment method on a payment page before the order is placed; the page shows a demo QR image (no external Pay now video link); Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) saved with the order | Must |
 | FR-25 | Show a styled error page for 404, 403 and 409 instead of raw JSON | Should |
 | FR-26 | Top bar location menu: use the device location or pick a place on a map, then show the place name | Should |
 | FR-27 | Heart button on each dish: fills when tapped, top bar heart shows the count and opens the favorites page | Should |

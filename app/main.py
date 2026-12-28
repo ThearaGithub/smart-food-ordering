@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlencode
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -61,9 +61,6 @@ PAYMENT_METHODS = (
     "Bakong",
     "Visa / Mastercard",
 )
-
-#: Demo payment link: the QR code and the Pay now button open this video (FR-24).
-DEMO_PAY_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 PAYMENT_ERRORS = {
     "method": "Choose a payment method.",
@@ -210,7 +207,7 @@ def require_role(request: Request, role: str) -> None:
 
 def safe_next(target: str) -> str:
     """Only follow local paths, never an absolute URL."""
-    return target if target.startswith("/") and not target.startswith("//") else "/menu"
+    return target if target.startswith("/") and not target.startswith("//") else "/shop"
 
 
 def get_csrf_token(request: Request) -> str:
@@ -388,7 +385,7 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 
 @app.get("/login")
-def login_page(request: Request, next: str = "/menu"):
+def login_page(request: Request, next: str = "/shop"):
     return page(request, "login.html", next=safe_next(next))
 
 
@@ -397,7 +394,7 @@ def login_submit(
     request: Request,
     username: str = Form(""),
     password: str = Form(""),
-    next: str = Form("/menu"),
+    next: str = Form("/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     """Log in with a username or email and a password.
@@ -457,7 +454,7 @@ def login_submit(
 
 
 @app.get("/reset")
-def reset_page(request: Request, next: str = "/menu"):
+def reset_page(request: Request, next: str = "/shop"):
     return page(request, "reset.html", next=safe_next(next))
 
 
@@ -467,7 +464,7 @@ def reset_submit(
     username: str = Form(""),
     password: str = Form(""),
     confirm: str = Form(""),
-    next: str = Form("/menu"),
+    next: str = Form("/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     """Create an account or replace a password without a verification code (FR-30)."""
@@ -524,7 +521,77 @@ def home():
     return FileResponse(STOREFRONT_DIR / "index.html")
 
 
+@app.post("/api/login")
+async def api_login(request: Request):
+    """JSON login for the storefront: verifies the account and returns its role."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    identifier = accounts.clean_username(str(body.get("username", "")))
+    password = str(body.get("password", ""))
+    if not identifier:
+        return JSONResponse({"error": accounts.INVALID_USERNAME}, status_code=400)
+    if len(password) < 6:
+        return JSONResponse({"error": "Password must be at least 6 characters."}, status_code=400)
+    failure_key = f"login:{identifier}"
+    with db.session() as conn:
+        failures = db.auth_event_times(conn, failure_key, LOGIN_WINDOW_SECONDS)
+        if len(failures) >= LOGIN_MAX_FAILURES:
+            return JSONResponse(
+                {"error": "Too many attempts. Wait a few minutes and try again."},
+                status_code=429,
+            )
+        user = db.get_user_by_username(conn, identifier)
+        if user is None:
+            user_id = db.create_user(conn, identifier, password)
+            user = db.get_user(conn, user_id)
+        elif not db.verify_password(password, user["password_hash"]):
+            db.add_auth_event(conn, failure_key)
+            return JSONResponse({"error": "Wrong username or password."}, status_code=401)
+        db.clear_auth_events(conn, failure_key)
+        customer_id = db.get_or_create_customer(conn, user["username"])
+    start_session(request, user, customer_id)
+    return JSONResponse({
+        "username": user["username"],
+        "name": user["username"],
+        "role": user["role"],
+    })
+
+
 @app.get("/menu")
+def old_menu_redirect():
+    """The public site is the storefront; the old menu app is no longer linked."""
+    return RedirectResponse("/#/home", status_code=303)
+
+
+UPLOADS_DIR = ROOT / "app" / "static" / "img" / "payments"
+SCREENSHOT_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024
+
+
+@app.post("/api/payment-screenshots")
+async def upload_payment_screenshot(file: UploadFile):
+    """Store a payment screenshot for the storefront checkout (max 5 MB)."""
+    ext = SCREENSHOT_TYPES.get((file.content_type or "").lower())
+    if ext is None:
+        return JSONResponse({"error": "Upload a JPG, PNG or WEBP image."}, status_code=400)
+    data = await file.read(SCREENSHOT_MAX_BYTES + 1)
+    if not data:
+        return JSONResponse({"error": "The uploaded image is empty."}, status_code=400)
+    if len(data) > SCREENSHOT_MAX_BYTES:
+        return JSONResponse({"error": "The image must be 5 MB or smaller."}, status_code=413)
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{secrets.token_hex(12)}{ext}"
+    (UPLOADS_DIR / name).write_bytes(data)
+    return JSONResponse({"url": f"/static/img/payments/{name}"})
+
+
+@app.get("/shop")
 def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
     if sort not in db.SORTS:
         sort = "relevance"
@@ -554,7 +621,7 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
             {
                 "label": label,
                 "image": f"/static/img/All_Dishes/{filename}",
-                "href": "/menu?" + urlencode(params),
+                "href": "/shop?" + urlencode(params),
                 "active": active_tile == key,
             }
         )
@@ -648,7 +715,7 @@ def item_review_add(
 def favorites_toggle(
     request: Request,
     item_id: int = Form(...),
-    next: str = Form("/menu"),
+    next: str = Form("/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -705,7 +772,7 @@ def cart_add(
     save_cart(request, cart)
     if request.headers.get("x-requested-with") == "fetch":
         return JSONResponse({"count": sum(cart.values()), "item_id": item_id})
-    return RedirectResponse(request.headers.get("referer", "/menu"), status_code=303)
+    return RedirectResponse(request.headers.get("referer", "/shop"), status_code=303)
 
 
 @app.get("/cart")
@@ -820,7 +887,6 @@ def payment_page(request: Request, error: str = ""):
         request,
         "payment.html",
         methods=PAYMENT_METHODS,
-        demo_pay_url=DEMO_PAY_URL,
         subtotal_cents=subtotal_cents,
         discount_cents=discount_cents,
         total_cents=subtotal_cents - discount_cents,

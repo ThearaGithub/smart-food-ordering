@@ -18,7 +18,7 @@ def login(client, username, password, follow=True):
 
 
 def test_guest_can_browse_the_menu(guest):
-    page = guest.get("/menu")
+    page = guest.get("/shop")
     assert page.status_code == 200
     assert "Today&rsquo;s menu" in page.text
     assert guest.get("/items/1").status_code == 200
@@ -196,7 +196,7 @@ def test_logout_returns_to_login(guest):
     assert page.status_code == 303
     assert page.headers["location"] == "/login"
     # The menu stays public; buying does not.
-    assert guest.get("/menu").status_code == 200
+    assert guest.get("/shop").status_code == 200
     assert guest.get("/cart", follow_redirects=False).status_code == 303
 
 
@@ -204,10 +204,10 @@ def test_favorites_follow_the_account_across_sessions(client):
     client.post("/favorites/toggle", data={"item_id": 1})
     client.post("/logout")
     with TestClient(app) as fresh:
-        page = fresh.get("/menu")
+        page = fresh.get("/shop")
         fresh.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         fresh.post("/login", data={"username": "012345678", "password": "secret123"})
-        menu = fresh.get("/menu").text
+        menu = fresh.get("/shop").text
         assert 'icon-pill">1<' in menu
         assert "Lok Lak Chicken" in fresh.get("/favorites").text
 
@@ -223,7 +223,7 @@ def test_guest_favorites_move_to_the_account_on_login(guest):
 
 
 def test_customer_does_not_see_the_admin_link(client):
-    page = client.get("/menu")
+    page = client.get("/shop")
     assert 'href="/admin"' not in page.text
 
 
@@ -233,6 +233,6 @@ def test_customer_cannot_open_admin(client):
 
 
 def test_admin_sees_the_link_and_can_open_the_screen(admin_client):
-    page = admin_client.get("/menu")
+    page = admin_client.get("/shop")
     assert 'href="/admin"' in page.text
     assert admin_client.get("/admin").status_code == 200

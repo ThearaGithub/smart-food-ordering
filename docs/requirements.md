@@ -31,7 +31,7 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
 | FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
 | FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
-| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. The page also shows a demo QR code and a Pay now button that both open a sample video instead of taking payment, plus a Continue button that places the order. | Must |
+| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. The page also shows a demo QR image (no external video link or Pay now button) and Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) stored by the server and attached to the order. | Must |
 | FR-25 | Not-found, access-denied and order-conflict errors show a styled page inside the app layout, not raw JSON. | Should |
 | FR-26 | The top bar location is clickable: "Use your location" reads the device position, "Select your location" opens a map to pick a place, and the chosen place name shows in the top bar. | Should |
 | FR-27 | Each dish has a heart button near Add; a tap fills the heart, saves the dish to favorites, and the top bar heart shows the count and opens the favorites page. | Should |
@@ -72,8 +72,8 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 ## Out of scope for this version
 
 Real online payments (the customer picks a method from a fixed list and it is
-stored with the order; the QR code and the Pay now button open a sample video
-and no money moves), real delivery tracking (the admin, the owner or the delivery
+stored with the order; the QR code is shown as an image only and no money moves),
+real delivery tracking (the admin, the owner or the delivery
 account changes the order status by hand, FR-36, FR-41 and FR-42), and any
 verification step such as an SMS code or an email confirmation (FR-30 sets a
 password with no verification). Accounts, login and the admin, owner and delivery

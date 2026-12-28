@@ -16,7 +16,7 @@ from docx.shared import Cm, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "usability" / "forms" / "Group06_SUS_forms.docx"
-URL = "https://smart-food-ordering-uat.onrender.com/menu"
+URL = "https://smart-food-ordering-uat.onrender.com/#/home"
 
 STATEMENTS = [
     "I think that I would like to use this system frequently.",

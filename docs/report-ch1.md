@@ -72,7 +72,7 @@ the whole order, with evidence that it works.
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 163 tests, 95% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 169 tests, 95% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
@@ -90,17 +90,20 @@ the whole order, with evidence that it works.
 
 ## 1.5 Limitation and Scope
 
-**In scope.** A server-rendered web application with: a static storefront home
-page, the ordering app at `/menu` with sixteen Cambodian dishes, photos, search,
-category filtering and a sort rail, item pages, a session cart with money and
-calorie totals, an editable daily calorie target, personalised recommendations
-with stated reasons, checkout with delivery details and demo promo codes,
-account-based order history, reviews, local accounts with username or email and password login
-and password reset, an admin-only screen for orders and dish availability, and
-owner and delivery roles with their own pages, order status controls and owner
-dish editing. Dev, UAT and production configurations from one codebase, a health
-endpoint, a scheduled probe, and an automated acceptance test against the deployed
-instance.
+**In scope.** A server-rendered web application with: a public storefront served
+at `/` (the old `/menu` address redirects there) with categories, stores, dish
+pages, search, a cart with money and calorie totals and an editable daily calorie
+target, checkout with red required-field markers and a required payment screenshot
+upload, username/email and password login through the backend API, and role-aware
+profile links for admin, owner and delivery accounts. The backend ordering app at
+`/shop` carries sixteen Cambodian dishes, photos, category filtering and a sort
+rail, personalised recommendations with stated reasons, delivery details and demo
+promo codes, account-based order history and reviews. The admin dashboard uses the
+storefront look and dark-mode toggle, is limited to the admin role, and covers
+orders, status controls and dish availability; owner and delivery roles have
+their own pages, and owners can edit dishes. Dev, UAT and production
+configurations come from one codebase, with a health endpoint, a scheduled probe,
+and an automated acceptance test against the deployed instance.
 
 **Out of scope.** Online payment processing, live delivery tracking, a live
 kitchen status board, multi-language content, password reset by email or SMS,
