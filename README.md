@@ -32,10 +32,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-164 passed
+165 passed
 
 $ python -m pytest --cov=app
-TOTAL    1210 stmts    66 miss    95%
+TOTAL    1231 stmts    66 miss    95%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -47,11 +47,13 @@ rail (sort by relevance, fastest delivery, distance or rating). Log in with a
 phone number by SMS code or by phone number and password. New accounts verify
 the phone with an SMS code; a forgotten password is replaced the same way on
 `/reset`. SMS uses Sent when `SENT_API_KEY` and `SENT_PROJECT_ID` are set;
-otherwise demo mode shows the code on the page. Still out of scope: real
-payments and live delivery tracking; order status is changed by hand. The seeded
-staff accounts are `admin` / `admin123`, `owner` / `owner123` (Khmer Kitchen)
-and `delivery` / `delivery123`; set `ADMIN_PASSWORD`, `OWNER_PASSWORD` and
-`DELIVERY_PASSWORD` before a real deployment.
+otherwise demo mode shows the code on the page. Checkout accepts the demo promo
+codes `SAVE5` and `SAVE10`, customers can review dishes, and staff move an order
+from `placed` to `delivered`; the delivery account also sees the `on the way`
+queue. Still out of scope: real payments and live delivery tracking; order status
+is changed by hand. The seeded staff accounts are `admin` / `admin123`, `owner` /
+`owner123` (Khmer Kitchen) and `delivery` / `delivery123`; set `ADMIN_PASSWORD`,
+`OWNER_PASSWORD` and `DELIVERY_PASSWORD` before a real deployment.
 
 ## Stages
 
@@ -90,7 +92,7 @@ instead; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 164 tests
+python -m pytest                # 165 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -113,18 +115,24 @@ python -m pytest --cov=app      # with coverage
 - **Recommendations** - three signals, in order: items other customers ordered in
   the same order as your cart, items sharing tags with your past orders, and
   popularity as a cold-start fallback. Every suggestion carries its reason.
-- **Checkout** - a payment method, delivery phone and address, then an order
-  confirmation; totals are recomputed from the database, so a tampered cart
-  cannot change the price or the calories.
+- **Checkout** - a payment method, delivery phone and address, an optional promo
+  code, then an order confirmation; totals are recomputed from the database, so a
+  tampered cart cannot change the price or the calories.
 - **Orders** - the signed-in account's history, per order detail with lines,
-  totals and delivery details, and an "Order again" button that refills the cart.
-  An order is visible only to its owner and the admin.
+  totals, progress steps, promo and delivery details, and an "Order again" button
+  that refills the cart. An order is visible only to its owner and the admin.
+- **Reviews** - a signed-in customer gives a dish one 1-5 star review and an
+  optional comment; the dish rating becomes the masked-name review average.
 - **Accounts** - SMS login, password login for existing accounts, and a password
   set/reset flow that verifies the phone with an SMS code. Every POST form
   carries a CSRF token; SMS requests and failed logins are rate limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
   admin; a code dies after five wrong guesses; SMS codes live for 5 minutes.
-- **Admin** - recent orders across customers and a hide/show toggle per dish.
+- **Admin** - recent orders across customers, order status control and a hide/show
+  toggle per dish.
+- **Owner and delivery** - an owner edits its restaurant profile and dishes, hides
+  its own dishes and moves their orders to `preparing` or `on the way`; a delivery
+  account lists `on the way` orders and marks them `delivered`.
 - **3D hero banner** (extra, not a course requirement) - the menu opens with a real
   dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
   or let it auto-advance through five dishes. Three.js loads from a pinned CDN **on the
@@ -137,7 +145,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 164 tests, 95% line coverage |
+| Tests | pytest + httpx TestClient, 165 tests, 95% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -156,9 +164,9 @@ app/
   sms.py             phone normalisation, SMS codes, Sent sender with demo mode
   config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, login, reset, payment, order, orders,
-                     favorites, admin, owner, delivery, error, _csrf
+                     favorites, admin, owner, owner_item, delivery, error, _csrf
   static/style.css   one stylesheet, responsive below 560px
-  static/js/         banner3d.js (decorative), reveal.js, cart.js, favorites.js, location.js
+  static/js/         banner3d.js, reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
   storefront/        home page served at / (index.html, css, js, assets, docs)
 scripts/
@@ -168,9 +176,9 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               164 tests over routes, config and the scripts
+tests/               165 tests over routes, config and the scripts
 docs/
-  requirements.md    42 functional, 10 non-functional requirements, MoSCoW
+  requirements.md    45 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
   erd.md             ERD plus the 1NF/2NF/3NF argument
   deploy.md          Render runbook: import, verify, monitor, troubleshooting

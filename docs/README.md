@@ -2,8 +2,10 @@
 
 | File | What it is |
 |---|---|
-| `requirements.md` | Functional (FR-01…FR-23) and non-functional requirements, MoSCoW, and the stack decisions with reasons |
+| `requirements.md` | Functional (FR-01…FR-45) and non-functional requirements, MoSCoW, and the stack decisions with reasons |
+| `requirements-fr.md`, `requirements-nfr.md` | course-template FR and NFR documents, rendered to `.docx` |
 | `rtm.md` | Traceability: requirement → code → test → status |
+| `architecture.md` | components, request flow, failure paths, modularity |
 | `erd.md` | ERD and the 1NF/2NF/3NF argument, plus the one known deviation |
 | `environments.md` | dev / uat / prod, Render blueprint, promotion |
 | `deploy.md` | Render runbook: import, verify, monitor, troubleshoot |
@@ -17,12 +19,12 @@
 
 | Part | File | State |
 |---|---|---|
-| Ch. 1 Introduction | `report-ch1.md` | draft |
-| Ch. 2 Literature review | `report-ch2.md` | draft; citations `[n]` resolve in `report-references.md` |
-| Ch. 3 Methodology and tools | `report-ch3.md` | draft |
-| Ch. 4 Data analysis and results | `report-ch4.md` | every figure from a real run |
-| Ch. 5 Discussion | `report-ch5.md` | draft |
-| Ch. 6 Conclusion | `report-ch6.md` | draft |
+| Ch. 1 Introduction | `report-ch1.md` | complete |
+| Ch. 2 Literature review | `report-ch2.md` | complete; citations `[n]` resolve in `report-references.md` |
+| Ch. 3 Methodology and tools | `report-ch3.md` | complete |
+| Ch. 4 Data analysis and results | `report-ch4.md` | complete; every figure from a real run |
+| Ch. 5 Discussion | `report-ch5.md` | complete |
+| Ch. 6 Conclusion | `report-ch6.md` | complete |
 | References (IEEE, numbered) | `report-references.md` | 19 sources, numbered by first citation |
 | Appendices | `report-appendices.md` | requirements, HTTP surface, artefact index |
 | Assembled document | `report/Group06_Final_Report.docx` | generated, **not** hand-edited |

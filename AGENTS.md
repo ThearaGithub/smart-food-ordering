@@ -71,8 +71,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 164 tests, must stay green
-python -m pytest --cov=app           # 1210 statements, 66 missed, 95%; CI fails below 80%
+python -m pytest                     # 165 tests, must stay green
+python -m pytest --cov=app           # 1231 statements, 66 missed, 95%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -84,7 +84,7 @@ Document generators, all needing packages that are **not** in `requirements.txt`
 ```bash
 pip install python-docx pillow python-pptx
 python scripts/build_report_figures.py   # docs/report/figures/architecture.png
-python scripts/build_report.py           # docs/report/Group06_Final_Report.docx (53 pages)
+python scripts/build_report.py           # docs/report/Group06_Final_Report.docx (55 pages)
 python scripts/build_slides.py           # docs/slides/Group06_Smart_Food_Ordering.pptx
 python scripts/build_requirements_docs.py # docs/requirements-fr.docx, docs/requirements-nfr.docx
 python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_forms.docx
@@ -346,7 +346,7 @@ link to `/menu` as "Smart Food app".
 Delivered: FR-01...FR-45 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
-generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
+generated 55-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
 printable usability forms, deploy runbook, acceptance test.
 
 Also built after the requirements baseline: phone accounts with SMS-code or
@@ -362,8 +362,9 @@ page as FR-35 to FR-40; a restaurant owner role with its own restaurant page
 and a delivery role with an on-the-way list as FR-41 and FR-42; the owner profile
 editor and owner dish add/edit forms as FR-43 to FR-45. Keep those rows and the
 tests in step when the flows change. The generated report, slides and requirements
-`.docx` files do not yet include FR-35 to FR-45. Rerun `build_report.py`, `build_slides.py` and
-`build_requirements_docs.py`, then update the DOCX TOC field.
+`.docx` files include FR-35 to FR-45; rerun `build_report.py`, `build_slides.py`
+and `build_requirements_docs.py` after changing a count or figure, then update the
+DOCX TOC field.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).

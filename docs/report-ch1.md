@@ -53,8 +53,9 @@ The business side has its own problem: without a system, orders are transcribed,
 totals are recomputed, and there is no reliable record of demand per dish.
 
 The system described in this report addresses the first three directly and the
-fourth incidentally, through an order history and an admin view. It does **not**
-attempt payments, delivery or kitchen workflow; those are out of scope and listed
+fourth incidentally, through an order history and a staff view. It does **not**
+process online payments or track a live delivery; the payment method is a recorded
+choice and order status is moved by hand. Those parts are out of scope and listed
 as such in `docs/requirements.md`.
 
 ## 1.3 Aim and Objectives of the Study
@@ -67,11 +68,11 @@ the whole order, with evidence that it works.
 
 | # | Objective | How it is evidenced |
 |---|---|---|
-| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 42 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
+| O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 45 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 164 tests, 95% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 165 tests, 95% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
@@ -89,19 +90,23 @@ the whole order, with evidence that it works.
 
 ## 1.5 Limitation and Scope
 
-**In scope.** A server-rendered web application with: a menu of sixteen Cambodian
-dishes with photos, search, category filtering and a sort rail, item pages, a
-session cart with money and calorie totals, an editable daily calorie target,
-personalised recommendations with stated reasons, checkout, account-based order
-history, local accounts with login, and an admin-only screen to hide or show
-dishes. Dev, UAT and production configurations from one codebase, a health
+**In scope.** A server-rendered web application with: a static storefront home
+page, the ordering app at `/menu` with sixteen Cambodian dishes, photos, search,
+category filtering and a sort rail, item pages, a session cart with money and
+calorie totals, an editable daily calorie target, personalised recommendations
+with stated reasons, checkout with delivery details and demo promo codes,
+account-based order history, reviews, local accounts with SMS or password login
+and password reset, an admin-only screen for orders and dish availability, and
+owner and delivery roles with their own pages, order status controls and owner
+dish editing. Dev, UAT and production configurations from one codebase, a health
 endpoint, a scheduled probe, and an automated acceptance test against the deployed
 instance.
 
-**Out of scope.** Online payment, delivery tracking, a live kitchen status board,
-multi-language content, password reset by email, and any learned machine learning
-model. The admin screen requires a `role = 'admin'` account; the seeded demo
-account is documented in the README and must be changed in a real deployment.
+**Out of scope.** Online payment processing, live delivery tracking, a live
+kitchen status board, multi-language content, password reset by email, backups and
+any learned machine learning model. The admin, owner and delivery screens require
+their respective roles; the seeded demo accounts are documented in the README and
+must be changed in a real deployment.
 
 **Beyond the course sheet.** The menu carries a photographic hero banner with an
 interactive 3D model of the same dish, and dish photos throughout. These are
@@ -112,8 +117,9 @@ fails back to it.
 **Limitations.** The evaluation is single-node: performance is measured on one
 laptop and on a free Render instance, not under production load. The
 recommendation quality cannot be measured with twelve historical orders, and
-usability is not yet measured with real participants. UAT storage is ephemeral,
-and there is no backup or recovery procedure yet.
+usability is not yet measured with real participants. UAT storage is ephemeral
+unless `DATABASE_URL` points at Supabase PostgreSQL, and there is no backup or
+recovery procedure yet.
 ## 1.6 Approach
 
 The work followed a lightweight incremental process rather than a single

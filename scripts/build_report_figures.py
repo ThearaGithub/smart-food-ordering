@@ -79,9 +79,9 @@ def main():
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
-        ["25 routes · session cart · totals recomputed", "from the database at checkout"])
+        ["39 routes · storefront / · ordering /menu", "totals recomputed at checkout"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
-        ["13 templates + style.css", "decorative 3D banner"])
+        ["14 pages + base + style.css", "decorative 3D banner"])
 
     # tier 3
     box(d, (70, 560, 470, 700), "/health",
@@ -91,13 +91,13 @@ def main():
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["164 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["165 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",
         ["GitHub Actions every 30 min", "2 retries → ALERT_WEBHOOK"], fill=(240, 246, 240))
     box(d, (560, 800, 1240, 950), "PostgreSQL / SQLite",
-        ["items · customers · orders · order_items",
+        ["10 tables · users, items, orders, restaurants",
          "integer cents and calories"])
     box(d, (1330, 800, 1730, 950), "Render UAT",
         ["auto-deploy from main,", "smoke 10/10 from outside"], fill=(240, 246, 240))

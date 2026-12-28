@@ -6,12 +6,12 @@
 
 | # | Objective | Outcome |
 |---|---|---|
-| O1 | Requirements with priority | **Met.** 42 FR and 10 NFR, MoSCoW-prioritised, traced in `docs/rtm.md` |
+| O1 | Requirements with priority | **Met.** 45 FR and 10 NFR, MoSCoW-prioritised, traced in `docs/rtm.md` |
 | O2 | Personalised, always-available, explained recommendation | **Met.** three signals with explicit fallbacks; every suggestion carries its reason |
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** recomputed from the database at checkout, asserted by test |
-| O5 | Automated verification with a gate in CI | **Met.** 164 tests, 95% line coverage, CI fails below 80% |
-| O6 | Measured, not asserted, performance | **Met.** server-side p50 3.9 ms / p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 - all under the 200 ms target |
+| O5 | Automated verification with a gate in CI | **Met.** 165 tests, 95% line coverage, CI fails below 80% |
+| O6 | Measured, not asserted, performance | **Met.** server-side p50 1.4 ms / p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke 10/10 |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
 
@@ -110,9 +110,10 @@ These are limitations of the delivered system, not of the report's honesty about
    number would describe the seed data rather than the algorithm.
 4. **Ephemeral persistence in UAT.** Re-seeding on restart means the deployed
    instance is a demo, not a service with data continuity.
-5. **One local admin role, no audit trail.** The admin screen is authenticated
-   (FR-21), but there is no second factor, no per-action log and no way to revoke a
-   session, so it is not yet a back office for real data.
+5. **Staff roles, no audit trail.** The admin, owner and delivery screens are
+   authenticated and role-checked (FR-21, FR-41, FR-42), but there is no second
+   factor, no per-action log and no way to revoke a session, so they are not yet a
+   back office for real data.
 6. **Thin operational surface.** There is a health endpoint, a scheduled probe and
    a webhook path that is tested but has never been fired at a real chat. There are
    no metrics, no tracing and no structured logs beyond the access log.

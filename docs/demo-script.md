@@ -27,7 +27,9 @@ Do not read the slide. Say what it is and move.
 
 ## 2. The menu - 45 s
 
-On `/`: point at **Today's menu**, the dish photos, the coloured category chips.
+Open `<UAT_URL>/menu` (the `/` page is the static storefront; the ordering app
+lives at `/menu`): point at **Today's menu**, the dish photos, the coloured
+category chips.
 
 > "Sixteen Cambodian dishes, five categories, each with a photo and a calorie value
 > on the card. The banner is a 3D model of a dish next to its real photo - it is
@@ -105,9 +107,9 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `164 passed`, coverage `95%`, about 90 seconds.
+**Expected:** `165 passed`, coverage `95%`, in under 30 seconds.
 
-> "One hundred and sixty-four tests, 95% coverage, and CI fails the build below 80%. The whole flow is
+> "One hundred and sixty-five tests, 95% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that
 > covers it."
 
@@ -129,16 +131,15 @@ Open `/health`.
 > "`env: uat`, database ok, sixteen items. A GitHub probe hits this every thirty
 > minutes from outside, so an outage is noticed without a user telling us."
 
-> "The menu page costs 3.9 ms median and 6.1 ms at p95 locally, measured from the
+> "The menu page costs 1.4 ms median and 1.6 ms at p95 locally, measured from the
 > app's own header, not the client's clock - that distinction caught a wrong
 > conclusion earlier in the project."
 
 ## 9. Honest close - 30 s
 
-> "Two things are not finished: the SUS usability sessions - the instrument and the
+> "One thing is not finished: the SUS usability sessions - the instrument and the
 > scorer exist, the eight participants have not been run, so we do not quote a
-> score - and report chapters one, two, three and five are being finalised. The
-> system itself is deployed, tested and measured."
+> score. The system itself is deployed, tested and measured."
 
 Say this plainly. Claiming a score you do not have is the fastest way to lose the
 usability mark.

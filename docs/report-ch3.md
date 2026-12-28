@@ -33,12 +33,13 @@ Requirements were derived from three inputs: the course sheet (the two graded
 features), the ordering domain (what a customer has to do to place an order) and
 the deployment requirement (the system must be demonstrable by someone else).
 
-The output is `docs/requirements.md`: **42 functional** requirements, FR-01 … FR-42,
+The output is `docs/requirements.md`: **45 functional** requirements, FR-01 … FR-45,
 and **10 non-functional** requirements, NFR-01 … NFR-10. Each has an identifier, a
 testable statement and a MoSCoW priority. The two graded features are visible in
 the numbering: FR-07 … FR-09 are the calorie counter, FR-10 … FR-13 and FR-19 are
 recommendation. FR-20 … FR-23 cover the accounts, admin authorisation and menu
-sorting added after the baseline.
+sorting added after the baseline; FR-24 … FR-40 extend the ordering and shopping
+experience, and FR-41 … FR-45 add the owner and delivery roles and owner tools.
 
 Three conventions were applied throughout:
 
@@ -77,21 +78,34 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 25 routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 443 statements |
-| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 206 statements |
+| `app/main.py` | 39 application routes, request-scoped cart helpers, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 751 statements |
+| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 346 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
-| `app/config.py` | stage selection, database path, secret key, cookie policy | 30 statements |
+| `app/config.py` | stage selection, database path, secret key, cookie policy | 52 statements |
 | `app/sms.py` | phone normalization, 6-digit codes, Sent SMS delivery | 23 statements |
-| `app/templates/` | 11 page templates, one shared base, CSRF partial | - |
-| `app/static/` | one stylesheet, dish photos, two optional scripts | - |
+| `app/templates/` | 14 page templates, one shared base, CSRF partial | - |
+| `app/static/` | one stylesheet, dish photos, five progressive-enhancement scripts | - |
+| `app/storefront/` | static home page served at `/` with its own CSS, JS and images | - |
 
-The route table is the interface: `GET /`, `GET /items/{id}`, `GET /login`,
+The route table is the interface: `GET /` serves the static storefront;
+`GET /menu` and `GET /items/{item_id}` browse the menu and a dish;
+`POST /items/{item_id}/reviews` saves a review; `GET /login`,
 `POST /login/sms/request`, `POST /login/sms/verify`, `POST /login`,
-`GET /reset`, `POST /reset/request`, `POST /reset/verify`, `POST /logout`,
-`POST /favorites/toggle`, `GET /favorites`, `POST /cart/add`, `GET /cart`,
-`POST /cart/update`, `POST /cart/remove`, `POST /cart/target`, `GET /payment`,
-`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/reorder`,
-`GET /admin`, `POST /admin/items/{id}/availability`, `GET /health`.
+`GET /reset`, `POST /reset/request`, `POST /reset/verify` and `POST /logout`
+handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
+`POST /cart/add`, `GET /cart`, `POST /cart/update`, `POST /cart/remove` and
+`POST /cart/target` manage the cart; `GET /payment`, `POST /payment/promo` and
+`POST /checkout` complete checkout; `GET /orders`, `GET /orders/{order_id}` and
+`POST /orders/{order_id}/reorder` cover history; `GET /admin`,
+`POST /admin/orders/{order_id}/status` and
+`POST /admin/items/{item_id}/availability` cover admin; `GET /owner`,
+`POST /owner/profile`, `GET /owner/items/new`, `POST /owner/items/new`,
+`GET /owner/items/{item_id}/edit`, `POST /owner/items/{item_id}/edit`,
+`POST /owner/items/{item_id}/availability` and
+`POST /owner/orders/{order_id}/status` cover the owner tools; `GET /delivery`
+and `POST /delivery/orders/{order_id}/delivered` cover delivery; and `GET /health`
+reports status. Four static mounts serve `/static`, `/assets`, `/css` and `/js`;
+FastAPI also exposes its documentation routes.
 
 ### 3.3.3 Request flow for the menu page
 
@@ -108,18 +122,21 @@ a per-render `SELECT DISTINCT` (§4.4). Invalidation is explicit: writes to `ite
 call `db.invalidate_menu_cache()`, and a test covers the resulting stale-navigation
 bug.
 
-### 3.3.4 JavaScript as decoration only
+### 3.3.4 JavaScript as progressive enhancement
 
-Two scripts exist: a hero banner that renders a 3D dish with Three.js, and a scroll
-reveal for the menu cards. Both are enhancements with no ordering responsibility,
-and both fail safely:
+Five small scripts exist: a hero banner that renders a 3D dish with Three.js, a
+scroll reveal for the menu cards, a location picker, and cart and favorite
+enhancements that POST with `fetch` so the page stays still and the badges update
+in place. None carries an ordering responsibility, and each fails safely:
 
 - the 3D geometry is generated from primitives at runtime, so no model file is
   fetched; Three.js is a pinned CDN import declared in `menu.html` alone;
 - if WebGL, the CDN or JavaScript itself is unavailable, the real dish photo in the
   banner remains, because it is plain HTML;
 - the reveal returns early under `prefers-reduced-motion` and is not required for
-  content to be visible.
+  content to be visible;
+- without JavaScript, the favorite and cart forms still submit normally and
+  redirect, and the location picker simply does not open.
 
 This keeps the graded flows free of client-side dependencies, which matters for
 NFR-04 (usable without training) and for demonstrability: the system works on a
@@ -211,9 +228,9 @@ the reason as a badge under each suggestion.
 ### 3.5.3 Cost
 
 All three signals are single SQL queries over the order tables; there is no model,
-no training step and no background job. On the seeded database the item page - the
-heaviest page, because it also recommends - costs 5.2 ms p50 locally
-(`docs/performance.md`). A learned ranker would add a fitting pipeline for accuracy
+no training step and no background job. On the seeded database the menu page costs
+1.4 ms p50 and the item page 1.2 ms p50 locally (`docs/performance.md`). A learned
+ranker would add a fitting pipeline for accuracy
 that a sixteen-dish catalogue cannot use; that is stated as future work in §5.2.1.
 
 ## 3.6 Calorie counter
@@ -240,7 +257,7 @@ Three stages share one codebase and differ only in configuration
 
 | Setting | dev | uat | prod |
 |---|---|---|---|
-| Database | `data/food-dev.db` | `data/food-uat.db` | `data/food-prod.db` |
+| Database | Supabase PostgreSQL if `DATABASE_URL` is set, else `data/food-dev.db` | Supabase PostgreSQL if `DATABASE_URL` is set, else `data/food-uat.db` | Supabase PostgreSQL if `DATABASE_URL` is set, else `data/food-prod.db` |
 | `SECRET_KEY` | fallback is allowed | fallback is allowed | **required, else the app refuses to start** |
 | Session cookie | not Secure | not Secure | Secure + HTTPS redirect |
 
@@ -259,7 +276,7 @@ Testing is layered, and each layer answers a different question:
 
 | Layer | Question | Where |
 |---|---|---|
-| Route tests | does each requirement hold end to end? | `tests/test_menu.py`, `test_cart.py`, `test_checkout.py` |
+| Route tests | does each requirement hold end to end? | `tests/test_menu.py`, `test_cart.py`, `test_checkout.py`, `test_roles.py` |
 | Algorithm tests | does each signal fire, and in the right order? | `tests/test_recommend.py` |
 | Configuration tests | do the three stages differ correctly? | `tests/test_environment.py` |
 | Script tests | do the probe and the acceptance test behave? | `tests/test_scripts.py` |
@@ -271,8 +288,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 164 tests run in about 90 seconds, fast enough to run before every commit.
-- Coverage of `app/` is **95%** (1210 statements, 66 missed) and CI fails below 80%
+- 165 tests run in about 20 seconds, fast enough to run before every commit.
+- Coverage of `app/` is **95%** (1231 statements, 66 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -306,11 +323,13 @@ deployed instance, where round-trip time (~140 ms) is network, not application.
   every 30 minutes with `--timeout 90 --retries 2 --retry-delay 20`, because a free
   instance sleeps; a single failed attempt is never treated as an outage.
 - **Acceptance.** `scripts/smoke_uat.py` walks a real order from the outside:
-  health → menu → dish → cart → checkout → order page, ten checks, non-zero exit on
-  the first failure. It is also available as a manual GitHub workflow.
-- **Known constraint.** The free plan's disk is ephemeral: every deploy or restart
-  rebuilds and re-seeds the database. This is acceptable for a demo environment and
-  is stated as a limitation rather than hidden.
+  health → menu → SMS login → dish → cart → checkout → order page, ten checks,
+  non-zero exit on the first failure. It is also available as a manual GitHub
+  workflow.
+- **Known constraint.** Without `DATABASE_URL`, the free plan's disk is ephemeral:
+  every deploy or restart rebuilds and re-seeds the database. The app supports
+  Supabase PostgreSQL when that variable is set; the SQLite fallback is acceptable
+  for a demo environment and is stated as a limitation rather than hidden.
 
 ## 3.11 Usability evaluation
 
@@ -341,7 +360,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 164 tests, 95% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 165 tests, 95% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |

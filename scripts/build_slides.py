@@ -46,13 +46,13 @@ NOTES = {
             "reason. Mention the fallback chain."),
     8: (50, "One process, one database (Supabase PostgreSQL, SQLite for tests), no build step. Say why: a grader can run "
             "it with one command. Point at the failure-path table."),
-    9: (35, "Five tables, 3NF, and the one deliberate denormalisation (price snapshot "
+    9: (35, "Ten tables, 3NF, and the one deliberate denormalisation (price snapshot "
             "on order_items) with its reason."),
-    10: (65, "164 tests, 95% coverage, gate at 80% in CI, security tests for the "
+    10: (65, "165 tests, 95% coverage, gate at 80% in CI, security tests for the "
              "tampered cart and the forged cookie, environment tests for the three "
              "stages."),
     11: (45, "The measurement story: the first number was the harness, not the "
-             "server; p95 6.1 ms against a 200 ms target, and two real defects found "
+             "server; p95 1.6 ms against a 200 ms target, and two real defects found "
              "while measuring."),
     12: (50, "Deployed on Render and accepted from outside by a script that places a "
              "real order: 10/10. Say what the free tier costs us (ephemeral disk)."),
@@ -233,8 +233,8 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "164 tests, 95%, CI gate 80%"],
-        ["O6", "Measured performance, not asserted", "p50 3.9 ms / p95 6.1 ms"],
+        ["O5", "Automated verification with a gate", "165 tests, 95%, CI gate 80%"],
+        ["O6", "Measured performance, not asserted", "p50 1.4 ms / p95 1.6 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
@@ -250,6 +250,7 @@ def main() -> int:
         (16, "Daily calorie target, stated as left or over"),
         (16, "Recommendations with a reason on every suggestion"),
         (16, "Accounts, checkout, order history, admin hide/show"),
+        (16, "Owner and delivery roles, promo codes, reviews, order status"),
         (16, "One command to run; no build step, no ORM"),
     ])
     picture(s, SHOTS / "item-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
@@ -299,10 +300,10 @@ def main() -> int:
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for tests), signed-cookie session"),
-        (16, "25 routes: menu, item, cart, checkout, orders, admin, /health"),
+        (16, "39 routes: storefront /, ordering /menu, owner, delivery, /health"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
-        (16, "JavaScript is decoration only: 3D banner and scroll reveal, both optional"),
+        (16, "JavaScript is progressive enhancement: 3D banner, location picker, cart and favourites"),
     ])
     text(s, Inches(7.4), Inches(1.7), Inches(5.0), Inches(4.6), [
         ("MODULES",),
@@ -327,6 +328,7 @@ def main() -> int:
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.0), Inches(7.6), Inches(1.9)], size=13)
     text(s, Inches(0.9), Inches(3.9), Inches(11.4), Inches(2.4), [
+        (15, "Ten tables in all; also restaurants, favorites, reviews, sms_codes and auth_events"),
         (16, "Integers for money and calories - no float disagreement, ever"),
         (16, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
         (16, "1NF–3NF argued in docs/erd.md; items.tags is the one documented deviation"),
@@ -337,14 +339,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("164 tests, 95% line coverage",),
-        (15, "996 statements, 35 missed"),
+        ("165 tests, 95% line coverage",),
+        (15, "1231 statements, 66 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "config tests prove the three stages differ correctly"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "154 tests run in about 90 seconds"),
+        (15, "165 tests run in under a minute"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -359,10 +361,10 @@ def main() -> int:
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
         ["Endpoint (server time, ms)", "p50 c=1", "p95 c=1", "p95 c=20"],
-        ["/ menu, 16 dishes", "3.9", "6.1", "75.9"],
-        ["/?q=spicy", "3.8", "7.1", "53.2"],
-        ["/items/{id} + recommendations", "5.2", "11.3", "70.9"],
-        ["/cart + recommendations", "3.7", "7.0", "107.3"],
+        ["/menu, 16 dishes", "1.4", "1.6", "65.3"],
+        ["/menu?q=spicy", "1.2", "1.7", "37.3"],
+        ["/items/{id} + recommendations", "1.2", "1.5", "44.2"],
+        ["/login", "0.7", "1.0", "12.1"],
     ], Inches(0.9), Inches(1.7), Inches(9.4),
         [Inches(4.6), Inches(1.6), Inches(1.6), Inches(1.6)], size=13)
     text(s, Inches(0.9), Inches(4.2), Inches(11.4), Inches(2.2), [
@@ -417,15 +419,15 @@ def main() -> int:
         (15, "SUS not measured - the one objective without data"),
         (15, "Accounts recover by SMS only; no email or second factor"),
         (15, "12 seed orders: co-occurrence is demonstrable, not measurable"),
-        (15, "UAT uses Supabase PostgreSQL via DATABASE_URL; SQLite for tests"),
+        (15, "UAT re-seeds on restart unless DATABASE_URL points at Supabase PostgreSQL"),
         (15, "No admin audit trail or second factor"),
         (15, "No metrics, tracing or fired alert yet"),
     ])
     text(s, Inches(7.1), Inches(1.7), Inches(5.3), Inches(4.6), [
         ("NEXT, IN ORDER",),
         (15, "Run the 8 SUS sessions (90 minutes total)"),
-        (15, "Password reset and email verification"),
-        (15, "Managed PostgreSQL for UAT/Prod"),
+        (15, "Email verification beside SMS recovery"),
+        (15, "Make managed PostgreSQL mandatory for UAT/Prod"),
         (15, "Offline evaluation before any learned ranker"),
         (15, "Admin audit trail and second factor"),
         (15, "WCAG AA pass, Khmer localisation, real alerting"),
@@ -438,7 +440,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 154 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 165 tests",
     ], size=18, color=WARM)
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
          "Group 06 · DSE Year 3, Semester 1 · Project Practicum I", size=12, color=ACCENT)
