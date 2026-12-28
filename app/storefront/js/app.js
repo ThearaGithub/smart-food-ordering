@@ -928,7 +928,7 @@
                 </a>
                 <div>
                   <strong>Scan to pay</strong>
-                  <p>Scan the QR with your banking app, or tap <strong>Pay now</strong>. Both open a demo video, not a real payment.</p>
+                  <p>Scan the QR with your banking app, or tap <strong>Pay now</strong>.</p>
                   <a class="btn btn-primary btn-sm" href="${RICKROLL}" target="_blank" rel="noopener" id="payDemoBtn">Pay now</a>
                 </div>
               </div>
