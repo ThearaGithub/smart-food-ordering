@@ -3,7 +3,7 @@
 
 {% block content %}
 <h1>Delivery</h1>
-<p class="warn">Delivery account. Orders marked "on the way" show here. Mark an order delivered after you hand it to the customer.</p>
+<p class="warn">Delivery account. Orders marked "Delivering" show here. Mark an order "Arrived" after you hand it to the customer.</p>
 
 {% if orders %}
   {% for order, lines in orders %}
@@ -24,13 +24,13 @@
           {% endfor %}
         </tbody>
       </table>
-      <form class="inline" method="post" action="/delivery/orders/{{ order.id }}/delivered">
+      <form class="inline" method="post" action="/delivery/orders/{{ order.id }}/arrived">
         {% include "_csrf.html" %}
-        <button type="submit" class="primary">Mark delivered</button>
+        <button type="submit" class="primary">Mark arrived</button>
       </form>
     </article>
   {% endfor %}
 {% else %}
-  <p class="desc">No orders are on the way right now.</p>
+  <p class="desc">No orders are being delivered right now.</p>
 {% endif %}
 {% endblock %}

@@ -26,18 +26,19 @@ Entrypoints:
   wrapper around psycopg when `DATABASE_URL` is set; both run the same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
   is empty, so a renamed restaurant is not re-created on restart).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
-- `app/sms.py`: phone normalization, 6-digit code generation and Sent SMS sending.
-  Without `SENT_API_KEY`/`SENT_PROJECT_ID` it runs in demo mode: the code is
-  logged and shown on the login page.
+- `app/accounts.py`: username/email clean-up (`clean_username`, stored in
+  lower-case; a phone number is still a valid username) and `normalize_phone` for
+  delivery phone numbers. There is no SMS or email verification.
 - `app/config.py`: the only place environment variables are read.
 - `app/templates/`, `app/static/style.css`: 14 page templates plus `base.html` and
   the `_csrf.html` partial, one stylesheet. `owner.html` is the restaurant owner
   page, `owner_item.html` the owner dish add/edit form (FR-43 to FR-45), and
-  `delivery.html` the delivery page (FR-42). `login.html` holds both
-  tabs: Log in by SMS (phone then code) and
-  Log in by password (phone or username, and password). `reset.html` sets or resets a
-  password after an SMS code. `_csrf.html` is the hidden token included in every
-  POST form. `payment.html` is the payment and delivery page, `error.html` the
+  `delivery.html` the delivery page (FR-42). `login.html` is one form:
+  username or email and password (a new identifier creates the account at once).
+  `reset.html` sets or replaces a password with no code. `_csrf.html` is the
+  hidden token included in every POST form. `payment.html` is the payment and
+  delivery page, with the demo QR (`static/img/pay-qr.png`) and the Pay now link
+  that both open a sample video (`main.DEMO_PAY_URL`), `error.html` the
   styled 400/403/404/409 page, `favorites.html` the favorites list.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
@@ -71,8 +72,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 166 tests, must stay green
-python -m pytest --cov=app           # 1262 statements, 67 missed, 95%; CI fails below 80%
+python -m pytest                     # 163 tests, must stay green
+python -m pytest --cov=app           # 1170 statements, 58 missed, 95%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -238,9 +239,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **Owner and delivery are roles, not extra screens.** `/owner` needs
   `role = 'owner'` and reads the restaurant linked by `restaurants.owner_user_id`;
   an owner acts only on its own dishes and on orders that contain one of those
-  dishes, and may set the status to `preparing` or `on the way` only. `/delivery`
-  needs `role = 'delivery'`; it lists `on the way` orders and can only move one
-  to `delivered`. The demo accounts are seeded from `OWNER_USERNAME` /
+  dishes, and may set the status to `preparing` or `delivering` only. `/delivery`
+  needs `role = 'delivery'`; it lists `delivering` orders and can only move one
+  to `arrived` (`POST /delivery/orders/{id}/arrived`). The demo accounts are seeded from `OWNER_USERNAME` /
   `OWNER_PASSWORD` (default `owner` / `owner123`) and `DELIVERY_USERNAME` /
   `DELIVERY_PASSWORD` (default `delivery` / `delivery123`); the owner is linked
   to Khmer Kitchen when no restaurant has an owner. A customer gets 403 on both pages.
@@ -255,8 +256,11 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **Promo codes and order statuses are whitelists.** `PROMO_CODES` in
   `app/main.py` holds the demo codes only (`SAVE5` = $0.50 off, `SAVE10` = 10% off;
   the discount never exceeds the subtotal). `db.ORDER_STATUSES` is `placed`,
-  `preparing`, `on the way`, `delivered`; `db.OWNER_STATUSES` is `preparing`,
-  `on the way` only. Admin can set any order status.
+  `preparing`, `delivering`, `arrived`; `db.OWNER_STATUSES` is `preparing`,
+  `delivering` only. Admin can set any order status. Stored values are shown as
+  Order placed, Preparing, Delivering and Arrived through `db.STATUS_LABELS` and
+  the `status_label` Jinja filter; `db._migrate()` maps the old values
+  `on the way` and `delivered` to `delivering` and `arrived`.
 - **One review per account per dish.** `db.save_review` upserts on
   `(user_id, item_id)`; the rating must be 1-5 stars, comments are trimmed to 300
   characters and public names are masked with the `mask` filter.
@@ -270,29 +274,31 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **Order pages are private.** `owned_order` checks `orders.customer_id` against
   the session `customer_id` (admins may view any order); a mismatch is a 404.
   Use it for any new route that reads one order.
-- **Password login is for existing accounts only.** New accounts come from SMS
-  login or `/reset` (SMS code, then a password). SMS requests and failed password
-  logins are throttled through `auth_events`; a code dies after five wrong
-  guesses (`db.MAX_SMS_ATTEMPTS`).
+- **Login is username or email plus password, with no verification.** A new
+  valid identifier creates the account at once; an existing one must match its
+  password. Five wrong passwords lock the identifier for 10 minutes through
+  `auth_events` (`login:<identifier>`). `/reset` sets or replaces a password
+  without a code.
 - **Fetch endpoints return JSON when the request has `X-Requested-With: fetch`.**
   `POST /favorites/toggle` returns `{"active", "count"}` and `POST /cart/add`
   returns `{"count", "item_id"}`; normal form posts still redirect (303). Keep
   both paths working when you change these routes.
 - **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
   whitelist (ACLEDA, ABA KHQR, Wing, Bakong, Visa/Mastercard); an unknown method
-  is rejected. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
+  is rejected. The payment page also shows a demo QR (`pay-qr.png`) and a Pay now
+  link that both open the `DEMO_PAY_URL` video in a new tab; only the Continue
+  button posts the order. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
   `ALTER TABLE` plus backfill in `db._migrate()`. Checkout also requires a
   delivery address and a valid phone (`orders.delivery_address`, `delivery_phone`,
   both additive in `_migrate()`).
 - **Error pages are HTML.** `main.py`'s `http_error` handler renders `error.html`
   for 400, 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
-- Accounts are keyed by normalized phone number stored in `users.username`; the
-  seeded admin keeps username `admin`, and password login accepts either a phone
-  number or an existing username. A new phone creates an account after SMS
-  verification (SMS login or `/reset`), never from password login alone. Accounts
-  are matched to order history by the `customers` row with the same username, not
-  a foreign key; both rows are created together. SMS codes live in `sms_codes`
-  and expire after 5 minutes.
+- Accounts are keyed by `users.username`, which stores the lower-case username or
+  email address (a phone number still works as a username); the seeded admin keeps
+  username `admin`. A new identifier creates the account at login or at `/reset`.
+  Accounts are matched to order history by the `customers` row with the same
+  username, not a foreign key; both rows are created together. There are 9 tables
+  (no `sms_codes`).
 - Test fixtures live in `tests/conftest.py`: `client` is signed in as a fresh
   customer, `admin_client` as the seeded admin, `guest` is signed out, `conn` is a
   raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
@@ -316,10 +322,15 @@ link to `/menu` as "Smart Food app".
   the storefront. Any new menu link or redirect uses `/menu`, not `/`.
 - The brand in the UI is Smart Food only. Do not add the reference app name or
   links to the storefront.
-- Home feed content: `LIVE_PROMOS` (4 offer tiles), `CATEGORY_SHORTCUTS` (20
+- Header and footer use the Smart Food logo `assets/img/logo.png` (copied from
+  the old app's `static/img/logo.png`); no reference-app branding remains. The
+  checkout payment panel shows `assets/img/pay-qr.png` and a Pay now link that
+  both open the rickroll video, and the real "Continue and place order" button.
+  Order ids start with `SF` and statuses are Preparing, Delivering and Arrived.
+- Home feed content: `BANNERS` (3 banner cards), `CATEGORY_SHORTCUTS` (20
   category icons), `BRANDS` (6 brand logos), `LIVE_RAIL` ("Lunch Must-Haves", 15
   dishes in the `siem-reap-chicken-rice` store). Images are in
-  `assets/img/feed/`. Stores carry `cats` for category search and may set
+  `assets/img/feed/`. The old promo tiles were removed. Stores carry `cats` for category search and may set
   `groups` (custom menu sections) and `deal` (Mega deal badge).
 - Its state key is `smart-food-storefront-v1`; money is integer cents, KHR is
   display only at 4075, promo codes `SAVE5` / `FREESHIP`.
@@ -362,17 +373,18 @@ path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 55-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
 printable usability forms, deploy runbook, acceptance test.
 
-Also built after the requirements baseline: phone accounts with SMS-code or
-password login, an admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
+Also built after the requirements baseline: username/email accounts with password
+login, an admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
 delivery / distance / top rated, plus cuisines) as FR-20 to FR-23; the payment
-page, styled error pages, top bar location picker, dish favorites, demo amount
-sold and the scrollable restaurant bar as FR-24 to FR-29; SMS password reset,
-account favorites, order again, delivery details, and order privacy plus CSRF
-and rate-limit hardening as FR-30 to FR-34; a demo promo code at checkout, admin
-order status, a sticky phone cart bar, dish reviews with an average rating,
-calorie goal presets with a meal tip and a Recommended for you row on the home
-page as FR-35 to FR-40; a restaurant owner role with its own restaurant page
-and a delivery role with an on-the-way list as FR-41 and FR-42; the owner profile
+page with its demo QR and Pay now link, styled error pages, top bar location
+picker, dish favorites, demo amount sold and the scrollable restaurant bar as
+FR-24 to FR-29; password reset, account favorites, order again, delivery details,
+and order privacy plus CSRF and rate-limit hardening as FR-30 to FR-34; a demo
+promo code at checkout, admin order status, a sticky phone cart bar, dish reviews
+with an average rating, calorie goal presets with a meal tip and a Recommended
+for you row on the home page as FR-35 to FR-40; a restaurant owner role with its
+own restaurant page and a delivery role with a delivering list as FR-41 and
+FR-42; the owner profile
 editor and owner dish add/edit forms as FR-43 to FR-45. Keep those rows and the
 tests in step when the flows change. The generated report, slides and requirements
 `.docx` files include FR-35 to FR-45; rerun `build_report.py`, `build_slides.py`

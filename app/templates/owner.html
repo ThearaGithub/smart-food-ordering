@@ -80,13 +80,13 @@
               {{ line.name }} &times; {{ line.quantity }}{% if not loop.last %}, {% endif %}
             {% endfor %}
           </td>
-          <td><span class="status">{{ order.status }}</span></td>
+          <td><span class="status">{{ order.status | status_label }}</span></td>
           <td>
             <form class="inline status-form" method="post" action="/owner/orders/{{ order.id }}/status">
               {% include "_csrf.html" %}
               <select name="status" aria-label="Status for order {{ order.id }}">
                 {% for step in owner_statuses %}
-                  <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+                  <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
                 {% endfor %}
               </select>
               <button type="submit" class="ghost">Set</button>

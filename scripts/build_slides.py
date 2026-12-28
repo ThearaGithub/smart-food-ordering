@@ -328,7 +328,7 @@ def main() -> int:
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.0), Inches(7.6), Inches(1.9)], size=13)
     text(s, Inches(0.9), Inches(3.9), Inches(11.4), Inches(2.4), [
-        (15, "Ten tables in all; also restaurants, favorites, reviews, sms_codes and auth_events"),
+        (15, "Nine tables in all; also restaurants, favorites, reviews and auth_events"),
         (16, "Integers for money and calories - no float disagreement, ever"),
         (16, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
         (16, "1NF–3NF argued in docs/erd.md; items.tags is the one documented deviation"),
@@ -417,7 +417,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(1.7), Inches(5.8), Inches(4.6), [
         ("LIMITS",),
         (15, "SUS not measured - the one objective without data"),
-        (15, "Accounts recover by SMS only; no email or second factor"),
+        (15, "Accounts use username/email + password with no verification"),
         (15, "12 seed orders: co-occurrence is demonstrable, not measurable"),
         (15, "UAT re-seeds on restart unless DATABASE_URL points at Supabase PostgreSQL"),
         (15, "No admin audit trail or second factor"),
@@ -426,7 +426,7 @@ def main() -> int:
     text(s, Inches(7.1), Inches(1.7), Inches(5.3), Inches(4.6), [
         ("NEXT, IN ORDER",),
         (15, "Run the 8 SUS sessions (90 minutes total)"),
-        (15, "Email verification beside SMS recovery"),
+        (15, "Email verification and second-factor auth"),
         (15, "Make managed PostgreSQL mandatory for UAT/Prod"),
         (15, "Offline evaluation before any learned ranker"),
         (15, "Admin audit trail and second factor"),

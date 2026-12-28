@@ -46,7 +46,7 @@ side at 50 requests, 0 failures. Re-verified on 2026-12-28: **10/10 checks
 passed**.
 
 Ten checks print `PASS` and the script exits 0: health, stage is `uat`, menu
-seeded, menu page, SMS login creates an account, dish page, add to cart, cart,
+seeded, menu page, password login creates an account, dish page, add to cart, cart,
 checkout creates an order, order page confirms it. It prints the server-side
 `X-Response-Time-ms` next to each page, so a slow deploy shows up in the same
 output. The script creates a demo phone account and writes one order, so run it

@@ -15,7 +15,7 @@
 
 {% if summary.statuses %}
 <p class="admin-status-line">Order pipeline:
-  {% for step in statuses %}<span class="status">{{ step }}: {{ summary.statuses.get(step, 0) }}</span>{% endfor %}
+  {% for step in statuses %}<span class="status">{{ step | status_label }}: {{ summary.statuses.get(step, 0) }}</span>{% endfor %}
 </p>
 {% endif %}
 
@@ -61,7 +61,7 @@
             <input type="hidden" name="next" value="/admin">
             <select name="status" aria-label="Status for order {{ order.id }}">
               {% for step in statuses %}
-                <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+                <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
               {% endfor %}
             </select>
             <button type="submit" class="ghost">Set</button>

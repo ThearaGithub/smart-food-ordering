@@ -769,3 +769,17 @@ footer {
 .admin-stat span { display: block; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
 .admin-stat strong { display: block; margin-top: .15rem; font-size: 1.25rem; color: var(--ink); }
 .admin-status-line { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }
+
+/* --- demo payment QR (FR-24) --------------------------------------------- */
+.qr-pay {
+  display: flex; gap: 1rem; align-items: center; margin: 1rem 0;
+  padding: .9rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.qr-box {
+  flex: 0 0 auto; padding: .25rem; background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; line-height: 0;
+}
+.qr-box img { display: block; border-radius: 6px; }
+.qr-pay strong { display: block; font-size: 1rem; color: var(--ink); }
+.qr-pay .desc { margin: .25rem 0 .5rem; }

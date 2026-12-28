@@ -8,7 +8,7 @@ from app.main import app
 def sign_in(test_client, phone: str, password: str = "secret123"):
     page = test_client.get("/menu")
     test_client.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
-    test_client.post("/login", data={"phone": phone, "password": password})
+    test_client.post("/login", data={"username": phone, "password": password})
 
 
 @pytest.fixture()

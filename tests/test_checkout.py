@@ -53,6 +53,16 @@ def test_payment_page_lists_methods(client, ids):
     assert 'name="phone"' in page.text
 
 
+def test_payment_page_has_demo_qr_and_pay_button_that_open_the_video(client, ids):
+    client.post("/cart/add", data={"item_id": ids("Lok Lak Beef"), "quantity": 1}, follow_redirects=True)
+    page = client.get("/payment")
+    assert "/static/img/pay-qr.png" in page.text
+    assert 'id="payDemoBtn"' in page.text
+    assert page.text.count("https://www.youtube.com/watch?v=dQw4w9WgXcQ") >= 2
+    assert 'target="_blank"' in page.text
+    assert "Continue and place order" in page.text
+
+
 def test_payment_page_with_empty_cart_goes_to_cart(client):
     page = client.get("/payment", follow_redirects=True)
     assert "Your cart is empty" in page.text
@@ -120,7 +130,7 @@ def test_history_is_per_account(client, ids):
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
         other.post(
             "/login",
-            data={"phone": "098765432", "password": "secret123"},
+            data={"username": "098765432", "password": "secret123"},
         )
         assert "No orders yet" in other.get("/orders").text
 
@@ -164,7 +174,7 @@ def test_another_customer_cannot_open_my_order(client, ids):
     with TestClient(app) as other:
         page = other.get("/menu")
         other.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
-        other.post("/login", data={"phone": "098765432", "password": "secret123"})
+        other.post("/login", data={"username": "098765432", "password": "secret123"})
         page = other.get(f"/orders/{row['id']}")
         assert page.status_code == 404
         assert "Fish Amok" not in page.text
@@ -270,12 +280,18 @@ def test_order_status_changes_only_by_admin(admin_client, client, ids):
     ).status_code == 403
     done = admin_client.post(
         f"/admin/orders/{row['id']}/status",
-        data={"status": "on the way", "next": url},
+        data={"status": "delivering", "next": url},
         follow_redirects=True,
     )
-    assert "status <span class=\"status\">on the way</span>" in done.text
-    assert "on the way" in client.get(url).text
-    assert "on the way" in client.get("/orders").text
+    assert "status <span class=\"status\">Delivering</span>" in done.text
+    assert "Delivering" in client.get(url).text
+    assert "Delivering" in client.get("/orders").text
+    arrived = admin_client.post(
+        f"/admin/orders/{row['id']}/status",
+        data={"status": "arrived", "next": url},
+        follow_redirects=True,
+    )
+    assert "status <span class=\"status\">Arrived</span>" in arrived.text
 
 
 def test_order_status_rejects_unknown_status(admin_client, client, ids):
@@ -300,5 +316,5 @@ def test_order_status_rejects_unknown_status(admin_client, client, ids):
 def test_order_page_lists_status_steps(client, ids):
     page = order(client, ids("Fish Amok"))
     assert "status-steps" in page.text
-    for step in ("placed", "preparing", "on the way", "delivered"):
+    for step in ("Order placed", "Preparing", "Delivering", "Arrived"):
         assert step in page.text

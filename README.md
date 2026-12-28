@@ -32,10 +32,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-166 passed
+163 passed
 
 $ python -m pytest --cov=app
-TOTAL    1262 stmts    67 miss    95%
+TOTAL    1170 stmts    58 miss    95%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -44,14 +44,16 @@ auto-deploys from `main`, `GET /health` reports `env: uat`). Accept it with
 
 Accounts, login and the admin-only admin screen are built, as is the menu Filters
 rail (sort by relevance, fastest delivery, distance or rating). Log in with a
-phone number by SMS code or by phone number and password. New accounts verify
-the phone with an SMS code; a forgotten password is replaced the same way on
-`/reset`. SMS uses Sent when `SENT_API_KEY` and `SENT_PROJECT_ID` are set;
-otherwise demo mode shows the code on the page. Checkout accepts the demo promo
-codes `SAVE5` and `SAVE10`, customers can review dishes, and staff move an order
-from `placed` to `delivered`; the delivery account also sees the `on the way`
-queue. Still out of scope: real payments and live delivery tracking; order status
-is changed by hand. The seeded staff accounts are `admin` / `admin123`, `owner` /
+username or an email address and a password; there is no SMS or email code, a
+new identifier creates the account at once, and `/reset` sets or replaces a
+password. The payment page shows a demo QR code and a **Pay now** button that
+both open a sample video, and a **Continue and place order** button that places
+the order. Checkout accepts the demo promo codes `SAVE5` and `SAVE10`, customers
+can review dishes, and staff move an order through `placed`, `preparing`,
+`delivering` and `arrived` (Order placed, Preparing, Delivering, Arrived); the
+delivery account sees the `delivering` queue and marks an order `arrived`. Still
+out of scope: real payments and live delivery tracking; order status is changed
+by hand. The seeded staff accounts are `admin` / `admin123`, `owner` /
 `owner123` (Khmer Kitchen) and `delivery` / `delivery123`; set `ADMIN_PASSWORD`,
 `OWNER_PASSWORD` and `DELIVERY_PASSWORD` before a real deployment.
 
@@ -92,15 +94,15 @@ instead; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 166 tests
+python -m pytest                # 163 tests
 python -m pytest --cov=app      # with coverage
 ```
 
 ## What it does
 
-- **Home page** - `/` is the desktop storefront from `app/storefront/`: offer
-  tiles, 20 category shortcuts, the "Lunch Must-Haves" dish rail and the store
-  list, laid out for desktop. It has a calorie counter (per dish, per dish page,
+- **Home page** - `/` is the storefront from `app/storefront/`: banner cards,
+  20 category shortcuts, the "Lunch Must-Haves" dish rail and the store list,
+  with the Smart Food logo in the header. It has a calorie counter (per dish, per dish page,
   in the cart with a daily goal and meal tip), a dark mode switch, a Home button,
   a Back-to-top button and light CSS motion. It is a static demo; the ordering
   app is `/menu`.
@@ -118,25 +120,29 @@ python -m pytest --cov=app      # with coverage
 - **Recommendations** - three signals, in order: items other customers ordered in
   the same order as your cart, items sharing tags with your past orders, and
   popularity as a cold-start fallback. Every suggestion carries its reason.
-- **Checkout** - a payment method, delivery phone and address, an optional promo
-  code, then an order confirmation; totals are recomputed from the database, so a
-  tampered cart cannot change the price or the calories.
+- **Checkout** - a payment page with a payment method, a demo QR code and a
+  **Pay now** button (both open a sample video, not a payment), delivery phone
+  and address, an optional promo code, then **Continue and place order** and the
+  order confirmation; totals are recomputed from the database, so a tampered cart
+  cannot change the price or the calories.
 - **Orders** - the signed-in account's history, per order detail with lines,
   totals, progress steps, promo and delivery details, and an "Order again" button
   that refills the cart. An order is visible only to its owner and the admin.
 - **Reviews** - a signed-in customer gives a dish one 1-5 star review and an
   optional comment; the dish rating becomes the masked-name review average.
-- **Accounts** - SMS login, password login for existing accounts, and a password
-  set/reset flow that verifies the phone with an SMS code. Every POST form
-  carries a CSRF token; SMS requests and failed logins are rate limited.
+- **Accounts** - login with a username or an email address and a password, with
+  no verification step; a new identifier creates the account at once, and
+  `/reset` sets or replaces a password. Every POST form carries a CSRF token;
+  failed logins are rate limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
-  admin; a code dies after five wrong guesses; SMS codes live for 5 minutes.
+  admin; five wrong passwords lock the login for 10 minutes.
 - **Admin** - a dashboard with totals (orders, revenue, calories sold, live menu
-  items, reviews), top dishes, recent orders with status control, a hide/show
-  toggle per dish and review moderation.
+  items, reviews), top dishes, recent orders with status control (Order placed,
+  Preparing, Delivering, Arrived), a hide/show toggle per dish and review
+  moderation.
 - **Owner and delivery** - an owner edits its restaurant profile and dishes, hides
-  its own dishes and moves their orders to `preparing` or `on the way`; a delivery
-  account lists `on the way` orders and marks them `delivered`.
+  its own dishes and moves their orders to `preparing` or `delivering`; a delivery
+  account lists `delivering` orders and marks them `arrived`.
 - **3D hero banner** (extra, not a course requirement) - the menu opens with a real
   dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
   or let it auto-advance through five dishes. Three.js loads from a pinned CDN **on the
@@ -149,7 +155,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 166 tests, 95% line coverage |
+| Tests | pytest + httpx TestClient, 163 tests, 95% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -165,7 +171,7 @@ app/
   main.py            routes: / (storefront), /menu, item, cart, checkout, orders, admin, owner, delivery, reset, /health
   db.py              schema, seed data (16 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
-  sms.py             phone normalisation, SMS codes, Sent sender with demo mode
+  accounts.py        username/email clean-up, delivery phone normalisation
   config.py          dev / uat / prod settings
   templates/         base, menu, item, cart, login, reset, payment, order, orders,
                      favorites, admin, owner, owner_item, delivery, error, _csrf
@@ -180,7 +186,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               166 tests over routes, config and the scripts
+tests/               163 tests over routes, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status

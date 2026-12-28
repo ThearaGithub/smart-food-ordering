@@ -3,7 +3,7 @@
 
 {% block content %}
 <h1>Order #{{ order.id }} placed</h1>
-<p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status }}</span> &middot; payment {{ order.payment_method }}</p>
+<p class="desc">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; status <span class="status">{{ order.status | status_label }}</span> &middot; payment {{ order.payment_method }}</p>
 
 {% if order.delivery_address %}
   <p class="desc">Deliver to {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
@@ -13,7 +13,7 @@
   {% set current = statuses.index(order.status) if order.status in statuses else 0 %}
   {% for step in statuses %}
     <li class="{% if loop.index0 < current %}is-done{% elif loop.index0 == current %}is-current{% endif %}">
-      {{ step }}
+      {{ step | status_label }}
     </li>
   {% endfor %}
 </ol>
@@ -25,7 +25,7 @@
     <label>Change status
       <select name="status">
         {% for step in statuses %}
-          <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step }}</option>
+          <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
         {% endfor %}
       </select>
     </label>

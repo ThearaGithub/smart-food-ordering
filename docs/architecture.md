@@ -20,7 +20,7 @@ flowchart TD
     B -->|GET /menu, forms| R[FastAPI app<br/>app/main.py]
     R --> S{Signed session cookie<br/>item ids + quantities, user id, CSRF}
     R --> Q[Queries<br/>app/db.py]
-    Q --> D[(PostgreSQL / SQLite<br/>10 tables: users, restaurants,<br/>items, orders, order_items,<br/>reviews, favorites, sms_codes,<br/>auth_events, customers)]
+    Q --> D[(PostgreSQL / SQLite<br/>9 tables: users, restaurants,<br/>items, orders, order_items,<br/>reviews, favorites,<br/>auth_events, customers)]
     R --> C[Pricing and totals<br/>recomputed from DB]
     C --> S
     R --> REC[Recommendation<br/>app/recommend.py]
@@ -53,11 +53,11 @@ Failure paths, not only the happy path:
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `app/main.py` | routing, request/response, auth and role checks, rendering | `db`, `recommend`, `config`, `sms` |
-| `app/db.py` | schema (10 tables), seed, queries, cache invalidation, additive migrations | `config` |
+| `app/main.py` | routing, request/response, auth and role checks, rendering | `accounts`, `db`, `recommend`, `config` |
+| `app/db.py` | schema (9 tables), seed, queries, cache invalidation, additive migrations | `config` |
+| `app/accounts.py` | username and email clean-up, delivery phone normalization | nothing |
 | `app/recommend.py` | scoring and reasons, pure functions | nothing |
 | `app/config.py` | stage settings from `FOOD_ENV` | environment |
-| `app/sms.py` | phone normalization, code generation, Sent SMS delivery | environment |
 | `app/storefront/` | static home page at `/`; links into the app at `/menu` | nothing (no build step) |
 
 `recommend.py` has no imports from the web layer and is tested directly, which is

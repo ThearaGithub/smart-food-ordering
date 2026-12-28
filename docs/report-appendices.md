@@ -35,11 +35,11 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-27 | Heart button on each dish and favorites page | Should |
 | FR-28 | Demo amount sold under each dish name | Could |
 | FR-29 | Scrollable restaurant bar between banner and dishes | Could |
-| FR-30 | Set or reset a password after SMS verification of the phone | Should |
+| FR-30 | Set or reset a password with no verification | Should |
 | FR-31 | Save favorites per account; guest favorites move on login | Should |
 | FR-32 | Order again from a past order, skipping unavailable items | Should |
 | FR-33 | Collect and store delivery phone and address at checkout | Should |
-| FR-34 | Order privacy, CSRF tokens, rate limits and SMS code attempt cap | Must |
+| FR-34 | Order privacy, CSRF tokens, rate limits and password login lockout | Must |
 | FR-35 | Demo promo code on the payment page and discount on the order | Should |
 | FR-36 | Admin sets an order status and the customer sees the progress steps | Should |
 | FR-37 | Fixed phone cart bar with item count and total | Should |
@@ -81,9 +81,9 @@ and FastAPI's documentation routes.
 | `POST /orders/{order_id}/reorder` | put a past order's lines back in the cart |
 | `GET /favorites` | favorites of the account or session |
 | `POST /favorites/toggle` | add or remove a favorite |
-| `GET /login` | SMS and password login tabs |
-| `POST /login/sms/request` | send a login code (rate limited) |
-| `POST /login/sms/verify` | verify the code and log in |
+| `GET /login` | username/email and password login |
+| `POST /login` | sign in or create an account with username/email and password |
+| `GET /reset`, `POST /reset` | set or reset a password with no verification |
 | `POST /login` | log in an existing account with a password |
 | `GET /reset` | set or reset a password |
 | `POST /reset/request` | send a reset code (rate limited) |

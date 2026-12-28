@@ -35,7 +35,7 @@ def client():
         arm_csrf(test_client)
         test_client.post(
             "/login",
-            data={"phone": "012345678", "password": "secret123"},
+            data={"username": "012345678", "password": "secret123"},
         )
         yield test_client
 
@@ -48,7 +48,7 @@ def admin_client():
         arm_csrf(test_client)
         test_client.post(
             "/login",
-            data={"phone": config.admin_username(), "password": config.admin_password()},
+            data={"username": config.admin_username(), "password": config.admin_password()},
         )
         yield test_client
 

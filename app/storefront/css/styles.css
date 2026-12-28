@@ -580,7 +580,7 @@ main { display: block; min-height: 55vh; }
 .status { border-radius: 3px; padding: 2px 6px; font-size: 10px; font-weight: 700; }
 .status.preparing { background: var(--warn-bg); color: var(--warn-text); }
 .status.delivering { background: var(--info-bg); color: var(--info-text); }
-.status.completed { background: var(--green-soft); color: var(--green); }
+.status.arrived { background: var(--green-soft); color: var(--green); }
 .order-lines { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
 .order-line { display: flex; gap: 5px; align-items: center; font-size: 11px; color: var(--ink-3); }
 .order-line img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
@@ -961,3 +961,11 @@ body { transition: background .25s ease, color .25s ease; }
   .top-row { gap: 4px; }
   .loc-btn { font-size: 14px; max-width: 130px; }
 }
+
+/* payment QR (demo pay link) */
+.qr-pay { display: flex; gap: 14px; align-items: center; margin: 12px 0; padding: 12px; background: var(--card); border-radius: 14px; }
+.qr-box { display: block; flex: 0 0 auto; padding: 6px; background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; }
+.qr-box img { display: block; border-radius: 6px; }
+.qr-pay strong { display: block; font-size: 14px; color: var(--ink-strong); }
+.qr-pay p { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+.qr-pay .btn { display: inline-flex; }

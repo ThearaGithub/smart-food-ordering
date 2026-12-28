@@ -95,7 +95,7 @@ page, the ordering app at `/menu` with sixteen Cambodian dishes, photos, search,
 category filtering and a sort rail, item pages, a session cart with money and
 calorie totals, an editable daily calorie target, personalised recommendations
 with stated reasons, checkout with delivery details and demo promo codes,
-account-based order history, reviews, local accounts with SMS or password login
+account-based order history, reviews, local accounts with username or email and password login
 and password reset, an admin-only screen for orders and dish availability, and
 owner and delivery roles with their own pages, order status controls and owner
 dish editing. Dev, UAT and production configurations from one codebase, a health

@@ -47,7 +47,7 @@ Over the public internet at 50 requests and concurrency 1, with server time from
 `X-Response-Time-ms`: menu p50 **1.7 ms** / p95 **2.0 ms**, item page 1.9 / 2.3 ms,
 cart 1.6 / 1.9 ms, 0 failed requests. The round trip was about 140 ms from Phnom
 Penh to Singapore, which is network time, not application time. The acceptance
-smoke test now logs in through demo SMS mode before checking out, so its own page
+smoke test now logs in with username or email and password before checking out, so its own page
 times include the login, item, cart and checkout requests as well.
 
 ## What was fixed, and what the fix was worth

@@ -61,7 +61,7 @@ Ordered by value per unit of effort, not by ambition.
 1. **Run the SUS sessions** (8 participants, about 90 minutes total). This converts
    the only unmeasured objective into data and, if the mean falls below 85, produces
    a prioritised fix list from the facilitator's hesitation notes.
-2. **A second account-recovery channel**: email verification beside the SMS
+2. **Account verification**: email verification and optional second-factor auth
    reset, so a lost phone does not lose the history that FR-11 depends on.
 3. **A managed database in UAT and production** with a migration step, which removes
    the ephemeral-disk limitation and makes the deployment defensible beyond a demo.

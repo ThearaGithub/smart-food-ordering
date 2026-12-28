@@ -47,14 +47,6 @@ CREATE TABLE IF NOT EXISTS customers (
     name  TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE IF NOT EXISTS sms_codes (
-    phone      TEXT PRIMARY KEY,
-    code       TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    attempts   INTEGER NOT NULL DEFAULT 0
-);
-
 CREATE TABLE IF NOT EXISTS auth_events (
     id  INTEGER PRIMARY KEY AUTOINCREMENT,
     key TEXT NOT NULL,
@@ -290,7 +282,6 @@ TABLES = (
     "items",
     "restaurants",
     "customers",
-    "sms_codes",
     "auth_events",
     "users",
 )
@@ -388,11 +379,9 @@ def _migrate(conn: Connection) -> None:
         conn.execute(
             "ALTER TABLE orders ADD COLUMN promo_code TEXT NOT NULL DEFAULT ''"
         )
-    sms_columns = _columns(conn, "sms_codes")
-    if sms_columns and "attempts" not in sms_columns:
-        conn.execute(
-            "ALTER TABLE sms_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"
-        )
+    # Older databases stored the labels "on the way" and "delivered".
+    conn.execute("UPDATE orders SET status = 'delivering' WHERE status = 'on the way'")
+    conn.execute("UPDATE orders SET status = 'arrived' WHERE status = 'delivered'")
     item_columns = _columns(conn, "items")
     if "restaurant_id" not in item_columns:
         conn.execute(
@@ -450,7 +439,7 @@ def _seed(conn: Connection) -> None:
         created = (now - timedelta(days=days_ago)).isoformat(timespec="seconds")
         order_id = conn.execute(
             "INSERT INTO orders (customer_id, created_at, total_cents, total_calories, status)"
-            " VALUES (?, ?, ?, ?, 'delivered')"
+            " VALUES (?, ?, ?, ?, 'arrived')"
             " RETURNING id",
             (customers[customer], created, total_cents, total_calories),
         ).fetchone()["id"]
@@ -551,75 +540,19 @@ def get_user_by_username(conn: Connection, username: str) -> Row | None:
     return conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
 
 
-SMS_CODE_TTL_SECONDS = 300
-
-
-def save_sms_code(
-    conn: Connection,
-    phone: str,
-    code: str,
-    ttl_seconds: int = SMS_CODE_TTL_SECONDS,
-) -> None:
-    now = datetime.now()
-    expires = now + timedelta(seconds=ttl_seconds)
-    conn.execute(
-        "INSERT INTO sms_codes (phone, code, expires_at, created_at)"
-        " VALUES (?, ?, ?, ?)"
-        " ON CONFLICT(phone) DO UPDATE SET code = excluded.code,"
-        " expires_at = excluded.expires_at, created_at = excluded.created_at,"
-        " attempts = 0",
-        (
-            phone,
-            code,
-            expires.isoformat(timespec="seconds"),
-            now.isoformat(timespec="seconds"),
-        ),
-    )
-
-
-MAX_SMS_ATTEMPTS = 5
-
-
-def verify_sms_code(conn: Connection, phone: str, code: str) -> bool:
-    """Check a code once and delete it; expired or wrong codes return False.
-
-    Five wrong guesses in a row drop the code, so a 6-digit code cannot be
-    brute-forced inside its 5-minute lifetime.
-    """
-    row = conn.execute(
-        "SELECT code, expires_at, attempts FROM sms_codes WHERE phone = ?", (phone,)
-    ).fetchone()
-    if row is None:
-        return False
-    if datetime.fromisoformat(row["expires_at"]) < datetime.now():
-        conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
-        return False
-    if not hmac.compare_digest(row["code"], code):
-        attempts = int(row["attempts"]) + 1
-        if attempts >= MAX_SMS_ATTEMPTS:
-            conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
-        else:
-            conn.execute(
-                "UPDATE sms_codes SET attempts = ? WHERE phone = ?", (attempts, phone)
-            )
-        return False
-    conn.execute("DELETE FROM sms_codes WHERE phone = ?", (phone,))
-    return True
-
-
 def get_user(conn: Connection, user_id: int) -> Row | None:
     return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
 
 def update_password(conn: Connection, user_id: int, password: str) -> None:
-    """Set a new password after the phone number has been verified by SMS."""
+    """Replace the stored password hash of one account (FR-30)."""
     conn.execute(
         "UPDATE users SET password_hash = ? WHERE id = ?",
         (hash_password(password), user_id),
     )
 
 
-# --- throttle events (SMS requests and failed logins) ----------------------
+# --- throttle events (failed logins) ---------------------------------------
 
 
 def add_auth_event(conn: Connection, key: str) -> None:
@@ -689,7 +622,7 @@ def toggle_favorite(conn: Connection, user_id: int, item_id: int) -> bool:
 # --- restaurants, owner and delivery roles (FR-41, FR-42) ------------------
 
 #: Statuses a restaurant owner may set on an order of their own dishes.
-OWNER_STATUSES = ("preparing", "on the way")
+OWNER_STATUSES = ("preparing", "delivering")
 
 
 def restaurant_for_owner(conn: Connection, user_id: int) -> Row | None:
@@ -751,11 +684,11 @@ def order_in_restaurant(
 def orders_ready_for_delivery(
     conn: Connection, limit: int = 25
 ) -> list[Row]:
-    """Orders the kitchen has marked 'on the way' and a courier must deliver."""
+    """Orders the kitchen has marked 'delivering' and a courier must deliver."""
     return conn.execute(
         "SELECT o.*, c.name AS customer_name FROM orders o"
         " JOIN customers c ON c.id = o.customer_id"
-        " WHERE o.status = 'on the way'"
+        " WHERE o.status = 'delivering'"
         " ORDER BY o.created_at, o.id LIMIT ?",
         (limit,),
     ).fetchall()
@@ -769,7 +702,15 @@ def order_status(conn: Connection, order_id: int) -> str | None:
 # --- order status ----------------------------------------------------------
 
 #: Whitelist of order statuses, in the order the kitchen moves through them.
-ORDER_STATUSES = ("placed", "preparing", "on the way", "delivered")
+ORDER_STATUSES = ("placed", "preparing", "delivering", "arrived")
+
+#: Labels shown to people; the stored values above stay short and lower-case.
+STATUS_LABELS = {
+    "placed": "Order placed",
+    "preparing": "Preparing",
+    "delivering": "Delivering",
+    "arrived": "Arrived",
+}
 
 def set_order_status(conn: Connection, order_id: int, status: str) -> bool:
     """Change one order's status; return False when the order does not exist."""

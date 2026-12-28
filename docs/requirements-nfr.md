@@ -168,5 +168,5 @@ Each non-functional requirement in this document consists of five fields:
 This is a custom implementation, so all non-functional requirement categories
 apply. The design assumes a single host and one database (Supabase PostgreSQL in
 deployment, SQLite for tests); a commercial deployment would still need backups,
-HTTPS-only cookies, a real SMS provider, and a privacy notice. Accessibility and contrast have not been audited,
+HTTPS-only cookies, email verification, and a privacy notice. Accessibility and contrast have not been audited,
 and usability has not yet been measured with real participants.

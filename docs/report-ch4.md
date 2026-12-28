@@ -64,11 +64,11 @@ need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | 751 | 39 application routes: storefront, menu, item and reviews, cart, payment and promo, checkout, SMS and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
+| `app/main.py` | — | application routes: storefront, menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
 | `app/db.py` | 346 | schema (10 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 52 | Dev / UAT / Prod settings |
-| `app/sms.py` | 23 | phone normalization, code generation, Sent SMS |
+| `app/accounts.py` | — | username/email normalization and validation |
 | `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial, one stylesheet |
 | `app/storefront/` | - | static storefront home page served at `/`, with its own CSS, JS and images |
 
@@ -108,7 +108,7 @@ Evidence that the requirements hold, not that the pages render:
 
 One walkthrough in Chrome (headless, 1280×900 and 390×844) followed the whole
 path a first-time user takes, driving the actual forms rather than the test
-client: open `/menu` → sign in by SMS with the demo code → **Add** Fish Amok →
+client: open `/menu` → sign in with username/email and password → **Add** Fish Amok →
 cart shows `Cart 1` → set the daily target to 1500 → the counter reads `450 kcal
 in this order · 1050 kcal left of your 1500 kcal target` → **Place order** →
 enter delivery phone and address → **ACLEDA** → **Pay and place order** → the
@@ -186,7 +186,7 @@ rubric's 85 is an open question and is reported as open.
   `GET /health` returns `{"status":"ok","env":"uat","database":"ok","items":16}`,
   which is how the environment is proven rather than assumed.
 - The deployment is accepted from the outside by `scripts/smoke_uat.py`, which
-  walks one real order through health → menu → SMS login → dish → cart → checkout
+  walks one real order through health → menu → login → dish → cart → checkout
   → order page: **10/10 checks passed** against the URL above, re-verified on
   28 December 2026. The **UAT smoke** GitHub workflow ran the same test again in
   CI (green, run 47759637798).

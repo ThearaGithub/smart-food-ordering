@@ -19,6 +19,8 @@
   const usd = (cents) => "$" + (cents / 100).toFixed(2);
   const khr = (cents) => "KHR " + Math.round((cents / 100) * KHR_RATE).toLocaleString("en-US");
   const kcal = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " kcal";
+  /* Demo payment link: the QR code and the Pay now button open this video. */
+  const RICKROLL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
   /* ---------------- state ---------------- */
   const defaults = {
@@ -254,6 +256,9 @@
         btn.classList.toggle("on");
       });
     });
+    $$("[data-reorder]").forEach((btn) => {
+      btn.addEventListener("click", () => reorder(btn.dataset.reorder));
+    });
   }
 
   function toggleFav(id) {
@@ -301,9 +306,6 @@
 
   /* ---------------- views ---------------- */
   function homeView() {
-    const promos = LIVE_PROMOS.map((p) => `
-      <a class="promo-tile" href="#/store/${p.store}"><img src="${IMG}${p.img}" alt="" loading="lazy"></a>`).join("");
-
     const categories = CATEGORY_SHORTCUTS.map((c) => `
       <button class="cat-tile" data-q="${esc(c.name)}">
         <img src="${IMG}${c.img}" alt="" loading="lazy">
@@ -341,8 +343,6 @@
 
     return `
       <div class="wrap" data-page="home">
-        <section class="promo-row" aria-label="Offers">${promos}</section>
-
         <section class="hero-row" aria-label="Featured deals">${banners}</section>
 
         <div class="trust-strip">
@@ -919,6 +919,16 @@
                     <label for="pay-${p.id}">${esc(p.name)}<small>${esc(p.note)}</small></label>
                   </div>`).join("")}
               </div>
+              <div class="qr-pay">
+                <a class="qr-box" href="${RICKROLL}" target="_blank" rel="noopener" title="Pay by QR (demo video)" aria-label="Pay by QR (demo video)">
+                  <img src="${IMG}pay-qr.png" alt="Payment QR code" width="148" height="148">
+                </a>
+                <div>
+                  <strong>Scan to pay</strong>
+                  <p>Scan the QR with your banking app, or tap <strong>Pay now</strong>. Both open a demo video, not a real payment.</p>
+                  <a class="btn btn-primary btn-sm" href="${RICKROLL}" target="_blank" rel="noopener" id="payDemoBtn">Pay now</a>
+                </div>
+              </div>
             </section>
 
             <section class="panel">
@@ -942,7 +952,7 @@
             ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
             <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
             <div class="sum-row"><span class="khr">${khr(cartTotal())}</span><span></span></div>
-            <button class="btn btn-primary btn-block btn-lg" id="placeOrder">Place order</button>
+            <button class="btn btn-primary btn-block btn-lg" id="placeOrder">Continue and place order</button>
           </aside>
         </div>
       </div>`;
@@ -972,7 +982,7 @@
       };
     });
     const order = {
-      id: "WW" + Date.now().toString(36).toUpperCase().slice(-6),
+      id: "SF" + Date.now().toString(36).toUpperCase().slice(-6),
       createdAt: Date.now(),
       items,
       subtotal: cartSubtotal(),
@@ -994,8 +1004,8 @@
   function orderStatus(order) {
     const mins = (Date.now() - order.createdAt) / 60000;
     if (mins < 2) return { key: "preparing", label: "Preparing" };
-    if (mins < 10) return { key: "delivering", label: "On the way" };
-    return { key: "completed", label: "Delivered" };
+    if (mins < 10) return { key: "delivering", label: "Delivering" };
+    return { key: "arrived", label: "Arrived" };
   }
 
   function ordersView() {
@@ -1047,11 +1057,10 @@
     const st = orderStatus(order);
     const steps = [
       { key: "placed", label: "Order placed", note: new Date(order.createdAt).toLocaleTimeString() },
-      { key: "preparing", label: "Store is preparing", note: "About 10 minutes" },
-      { key: "delivering", label: "Rider is on the way", note: order.address },
-      { key: "completed", label: "Delivered", note: "Enjoy your meal" },
+      { key: "preparing", label: "Preparing", note: "About 10 minutes" },
+      { key: "delivering", label: "Delivering", note: order.address },
+      { key: "arrived", label: "Arrived", note: "Enjoy your meal" },
     ];
-    const rank = { placed: 0, preparing: 1, delivering: 2, completed: 3 };
     const current = st.key === "preparing" ? 1 : st.key === "delivering" ? 2 : 3;
 
     setTimeout(() => {

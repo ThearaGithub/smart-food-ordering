@@ -27,29 +27,29 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-17 | An unavailable item cannot be added to the cart or checked out. | Should |
 | FR-18 | An admin can see recent orders and hide or show menu items. | Could |
 | FR-19 | Recommendations state their reason in the UI. | Should |
-| FR-20 | A visitor can log in and log out with a phone number, either by SMS verification code or by phone number and password; a new phone creates an account after SMS verification. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
+| FR-20 | A visitor can log in and log out with a username or an email address and a password; there is no verification step, and a new username or email creates the account at once. Password login works the same for usernames and emails. Browsing stays public; cart, checkout, orders and admin require an account. | Must |
 | FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
 | FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
 | FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
-| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. | Must |
+| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. The page also shows a demo QR code and a Pay now button that both open a sample video instead of taking payment, plus a Continue button that places the order. | Must |
 | FR-25 | Not-found, access-denied and order-conflict errors show a styled page inside the app layout, not raw JSON. | Should |
 | FR-26 | The top bar location is clickable: "Use your location" reads the device position, "Select your location" opens a map to pick a place, and the chosen place name shows in the top bar. | Should |
 | FR-27 | Each dish has a heart button near Add; a tap fills the heart, saves the dish to favorites, and the top bar heart shows the count and opens the favorites page. | Should |
 | FR-28 | Each dish shows an amount sold under its name, rounded down to tens with a plus (for example "130+"). The number is demo data, fixed per dish. | Could |
 | FR-29 | The menu page shows a restaurant bar between the banner and the dishes. The bar scrolls from left to right. The restaurants are demo data. | Could |
-| FR-30 | A visitor can set a password (new account) or replace a forgotten password by verifying the phone number with an SMS code. Password login works only for existing accounts. | Should |
+| FR-30 | A visitor can set a password (new account) or replace a forgotten password with a username or email and a new password, with no verification step. An existing account gets the new password; a new username or email creates an account. | Should |
 | FR-31 | A signed-in customer's favorites are saved in the database and follow the account across browsers; guest favorites move to the account on login. | Should |
 | FR-32 | A customer can put the lines of a past order back into the cart ("Order again"); unavailable items are skipped. | Should |
 | FR-33 | Checkout asks for a delivery phone number and address, stores them with the order and shows them on the order page. | Should |
-| FR-34 | Order pages are visible only to the owning account or the admin; POST forms carry a CSRF token; SMS requests and failed password logins are rate limited; a code is dropped after five wrong guesses. | Must |
+| FR-34 | Order pages are visible only to the owning account or the admin; POST forms carry a CSRF token; failed password logins are rate limited. | Must |
 | FR-35 | The payment page has a promo code field. A valid demo code lowers the order total, and the discount shows on the payment page and the order page. | Should |
-| FR-36 | The admin can set an order status: placed, preparing, on the way or delivered. The order page shows the progress steps, and the customer sees the status. | Should |
+| FR-36 | The admin can set an order status: Order placed, Preparing, Delivering or Arrived. The order page shows the progress steps, and the customer sees the status. | Should |
 | FR-37 | When the cart has items, a fixed cart bar on phone screens shows the item count and the total, and opens the cart. | Should |
 | FR-38 | A signed-in customer can give a dish one review with 1 to 5 stars and an optional comment. The dish rating becomes the average of its reviews, and reviewer names are masked. | Should |
 | FR-39 | The cart offers three calorie goal presets (Light 1500, Normal 2000, High 2500) and shows one meal tip under the calorie counter. | Could |
 | FR-40 | A signed-in customer sees a Recommended for you row on the menu home page, with the reason for each suggestion. The row hides when a search or category filter is on. | Should |
-| FR-41 | A restaurant owner account sees only its own restaurant: its dishes, a hide/show control for those dishes, and the orders that contain them. The owner can set the order status to preparing or on the way. Other accounts get 403, and other restaurants' dishes and orders get 404. | Should |
-| FR-42 | A delivery account sees the orders with status on the way, with the customer, address, phone and lines. The delivery account marks one delivered, which moves the status to delivered. A customer or owner gets 403, and an order that is not on the way cannot be marked delivered. | Should |
+| FR-41 | A restaurant owner account sees only its own restaurant: its dishes, a hide/show control for those dishes, and the orders that contain them. The owner can set the order status to Preparing or Delivering. Other accounts get 403, and other restaurants' dishes and orders get 404. | Should |
+| FR-42 | A delivery account sees the orders with status Delivering, with the customer, address, phone and lines. The delivery account marks one Arrived, which moves the status to Arrived. A customer or owner gets 403, and an order that is not being delivered cannot be marked Arrived. | Should |
 | FR-43 | A restaurant owner can edit the restaurant profile: name, cuisine, profile photo, delivery time and distance. The change shows on the menu strip, and the owner's other pages use the new values. Other accounts get 403. | Should |
 | FR-44 | A restaurant owner can add a dish for sale to its own restaurant with name, category, description, price, calories, tags, photo, delivery time and distance. The new dish appears on the menu, and bad input is rejected with a message. | Should |
 | FR-45 | A restaurant owner can edit the details of a dish that belongs to its own restaurant. Another restaurant's dish gets 404, and other accounts get 403. | Should |
@@ -72,11 +72,12 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 ## Out of scope for this version
 
 Real online payments (the customer picks a method from a fixed list and it is
-stored with the order; no money moves), real delivery tracking (the admin, the
-owner or the delivery account changes the order status by hand, FR-36, FR-41 and
-FR-42), and password reset by email (the SMS reset in FR-30 is the available
-path). Accounts, login and the admin, owner and delivery roles are in scope as
-FR-20, FR-21 and FR-41 to FR-45.
+stored with the order; the QR code and the Pay now button open a sample video
+and no money moves), real delivery tracking (the admin, the owner or the delivery
+account changes the order status by hand, FR-36, FR-41 and FR-42), and any
+verification step such as an SMS code or an email confirmation (FR-30 sets a
+password with no verification). Accounts, login and the admin, owner and delivery
+roles are in scope as FR-20, FR-21 and FR-41 to FR-45.
 
 ## Decisions
 
@@ -92,11 +93,12 @@ FR-20, FR-21 and FR-41 to FR-45.
   is linked to the demo restaurant Khmer Kitchen, whose profile and dishes the
   owner can edit and add to. Restaurant ownership is a
   `restaurants` table with `items.restaurant_id`; an order belongs to a restaurant
-  when it contains one of that restaurant's dishes. The account identifier is the phone
-  number; SMS codes use Sent when credentials are set, and a local demo mode shows
-  the code on the page when they are not. The signed cookie still carries the cart
-  and a session reference, so browsing stays public and checkout stays one page.
-  Password reset uses an SMS code to the same phone number (FR-30).
+  when it contains one of that restaurant's dishes. The account identifier is a
+  username or an email address, stored in lower-case; a phone number can still be
+  used as a username. There is no SMS or email verification: a new identifier
+  creates the account at login, and `/reset` sets a new password (FR-30). The
+  signed cookie still carries the cart and a session reference, so browsing stays
+  public and checkout stays one page.
 - **Demo promo codes and demo reviews.** The promo codes (`SAVE5`, `SAVE10`)
   are fixed values in `app/main.py`; the discount is stored with the order. A
   review replaces the customer's earlier review of the same dish, and the dish

@@ -25,7 +25,7 @@
 
 <section class="detail">
   <h1>Payment method</h1>
-  <p class="desc">Choose how you want to pay. This is a demo: no real payment is taken.</p>
+  <p class="desc">Choose how you want to pay. This is a demo: the QR code and the Pay now button open a sample video, and no real payment is taken.</p>
 
   <div class="sum">
     <span>{{ count }} item{% if count != 1 %}s{% endif %} &middot; {{ total_calories }} kcal</span>
@@ -71,7 +71,18 @@
         </label>
       {% endfor %}
     </fieldset>
-    <button type="submit" class="primary">Pay and place order</button>
+    <div class="qr-pay">
+      <a class="qr-box" href="{{ demo_pay_url }}" target="_blank" rel="noopener"
+         aria-label="Pay by QR (demo video)">
+        <img src="{{ url_for('static', path='img/pay-qr.png') }}" alt="Payment QR code" width="148" height="148">
+      </a>
+      <div>
+        <strong>Scan to pay</strong>
+        <p class="desc">Scan the QR with your banking app, or tap <strong>Pay now</strong>. Both open the demo video, not a real payment.</p>
+        <a class="btn-link primary pay-now" href="{{ demo_pay_url }}" target="_blank" rel="noopener" id="payDemoBtn">Pay now</a>
+      </div>
+    </div>
+    <button type="submit" class="primary">Continue and place order</button>
   </form>
 </section>
 {% endblock %}

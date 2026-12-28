@@ -44,10 +44,10 @@ Salad (tag match, not just name).
 
 ## 3. Calorie counter - 90 s (this is graded feature #2)
 
-Log in first: **Log in by SMS** and use the demo code shown on the page. To show
-password login, set a password at **Set a password** (`/reset`, phone then SMS
-code then password), or log in as the seeded admin. Then open **Fish Amok** →
-**Add to cart** → **Cart**.
+Log in first: open **Log in**, type a username or email and a password (a new
+one creates the account at once, with no code), or log in as the seeded admin
+`admin` / `admin123`. To change a password, use **Set a password** (`/reset`).
+Then open **Fish Amok** → **Add to cart** → **Cart**.
 
 > "Every item carries its calories, and the cart totals them for the whole order."
 
@@ -79,7 +79,9 @@ Then open **Papaya Salad** (a cold dish) and point at a different badge -
 
 ## 5. Checkout and the record - 60 s
 
-Cart → **Place order** (the account supplies the name).
+Cart → **Place order**, then on the payment page point at the demo QR code and
+the **Pay now** button (both open a sample video, not a real payment) and press
+**Continue and place order** (the account supplies the name and phone).
 
 > "The cart is emptied and the order is confirmed with its lines, total and
 > calories. The price was recomputed from the database at checkout - the session
@@ -87,8 +89,10 @@ Cart → **Place order** (the account supplies the name).
 > pay."
 
 Point at **Total $5.00 · 450 kcal**, then **Orders** (the order in this account's
-history) and, after logging in as the admin account, **Admin** (the same order in
-the staff view).
+history, status **Order placed**) and, after logging in as the admin account,
+**Admin** (the same order in the staff view). Set the status to **Delivering**
+there and show it on the order page; the delivery account marks it **Arrived**, or
+the admin sets **Arrived** directly.
 
 > "The admin screen is limited to the admin role; a customer gets 403, and a guest
 > is sent to the login page. Passwords are PBKDF2 hashes, never plain text."
@@ -107,9 +111,9 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `166 passed`, coverage `95%`, in under 30 seconds.
+**Expected:** `163 passed`, coverage `95%`, in under 30 seconds.
 
-> "One hundred and sixty-five tests, 95% coverage, and CI fails the build below 80%. The whole flow is
+> "One hundred and sixty-three tests, 95% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that
 > covers it."
 

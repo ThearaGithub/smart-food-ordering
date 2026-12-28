@@ -6,7 +6,6 @@ import logging
 import secrets
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlencode
@@ -18,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import config, db, recommend, sms
+from . import accounts, config, db, recommend
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = ROOT / "app" / "static" / "img" / "dishes"
@@ -63,6 +62,9 @@ PAYMENT_METHODS = (
     "Visa / Mastercard",
 )
 
+#: Demo payment link: the QR code and the Pay now button open this video (FR-24).
+DEMO_PAY_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
 PAYMENT_ERRORS = {
     "method": "Choose a payment method.",
     "address": "Enter a delivery address.",
@@ -86,10 +88,6 @@ def discount_for(code: str, subtotal_cents: int) -> int:
         return min(subtotal_cents, int(promo["cents"]))
     return min(subtotal_cents, subtotal_cents * int(promo["percent"]) // 100)
 
-#: SMS codes: at most 5 per number per 15 minutes, and one every 30 seconds.
-SMS_RESEND_SECONDS = 30
-SMS_MAX_PER_WINDOW = 5
-SMS_WINDOW_SECONDS = 900
 #: Password login: 5 wrong tries per identifier per 10 minutes.
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_SECONDS = 600
@@ -159,6 +157,14 @@ templates.env.filters["rating"] = rating
 templates.env.filters["distance"] = distance
 templates.env.filters["sold"] = sold
 templates.env.filters["mask"] = mask_name
+
+
+def status_label(status: str) -> str:
+    """Human label for an order status (placed, preparing, delivering, arrived)."""
+    return db.STATUS_LABELS.get(status, status)
+
+
+templates.env.filters["status_label"] = status_label
 
 
 # --- accounts --------------------------------------------------------------
@@ -378,163 +384,68 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     return response
 
 
-# --- login: SMS code and password ------------------------------------------
+# --- login: username or email and password ---------------------------------
 
 
 @app.get("/login")
-def login_page(request: Request, tab: str = "sms", next: str = "/menu"):
-    mode = "password" if tab in ("password", "signup") else "sms"
-    return page(request, "login.html", mode=mode, next=safe_next(next))
-
-
-def sms_throttle_error(conn, phone: str) -> str:
-    """Return a message when this phone asked for too many codes, else empty."""
-    times = db.auth_event_times(conn, f"sms:{phone}", SMS_WINDOW_SECONDS)
-    if len(times) >= SMS_MAX_PER_WINDOW:
-        return "Too many codes requested for this number. Try again later."
-    if times:
-        elapsed = (datetime.now() - datetime.fromisoformat(times[-1])).total_seconds()
-        if elapsed < SMS_RESEND_SECONDS:
-            return "Please wait a moment before asking for another code."
-    return ""
-
-
-def send_sms_code(conn, normalized: str) -> tuple[bool | None, str]:
-    """Throttle, send and save one SMS code.
-
-    Returns (sent, error): sent is True when the provider took it, False when it
-    ran in demo mode and None on failure; error is set only on failure.
-    """
-    throttle = sms_throttle_error(conn, normalized)
-    if throttle:
-        return None, throttle
-    code = sms.generate_code()
-    try:
-        sent = sms.send_code(normalized, code)
-    except Exception as exc:  # provider or network failure
-        logger.error("SMS send failed: %s", exc)
-        return None, "Could not send the SMS. Try again later."
-    db.save_sms_code(conn, normalized, code)
-    db.add_auth_event(conn, f"sms:{normalized}")
-    return sent, ""
-
-
-@app.post("/login/sms/request")
-def sms_request(
-    request: Request,
-    phone: str = Form(""),
-    next: str = Form("/menu"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    normalized = sms.normalize_phone(phone)
-    if not normalized:
-        return page(
-            request,
-            "login.html",
-            mode="sms",
-            step="phone",
-            next=safe_next(next),
-            phone=phone,
-            error="Enter a valid phone number (8 to 15 digits, optional +).",
-        )
-    with db.session() as conn:
-        sent, error = send_sms_code(conn, normalized)
-    if sent is None:
-        return page(
-            request,
-            "login.html",
-            mode="sms",
-            step="phone",
-            next=safe_next(next),
-            phone=normalized,
-            error=error,
-        )
-    return page(
-        request,
-        "login.html",
-        mode="sms",
-        step="verify",
-        next=safe_next(next),
-        phone=normalized,
-        message=f"We sent a code to {normalized}.",
-        demo_code=None if sent else code_for(normalized),
-    )
-
-
-def code_for(phone: str) -> str:
-    """Demo-mode helper: read back the code just saved for this phone."""
-    with db.session() as conn:
-        row = conn.execute(
-            "SELECT code FROM sms_codes WHERE phone = ?", (phone,)
-        ).fetchone()
-    return row["code"] if row else ""
-
-
-@app.post("/login/sms/verify")
-def sms_verify(
-    request: Request,
-    phone: str = Form(""),
-    code: str = Form(""),
-    next: str = Form("/menu"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    normalized = sms.normalize_phone(phone)
-    if not normalized:
-        return RedirectResponse("/login", status_code=303)
-    with db.session() as conn:
-        if not db.verify_sms_code(conn, normalized, code.strip()):
-            return page(
-                request,
-                "login.html",
-                mode="sms",
-                step="verify",
-                next=safe_next(next),
-                phone=normalized,
-                error="Wrong or expired code. Request a new one and try again.",
-            )
-        user = db.get_user_by_username(conn, normalized)
-        if user is None:
-            user_id = db.create_user(conn, normalized, secrets.token_urlsafe(24))
-            user = db.get_user(conn, user_id)
-        customer_id = db.get_or_create_customer(conn, user["username"])
-    start_session(request, user, customer_id)
-    return RedirectResponse(safe_next(next), status_code=303)
+def login_page(request: Request, next: str = "/menu"):
+    return page(request, "login.html", next=safe_next(next))
 
 
 @app.post("/login")
 def login_submit(
     request: Request,
-    phone: str = Form(""),
+    username: str = Form(""),
     password: str = Form(""),
     next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
+    """Log in with a username or email and a password.
+
+    No verification step: an unknown username or email creates the account at
+    once, and an existing one must match its password (FR-20).
+    """
     check_csrf(request, csrf)
-    identifier = sms.normalize_phone(phone) or phone.strip()
-    failure_key = f"login:{identifier or phone.strip()}"
+    identifier = accounts.clean_username(username)
+    if not identifier:
+        return page(
+            request,
+            "login.html",
+            next=safe_next(next),
+            username=username,
+            error=accounts.INVALID_USERNAME,
+        )
+    if len(password) < 6:
+        return page(
+            request,
+            "login.html",
+            next=safe_next(next),
+            username=identifier,
+            error="Password must be at least 6 characters.",
+        )
+    failure_key = f"login:{identifier}"
     with db.session() as conn:
         failures = db.auth_event_times(conn, failure_key, LOGIN_WINDOW_SECONDS)
         if len(failures) >= LOGIN_MAX_FAILURES:
             return page(
                 request,
                 "login.html",
-                mode="password",
                 next=safe_next(next),
-                phone=identifier,
+                username=identifier,
                 error="Too many attempts. Wait a few minutes and try again.",
             )
-        user = db.get_user_by_username(conn, identifier) if identifier else None
-        if user is None or not db.verify_password(password, user["password_hash"]):
+        user = db.get_user_by_username(conn, identifier)
+        if user is None:
+            user_id = db.create_user(conn, identifier, password)
+            user = db.get_user(conn, user_id)
+        elif not db.verify_password(password, user["password_hash"]):
             db.add_auth_event(conn, failure_key)
             return page(
                 request,
                 "login.html",
-                mode="password",
                 next=safe_next(next),
-                phone=identifier,
-                error="Wrong phone or username, or wrong password.",
+                username=identifier,
+                error="Wrong username or password.",
             )
         db.clear_auth_events(conn, failure_key)
         customer_id = db.get_or_create_customer(conn, user["username"])
@@ -542,101 +453,56 @@ def login_submit(
     return RedirectResponse(safe_next(next), status_code=303)
 
 
-# --- set a password with an SMS code (new account or forgot password) ------
+# --- set a password (new account or forgot password, no verification) ------
 
 
 @app.get("/reset")
 def reset_page(request: Request, next: str = "/menu"):
-    return page(request, "reset.html", step="phone", next=safe_next(next))
+    return page(request, "reset.html", next=safe_next(next))
 
 
-@app.post("/reset/request")
-def reset_request(
+@app.post("/reset")
+def reset_submit(
     request: Request,
-    phone: str = Form(""),
-    next: str = Form("/menu"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    normalized = sms.normalize_phone(phone)
-    if not normalized:
-        return page(
-            request,
-            "reset.html",
-            step="phone",
-            next=safe_next(next),
-            phone=phone,
-            error="Enter a valid phone number (8 to 15 digits, optional +).",
-        )
-    with db.session() as conn:
-        sent, error = send_sms_code(conn, normalized)
-    if sent is None:
-        return page(
-            request,
-            "reset.html",
-            step="phone",
-            next=safe_next(next),
-            phone=normalized,
-            error=error,
-        )
-    return page(
-        request,
-        "reset.html",
-        step="verify",
-        next=safe_next(next),
-        phone=normalized,
-        message=f"We sent a code to {normalized}.",
-        demo_code=None if sent else code_for(normalized),
-    )
-
-
-@app.post("/reset/verify")
-def reset_verify(
-    request: Request,
-    phone: str = Form(""),
-    code: str = Form(""),
+    username: str = Form(""),
     password: str = Form(""),
     confirm: str = Form(""),
     next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
+    """Create an account or replace a password without a verification code (FR-30)."""
     check_csrf(request, csrf)
-    normalized = sms.normalize_phone(phone)
-    if not normalized:
-        return RedirectResponse("/reset", status_code=303)
+    identifier = accounts.clean_username(username)
 
     def failed(message: str):
         return page(
             request,
             "reset.html",
-            step="verify",
             next=safe_next(next),
-            phone=normalized,
+            username=username,
             error=message,
         )
 
+    if not identifier:
+        return failed(accounts.INVALID_USERNAME)
     if len(password) < 6:
         return failed("Password must be at least 6 characters.")
     if password != confirm:
         return failed("The two passwords do not match.")
     with db.session() as conn:
-        if not db.verify_sms_code(conn, normalized, code.strip()):
-            return failed("Wrong or expired code. Request a new one and try again.")
-        user = db.get_user_by_username(conn, normalized)
+        user = db.get_user_by_username(conn, identifier)
         if user is None:
-            user_id = db.create_user(conn, normalized, password)
-            user = db.get_user(conn, user_id)
+            db.create_user(conn, identifier, password)
             message = "Account created. Log in with your new password."
         else:
             db.update_password(conn, int(user["id"]), password)
             message = "Password saved. Log in with your new password."
-        db.clear_auth_events(conn, f"login:{normalized}")
+        db.clear_auth_events(conn, f"login:{identifier}")
     return page(
         request,
         "login.html",
-        mode="password",
         next=safe_next(next),
-        phone=normalized,
+        username=identifier,
         message=message,
     )
 
@@ -949,11 +815,12 @@ def payment_page(request: Request, error: str = ""):
     saved_phone = request.session.get("delivery_phone", "")
     if not saved_phone:
         username = request.session.get("user_name", "")
-        saved_phone = sms.normalize_phone(username) or ""
+        saved_phone = accounts.normalize_phone(username) or ""
     return page(
         request,
         "payment.html",
         methods=PAYMENT_METHODS,
+        demo_pay_url=DEMO_PAY_URL,
         subtotal_cents=subtotal_cents,
         discount_cents=discount_cents,
         total_cents=subtotal_cents - discount_cents,
@@ -1003,7 +870,7 @@ def checkout(
     address_clean = " ".join(address.split())[:200]
     if len(address_clean) < 5:
         return RedirectResponse("/payment?error=address", status_code=303)
-    phone_clean = sms.normalize_phone(phone)
+    phone_clean = accounts.normalize_phone(phone)
     if not phone_clean:
         return RedirectResponse("/payment?error=phone", status_code=303)
     with db.session() as conn:
@@ -1536,7 +1403,7 @@ def owner_order_status(
     require_role(request, "owner")
     if status not in db.OWNER_STATUSES:
         raise HTTPException(
-            status_code=400, detail="The restaurant can set preparing or on the way only."
+            status_code=400, detail="The restaurant can set Preparing or Delivering only."
         )
     with db.session() as conn:
         restaurant = owner_restaurant(request, conn)
@@ -1553,7 +1420,7 @@ def owner_order_status(
 
 
 def delivery_orders(conn) -> list[tuple[db.Row, list[db.Row]]]:
-    """Orders marked 'on the way', with their lines."""
+    """Orders marked 'delivering', with their lines."""
     pairs = []
     for order in db.orders_ready_for_delivery(conn):
         _order, lines = db.order_with_lines(conn, int(order["id"]))
@@ -1569,8 +1436,8 @@ def delivery_home(request: Request):
     return page(request, "delivery.html", orders=orders)
 
 
-@app.post("/delivery/orders/{order_id}/delivered")
-def delivery_delivered(
+@app.post("/delivery/orders/{order_id}/arrived")
+def delivery_arrived(
     request: Request,
     order_id: int,
     csrf: str = Form("", alias="_csrf"),
@@ -1581,7 +1448,9 @@ def delivery_delivered(
         current = db.order_status(conn, order_id)
         if current is None:
             raise HTTPException(status_code=404, detail="Order not found")
-        if current != "on the way":
-            raise HTTPException(status_code=400, detail="This order is not on the way.")
-        db.set_order_status(conn, order_id, "delivered")
+        if current != "delivering":
+            raise HTTPException(
+                status_code=400, detail="This order is not being delivered yet."
+            )
+        db.set_order_status(conn, order_id, "arrived")
     return RedirectResponse("/delivery", status_code=303)

@@ -16,8 +16,8 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Document | Functional Requirements |
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
-| Date | 27 December 2026 |
-| Version | 1.2.3 |
+| Date | 28 December 2026 |
+| Version | 1.3.0 |
 
 ## Version history
 
@@ -31,6 +31,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 1.2.1 | Group 06 | 2026-12-26 | Added FR-35 to FR-40: promo code, order status, phone cart bar, dish reviews, calorie presets and home recommendations | Group 06 |
 | 1.2.2 | Group 06 | 2026-12-27 | Added FR-41 and FR-42: restaurant owner role and delivery role | Group 06 |
 | 1.2.3 | Group 06 | 2026-12-27 | Added FR-43 to FR-45: restaurant owner profile, add a dish and edit an own dish | Group 06 |
+| 1.3.0 | Group 06 | 2026-12-28 | Replaced SMS login and reset with username or email and password only; added the demo payment QR and Pay now link; renamed the order statuses to Order placed, Preparing, Delivering and Arrived | Group 06 |
 
 ## Authorisation memorandum
 
@@ -84,12 +85,13 @@ keeps each customer's order history attached to the person instead of a browser.
 
 - The menu is small and curated (16 dishes in this release); it is not an
   open marketplace.
-- Customers log in with a phone number, by SMS verification code or by phone
-  number and password; browsing stays anonymous, while the cart, checkout and
+- Customers log in with a username or email and a password, with no
+  verification step; browsing stays anonymous, while the cart, checkout and
   order history need a login.
 - One host and one managed PostgreSQL database (Supabase) are sufficient at this scale; SQLite is the local test store.
 - Payments, delivery tracking and a kitchen display are out of scope (stated
-  in `docs/requirements.md`). Password reset by SMS code is in scope (FR-30).
+  in `docs/requirements.md`). Setting or replacing a password with no code is in
+  scope (FR-30).
 
 ## 3.0 Functional Requirements and User Impacts
 
@@ -114,29 +116,29 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-17 | An unavailable item cannot be added or checked out | Should |
 | FR-18 | Admin can see recent orders and hide/show items | Could |
 | FR-19 | Recommendations state their reason in the UI | Should |
-| FR-20 | Log in and log out with a phone number (SMS code or an existing account's password); gate cart, checkout, orders and admin | Must |
+| FR-20 | Log in and log out with a username or email and a password; no verification step; gate cart, checkout, orders and admin | Must |
 | FR-21 | Only the admin role can open the admin screen or change availability | Must |
 | FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
 | FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
-| FR-24 | Choose a payment method on a payment page before the order is placed | Must |
+| FR-24 | Choose a payment method on a payment page before the order is placed; a demo QR and Pay now button open a sample video and Continue places the order | Must |
 | FR-25 | Show a styled error page for 404, 403 and 409 instead of raw JSON | Should |
 | FR-26 | Top bar location menu: use the device location or pick a place on a map, then show the place name | Should |
 | FR-27 | Heart button on each dish: fills when tapped, top bar heart shows the count and opens the favorites page | Should |
 | FR-28 | Show a demo amount sold under each dish name | Could |
 | FR-29 | Restaurant bar between the banner and the dishes, scrolls left to right | Could |
-| FR-30 | Set a password for a new account or replace a forgotten one after SMS verification of the phone | Should |
+| FR-30 | Set a password for a new account or replace a forgotten one with a username or email and a new password, with no verification | Should |
 | FR-31 | Save favorites per account in the database; guest favorites move to the account on login | Should |
 | FR-32 | Put the lines of a past order back in the cart; skip unavailable items | Should |
 | FR-33 | Collect a delivery phone and address at checkout, store them with the order and show them | Should |
-| FR-34 | Show an order only to its owner or the admin; require a CSRF token on POST; rate limit SMS and failed logins; drop a code after five wrong guesses | Must |
+| FR-34 | Show an order only to its owner or the admin; require a CSRF token on POST; rate limit failed logins | Must |
 | FR-35 | Apply a demo promo code on the payment page and show the discount on the payment page and the order page | Should |
-| FR-36 | Let the admin set an order status (placed, preparing, on the way, delivered) and show the steps to the customer | Should |
+| FR-36 | Let the admin set an order status (Order placed, Preparing, Delivering, Arrived) and show the steps to the customer | Should |
 | FR-37 | Show a fixed cart bar with item count and total on phone screens when the cart has items | Should |
 | FR-38 | Let a signed-in customer write one review per dish with 1 to 5 stars and a comment; the dish rating is the review average | Should |
 | FR-39 | Offer three calorie goal presets and show one meal tip under the calorie counter | Could |
 | FR-40 | Show a Recommended for you row with reasons to a signed-in customer on the menu home page | Should |
-| FR-41 | Give a restaurant owner account its own restaurant page: its dishes, hide/show for those dishes, the orders that contain them, and a status change to preparing or on the way | Should |
-| FR-42 | Give a delivery account the list of orders on the way and a Mark delivered action that sets the status to delivered | Should |
+| FR-41 | Give a restaurant owner account its own restaurant page: its dishes, hide/show for those dishes, the orders that contain them, and a status change to Preparing or Delivering | Should |
+| FR-42 | Give a delivery account the list of Delivering orders and a Mark arrived action that sets the status to Arrived | Should |
 | FR-43 | Let a restaurant owner edit the restaurant profile: name, cuisine, profile photo, delivery time and distance, shown on the menu strip | Should |
 | FR-44 | Let a restaurant owner add a dish for sale to its own restaurant with a name, category, description, price, calories, tags, photo, delivery time and distance | Should |
 | FR-45 | Let a restaurant owner edit the details of a dish that belongs to its own restaurant; another restaurant's dish gets 404 | Should |
@@ -171,12 +173,11 @@ only, and checkout re-reads every price from the database, so a tampered cart
 cannot change what is paid. FR-20 and FR-21 add the identity layer: passwords are
 PBKDF2 hashes, the session holds only the user id and role, and the admin routes
 check that role on the server. FR-34 adds order ownership checks (another account
-gets 404), a per-session CSRF token on every POST form, rate limits on SMS
-requests and failed password logins, and a cap of five wrong guesses per SMS code
-(see `docs/requirements.md`). FR-41 and FR-42 extend the role checks: the owner
-page needs the `owner` role and acts on the owner's own dishes and orders only;
-the delivery page needs the `delivery` role and moves only an order that is on
-the way to delivered. FR-43 to FR-45 let an owner edit only its own restaurant
+gets 404), a per-session CSRF token on every POST form and a rate limit on
+failed password logins (see `docs/requirements.md`). FR-41 and FR-42 extend the
+role checks: the owner page needs the `owner` role and acts on the owner's own
+dishes and orders only; the delivery page needs the `delivery` role and moves
+only a Delivering order to Arrived. FR-43 to FR-45 let an owner edit only its own restaurant
 profile and its own dishes; another restaurant's dish gets 404.
 
 ### 3.5 Interface requirements
@@ -191,28 +192,26 @@ on JavaScript, WebGL or a CDN.
 - "Personalised" means co-occurrence on the order history plus tag overlap from
   the customer's own past orders; there is no learned model (rationale in report
   Ch. 3 and Ch. 5).
-- Accounts are local to this application and keyed by phone number. SMS codes
-  are sent through Sent when its credentials are set; otherwise demo mode shows
-  the code on the page. A password can be set or reset after SMS verification
-  (FR-30). Recommendation quality still depends on how much history that account
-  has (FR-11).
+- Accounts are local to this application and keyed by a username or email
+  address, stored in lower-case. There is no verification step: a new identifier
+  creates the account at login, and `/reset` sets a new password (FR-30).
+  Recommendation quality still depends on how much history that account has
+  (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be
   asserted in tests.
 
 ## 4.0 Compliance requirements
 
 No statutory or regulatory obligation applies to this prototype. Personal data is
-limited to the phone number used to log in and a session cookie; no payment data is
-processed. If the system were deployed commercially, data-protection and
+limited to the username or email used to log in and a session cookie; no payment
+data is processed. If the system were deployed commercially, data-protection and
 consumer-protection obligations (and a privacy notice) would apply, and the admin
 account would need a real password before it could hold real orders.
 
 ### 4.1 Assumptions and constraints
 
-- SMS login, password reset and new-account creation verify the phone number
-  with a code (demo mode shows the code on the page when no provider is set).
-  Password login itself does not send a code, so it works only for an existing
-  account.
+- Login and password reset send no code and do no verification: a new username
+  or email creates an account, and an existing one must match its password.
 - The system must not be presented as handling payments, because it does not.
 
 ## Appendix A: References

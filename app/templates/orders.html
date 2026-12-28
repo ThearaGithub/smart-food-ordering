@@ -18,7 +18,7 @@
           <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
           <td>{{ order.total_calories }} kcal</td>
           <td>{{ order.total_cents | money }}</td>
-          <td><span class="status">{{ order.status }}</span></td>
+          <td><span class="status">{{ order.status | status_label }}</span></td>
           <td>
             <form class="inline" method="post" action="/orders/{{ order.id }}/reorder">
               {% include "_csrf.html" %}

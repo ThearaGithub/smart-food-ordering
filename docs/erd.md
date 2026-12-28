@@ -25,14 +25,6 @@ erDiagram
         integer item_id FK
     }
 
-    SMS_CODES {
-        text    phone PK
-        text    code
-        text    expires_at
-        text    created_at
-        integer attempts
-    }
-
     AUTH_EVENTS {
         integer id PK
         text    key
@@ -123,24 +115,20 @@ immutable financial records.
 
 ## Data dictionary notes
 
-`users` holds the login accounts. For customer accounts `username` stores the
-normalised phone number; the seeded admin keeps the username `admin`.
+`users` holds the login accounts. `username` stores the lower-case username or
+email address (a phone number can also be used as a username); the seeded admin
+keeps the username `admin`. There is no verification step and no SMS table.
 `password_hash` is PBKDF2-HMAC-SHA256 with a per-user salt; `role` is `customer`,
 `admin`, `owner` or `delivery`. An account is matched to its order history by the `customers` row with
 the same username, rather than a foreign key, so the existing order tables did not
 have to change.
 
-`sms_codes` holds one pending verification code per phone number, with an expiry
-(5 minutes), a creation time and a wrong-guess counter. A code is deleted when it
-is used, when it expires, or after five wrong guesses.
-
 `favorites` links a user to the dishes they saved; the primary key is
 `(user_id, item_id)`. Guest favorites live in the session cookie until login,
 when they are copied into this table.
 
-`auth_events` stores timestamped throttle keys: `sms:<phone>` for SMS requests
-(5 per 15 minutes, 30 seconds apart) and `login:<identifier>` for failed password
-logins (5 per 10 minutes). Events older than one hour are pruned.
+`auth_events` stores timestamped throttle keys: `login:<identifier>` for failed
+password logins (5 per 10 minutes). Events older than one hour are pruned.
 
 `orders.delivery_address` and `orders.delivery_phone` are snapshots taken at
 checkout, like the totals; both are added to existing databases in `_migrate()`.
@@ -162,10 +150,12 @@ the seed list by dish name. An order belongs to a restaurant when it contains a
 dish of that restaurant, so `orders` needs no restaurant column.
 
 `orders.status` moves through the whitelist in `db.ORDER_STATUSES` (`placed`,
-`preparing`, `on the way`, `delivered`). The admin can set any status, the owner
-can set `preparing` or `on the way` on an order that contains its own dishes, and
-the delivery account can mark an `on the way` order `delivered`. An unknown value
-is rejected.
+`preparing`, `delivering`, `arrived`), shown as Order placed, Preparing,
+Delivering and Arrived. The admin can set any status, the owner can set
+`preparing` or `delivering` on an order that contains its own dishes (after the
+admin or owner confirms), and the delivery account marks a `delivering` order
+`arrived`. An unknown value is rejected. `_migrate()` rewrites rows saved under
+the older values `on the way` and `delivered`.
 
 `items.rating_tenths` stores the rating as an integer (46 means 4.6), like the
 money and calorie columns, so the schema has no floats. `items.delivery_mins` and

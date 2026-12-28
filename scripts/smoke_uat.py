@@ -3,15 +3,15 @@
     python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
     UAT_URL=https://... python scripts/smoke_uat.py --expect-env uat
 
-It behaves like one customer: opens the menu, creates a phone account in demo SMS
-mode, adds a dish, checks the cart, places the order and reads the confirmation
-page. Every step prints the status and the server-side time from
-`X-Response-Time-ms`, so a slow deploy is visible too.
+It behaves like one customer: opens the menu, creates a username and password
+account (no verification step), adds a dish, checks the cart, places the order
+and reads the confirmation page. Every step prints the status and the
+server-side time from `X-Response-Time-ms`, so a slow deploy is visible too.
 
 The first failed step prints why and the script exits 1, which is what a deploy
 gate or `python scripts/smoke_uat.py ... || alert` keys on. It writes one demo
 account and one order to the target database, so run it against UAT, not a
-production stage. It relies on demo SMS mode (no SENT_API_KEY/SENT_PROJECT_ID).
+production stage.
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from http.cookiejar import CookieJar
 
 ITEM_LINK = re.compile(r'href="/items/(\d+)"')
 HEADING = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S)
-DEMO_CODE = re.compile(r"Demo mode code:\s*<strong>(\d{6})</strong>")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -114,25 +113,17 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
     step("menu page renders", status == 200 and bool(ids), f"GET /menu -> {status}, {len(ids)} dish links", headers)
     item_id = ids[0]
 
-    # 2. account: a fresh phone number, created through demo SMS mode. A unique
-    # number keeps repeated runs from tripping the SMS resend throttle.
+    # 2. account: a fresh username and password creates the account at once.
+    # A unique name keeps repeated runs from colliding with earlier demo accounts.
     phone = f"0{int(time.time() * 1000) % 100_000_000:08d}"
-    status, headers, login_html = client.request(
-        "/login/sms/request", {"phone": phone, "next": "/menu"}
+    status, headers, body = client.request(
+        "/login",
+        {"username": phone, "password": "smoke-pass-123", "next": "/menu"},
     )
-    match = DEMO_CODE.search(login_html)
-    code = match.group(1) if match else ""
-    login_ok = status == 200 and bool(code)
-    login_detail = f"POST /login/sms/request -> {status}, demo code shown={bool(code)}"
-    location = ""
-    if login_ok:
-        status, headers, body = client.request(
-            "/login/sms/verify", {"phone": phone, "code": code, "next": "/menu"}
-        )
-        location = headers.get("location", "")
-        login_ok = status == 303 and location == "/menu"
-        login_detail = f"POST /login/sms/verify -> {status} Location={location!r}"
-    step("SMS login creates an account", login_ok, login_detail, headers)
+    location = headers.get("location", "")
+    login_ok = status == 303 and location == "/menu"
+    login_detail = f"POST /login -> {status} Location={location!r}"
+    step("username and password login creates an account", login_ok, login_detail, headers)
 
     # 3. item and cart ------------------------------------------------------
     status, headers, item_html = client.request(f"/items/{item_id}")
@@ -161,9 +152,9 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
          f"POST /checkout -> {status} Location={location!r}", headers)
 
     status, headers, order_html = client.request(location)
-    confirmed = status == 200 and dish in order_html and "placed" in order_html.lower()
+    confirmed = status == 200 and dish in order_html and "Order placed" in order_html
     step("order page confirms it", confirmed,
-         f"GET {location} -> {status}, dish={dish in order_html}, placed={'placed' in order_html.lower()}",
+         f"GET {location} -> {status}, dish={dish in order_html}, Order placed={'Order placed' in order_html}",
          headers)
 
     return _finish(steps)

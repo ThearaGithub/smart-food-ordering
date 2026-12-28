@@ -46,7 +46,7 @@ def login_as(username, password):
     staff.__enter__()
     page = staff.get("/menu")
     staff.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
-    staff.post("/login", data={"phone": username, "password": password})
+    staff.post("/login", data={"username": username, "password": password})
     return staff
 
 
@@ -137,15 +137,15 @@ def test_owner_changes_status_of_an_order_with_own_dish(client, owner_client, id
         follow_redirects=True,
     )
     assert done.status_code == 200
-    assert "preparing" in done.text
-    assert "preparing" in client.get(f"/orders/{order_id}").text
+    assert "Preparing" in done.text
+    assert "Preparing" in client.get(f"/orders/{order_id}").text
     forbidden = owner_client.post(
         f"/owner/orders/{order_id}/status",
-        data={"status": "delivered"},
+        data={"status": "arrived"},
         follow_redirects=True,
     )
     assert forbidden.status_code == 400
-    assert "The restaurant can set preparing or on the way only." in forbidden.text
+    assert "The restaurant can set Preparing or Delivering only." in forbidden.text
 
 
 def test_owner_cannot_change_an_order_without_own_dish(client, owner_client, ids):
@@ -169,7 +169,7 @@ def test_customer_and_guest_cannot_open_staff_pages(client):
     assert client.get("/owner").status_code == 403
     assert client.get("/delivery").status_code == 403
     assert client.post(
-        "/delivery/orders/1/delivered", follow_redirects=False
+        "/delivery/orders/1/arrived", follow_redirects=False
     ).status_code == 403
     assert client.get("/owner/items/new").status_code == 403
     assert client.post("/owner/profile", data=PROFILE).status_code == 403
@@ -195,34 +195,34 @@ def test_owner_and_delivery_cannot_open_each_other_pages(owner_client):
         delivery.__exit__(None, None, None)
 
 
-def test_delivery_lists_and_delivers_on_the_way_orders(client, delivery_client, ids):
+def test_delivery_lists_and_delivers_delivering_orders(client, delivery_client, ids):
     place_order(client, ids("Fish Amok"))
     order_id = latest_order_id()
     empty = delivery_client.get("/delivery")
-    assert "No orders are on the way right now." in empty.text
+    assert "No orders are being delivered right now." in empty.text
     with db.session() as conn:
-        db.set_order_status(conn, order_id, "on the way")
+        db.set_order_status(conn, order_id, "delivering")
     listed = delivery_client.get("/delivery")
     assert f"Order #{order_id}" in listed.text
     assert "Fish Amok" in listed.text
     assert "12 Street 271, Phnom Penh" in listed.text
     assert "012345678" in listed.text
-    assert "Mark delivered" in listed.text
+    assert "Mark arrived" in listed.text
     done = delivery_client.post(
-        f"/delivery/orders/{order_id}/delivered", follow_redirects=True
+        f"/delivery/orders/{order_id}/arrived", follow_redirects=True
     )
     assert done.status_code == 200
-    assert "No orders are on the way right now." in done.text
-    assert "status <span class=\"status\">delivered</span>" in client.get(
+    assert "No orders are being delivered right now." in done.text
+    assert "status <span class=\"status\">Arrived</span>" in client.get(
         f"/orders/{order_id}"
     ).text
     again = delivery_client.post(
-        f"/delivery/orders/{order_id}/delivered", follow_redirects=True
+        f"/delivery/orders/{order_id}/arrived", follow_redirects=True
     )
     assert again.status_code == 400
-    assert "This order is not on the way." in again.text
+    assert "This order is not being delivered yet." in again.text
     missing = delivery_client.post(
-        "/delivery/orders/9999/delivered", follow_redirects=True
+        "/delivery/orders/9999/arrived", follow_redirects=True
     )
     assert missing.status_code == 404
 

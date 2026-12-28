@@ -82,7 +82,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 | `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 346 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 52 statements |
-| `app/sms.py` | phone normalization, 6-digit codes, Sent SMS delivery | 23 statements |
+| `app/accounts.py` | username/email normalization and password rules | — |
 | `app/templates/` | 14 page templates, one shared base, CSRF partial | - |
 | `app/static/` | one stylesheet, dish photos, five progressive-enhancement scripts | - |
 | `app/storefront/` | static home page served at `/` with its own CSS, JS and images | - |
@@ -90,7 +90,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 The route table is the interface: `GET /` serves the static storefront;
 `GET /menu` and `GET /items/{item_id}` browse the menu and a dish;
 `POST /items/{item_id}/reviews` saves a review; `GET /login`,
-`POST /login/sms/request`, `POST /login/sms/verify`, `POST /login`,
+`POST /login`, `POST /reset`,
 `GET /reset`, `POST /reset/request`, `POST /reset/verify` and `POST /logout`
 handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
 `POST /cart/add`, `GET /cart`, `POST /cart/update`, `POST /cart/remove` and
@@ -149,8 +149,7 @@ Ten tables (`docs/erd.md`):
 | Table | Purpose | Key |
 |---|---|---|
 | `users` | one row per account: phone number (or staff username), PBKDF2 hash, role | `id` |
-| `sms_codes` | one pending SMS verification code per phone, with expiry | `phone` |
-| `auth_events` | timestamped throttle keys for SMS requests and failed logins | `id` |
+| `auth_events` | timestamped throttle keys for failed logins | `id` |
 | `customers` | one row per ordering identity, matched to a username | `id` |
 | `favorites` | the dishes saved by each account | `(user_id, item_id)` |
 | `reviews` | one 1 to 5 star review per customer and dish | `id` |
@@ -323,7 +322,7 @@ deployed instance, where round-trip time (~140 ms) is network, not application.
   every 30 minutes with `--timeout 90 --retries 2 --retry-delay 20`, because a free
   instance sleeps; a single failed attempt is never treated as an outage.
 - **Acceptance.** `scripts/smoke_uat.py` walks a real order from the outside:
-  health → menu → SMS login → dish → cart → checkout → order page, ten checks,
+  health → menu → login → dish → cart → checkout → order page, ten checks,
   non-zero exit on the first failure. It is also available as a manual GitHub
   workflow.
 - **Known constraint.** Without `DATABASE_URL`, the free plan's disk is ephemeral:
@@ -372,8 +371,8 @@ Stated here so Chapter 5 does not have to introduce them as surprises:
 1. **One database, two backends.** Supabase PostgreSQL serves the deployed app;
    SQLite serves local development and tests. The SQL stays in the common subset,
    so database-specific tuning is not used.
-2. **Local accounts with SMS recovery only.** Password reset and login lockout
-   are built (FR-30, FR-34), but both use the phone number and SMS codes; there is
+2. **Local accounts with no verification.** Password reset and login lockout
+   are built (FR-30, FR-34), using username or email and password only; there is
    no email channel and no second factor, so recovery depends on access to the
    phone.
 3. **Small seed corpus.** Twelve historical orders make co-occurrence

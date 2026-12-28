@@ -47,14 +47,6 @@ const BRANDS = [
   { name: "Siem Reap Chicken Rice", img: "feed/brand-siem-reap.png", store: "siem-reap-chicken-rice" },
 ];
 
-/* Top offer tiles copied from the live home feed. */
-const LIVE_PROMOS = [
-  { img: "feed/promo-1.png", store: "snail-belle" },
-  { img: "feed/promo-2.jpg", store: "kfc" },
-  { img: "feed/promo-3.jpg", store: "dominos" },
-  { img: "feed/promo-4.png", store: "emart24" },
-];
-
 /* "Lunch Must-Haves" product rail, same title and dishes as the live feed. */
 const LIVE_RAIL = {
   title: "Lunch Must-Haves 🍜✨",
@@ -64,19 +56,19 @@ const LIVE_RAIL = {
 
 const BANNERS = [
   {
-    img: "banner-popular.jpg",
-    title: "WOW-MEGA coupon",
-    sub: "Get $5 coupons for just $0.10",
-    store: "snail-belle",
+    img: "food-6.jpg",
+    title: "Lunch deal of the day",
+    sub: "Hot dishes at a low price",
+    store: "hai-tian-hotpot",
   },
   {
-    img: "food-6.jpg",
+    img: "noodle-bowl.jpg",
     title: "$0.99 flash sale",
     sub: "Selected dishes, today only",
     store: "snail-belle",
   },
   {
-    img: "banner-promo.png",
+    img: "bento.jpg",
     title: "Free delivery week",
     sub: "On orders from $3.00",
     store: "kfc",
