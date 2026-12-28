@@ -195,6 +195,17 @@ def main() -> int:
 
     # 1 - title
     s = slide(prs, WALNUT)
+    # Top row of institutional logos (embedded into the slide).
+    _logos = [
+        (ROOT / "rupp_logo.png", "Royal University of Phnom Penh"),
+        (ROOT / "dse_logo.png", "Data Science and Engineering"),
+        (ROOT / "fe_logo.png", "Faculty of Engineering"),
+    ]
+    for i, (path, label) in enumerate(_logos):
+        if path.exists():
+            picture(s, path, Inches(1.0 + i * 4.0), Inches(0.35), Inches(2.6), Inches(1.1))
+            text(s, Inches(1.0 + i * 4.0), Inches(1.45), Inches(2.6), Inches(0.4),
+                 label, size=10, color=WARM, align=PP_ALIGN.CENTER)
     text(s, Inches(0.9), Inches(2.0), Inches(11.5), Inches(0.4),
          "PROJECT PRACTICUM I · GROUP 06", size=14, color=ACCENT, bold=True)
     text(s, Inches(0.9), Inches(2.5), Inches(11.5), Inches(1.4),
