@@ -71,8 +71,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 165 tests, must stay green
-python -m pytest --cov=app           # 1231 statements, 66 missed, 95%; CI fails below 80%
+python -m pytest                     # 166 tests, must stay green
+python -m pytest --cov=app           # 1262 statements, 67 missed, 95%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -229,10 +229,12 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   public; for a signed-in account favorites live in the `favorites` table, and for
   a guest in the session cookie under `favorites` (merged into the table on login).
   The gate middleware (`require_login`) is registered **before** `SessionMiddleware`
-  so the session is populated; adding it after would read an empty session. The
-  admin screen is limited to `role = 'admin'`; the account is seeded from
+  so the session is populated; adding it after would read an empty session. The admin screen is limited to `role = 'admin'`; the account is seeded from
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
   password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
+  The admin dashboard shows totals (orders, revenue, calories sold, live menu items,
+  reviews), top dishes, recent orders, menu availability and review moderation
+  (`POST /admin/reviews/{id}/delete` recalculates the dish rating; 404 if missing).
 - **Owner and delivery are roles, not extra screens.** `/owner` needs
   `role = 'owner'` and reads the restaurant linked by `restaurants.owner_user_id`;
   an owner acts only on its own dishes and on orders that contain one of those
@@ -321,6 +323,17 @@ link to `/menu` as "Smart Food app".
   `groups` (custom menu sections) and `deal` (Mega deal badge).
 - Its state key is `smart-food-storefront-v1`; money is integer cents, KHR is
   display only at 4075, promo codes `SAVE5` / `FREESHIP`.
+- Calorie counter: every dish shows kcal, the dish page shows kcal per serving and
+  for the quantity, the cart has a Calorie counter card with a daily goal
+  (500-6000, presets 1500/2000/2500) and a meal tip, and orders store
+  `totalCalories` and `calorieGoal`. Non-food items show "Non-food".
+- Dark mode: the moon/sun button in the top bar toggles `data-theme="dark"` on
+  `<html>` and saves `state.theme`; an inline script in `index.html` applies the
+  saved choice before first paint. With no saved choice, `prefers-color-scheme`
+  decides.
+- A fixed `.fab-stack` at the bottom right holds a Home button (`#/home`) and a
+  Back-to-top button that appears after 320 px of scroll. Motion (`riseIn`,
+  `popIn`, `sheetUp`, `floaty`) is disabled under `prefers-reduced-motion`.
 - `app/storefront/docs/*.png` are its README screenshots; re-capture after UI
   changes.
 

@@ -13,7 +13,7 @@ design that follows from that - a server-rendered FastAPI application over Postg
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
 pipeline; Chapter 4 reported what that produced: 45 functional and 10 non-functional
-requirements implemented and traced, 165 automated tests at 95% line coverage with a
+requirements implemented and traced, 166 automated tests at 95% line coverage with a
 coverage gate in CI, a measured p95 response time of 1.6 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 

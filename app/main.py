@@ -1107,12 +1107,18 @@ def admin(request: Request):
     with db.session() as conn:
         rows = db.recent_orders(conn, limit=25)
         items = conn.execute("SELECT * FROM items ORDER BY name").fetchall()
+        summary = db.admin_summary(conn)
+        top_items = db.admin_top_items(conn)
+        reviews = db.admin_reviews(conn)
     return page(
         request,
         "admin.html",
         orders=rows,
         items=items,
         statuses=db.ORDER_STATUSES,
+        summary=summary,
+        top_items=top_items,
+        reviews=reviews,
     )
 
 
@@ -1145,6 +1151,20 @@ def admin_availability(
     require_admin(request)
     with db.session() as conn:
         db.set_availability(conn, item_id, bool(available))
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/reviews/{review_id}/delete")
+def admin_delete_review(
+    request: Request,
+    review_id: int,
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_admin(request)
+    with db.session() as conn:
+        if not db.delete_review(conn, review_id):
+            raise HTTPException(status_code=404, detail="Review not found")
     return RedirectResponse("/admin", status_code=303)
 
 

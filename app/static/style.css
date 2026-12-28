@@ -755,3 +755,17 @@ footer {
   outline: 2px solid var(--accent-soft); border-color: var(--accent);
 }
 .owner-form button { justify-self: start; align-self: end; }
+
+/* --- admin dashboard (FR-18) --------------------------------------------- */
+.admin-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: .7rem; margin: .8rem 0 1rem;
+}
+.admin-stat {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: .75rem .9rem;
+  box-shadow: 0 10px 22px -22px rgba(80, 40, 10, .7);
+}
+.admin-stat span { display: block; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+.admin-stat strong { display: block; margin-top: .15rem; font-size: 1.25rem; color: var(--ink); }
+.admin-status-line { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }

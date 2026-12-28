@@ -7,7 +7,7 @@ checkout and orders, laid out for phones, tablets and desktops.
 The FastAPI app serves this folder at `/` (`index.html`, with `/css`, `/js` and
 `/assets` mounted from here). Start the app and open <http://127.0.0.1:8000/>.
 The header and footer link to the ordering app at `/menu` (accounts, orders,
-admin, recommendation, calorie counter).
+admin, recommendation).
 
 ## What is here
 
@@ -17,12 +17,13 @@ admin, recommendation, calorie counter).
 | Home feed | 4 offer tiles, 20 circular category shortcuts, brand tiles, "Lunch Must-Haves" dish rail, Recommend / Brand / New Store / Free Delivery tabs |
 | Search | matches stores, categories, tags and dish names, recent searches |
 | Store page | cover, rating, distance, time, coupons, sticky category rail on desktop |
-| Dish page | photo, USD + KHR, reviews, quantity and option pricing |
+| Dish page | photo, USD + KHR, reviews, kcal per serving and for the quantity, quantity and option pricing |
 | Customisation | required spec, spice, free toppings (radio groups with price deltas) |
-| Cart | items, options, quantity, fees; persisted in `localStorage`; USD and KHR |
+| Cart | items, options, quantity, fees, calorie counter (daily goal 500-6000, presets 1500/2000/2500, meal tip); persisted in `localStorage`; USD and KHR |
 | Checkout | address, delivery time, payment, voucher; promo codes `SAVE5` / `FREESHIP` |
-| Orders | status and receipt, reorder |
+| Orders | status and receipt, total calories against the goal at checkout, reorder |
 | Account | demo login (any name and phone); orders and favourites stay in this browser |
+| Look and feel | dark mode switch (saved, follows the system by default), Home and Back-to-top buttons bottom right, light CSS motion that respects `prefers-reduced-motion` |
 | Layout | desktop 4-column offers, 10-column categories, 5-column dish rail, 3-column store grid, 2-column menu; tablet 2-column; mobile bottom tab bar |
 
 ## Design
@@ -37,6 +38,8 @@ admin, recommendation, calorie counter).
 - store page with a full-bleed cover, overlapping white info card, coupon strip,
   dense dish rows and red Customise / add buttons
 - three-tab bottom bar (Home, Order, Mine) on phones
+- dark palette through `[data-theme="dark"]`; the moon/sun button in the top bar
+  flips it and stores the choice
 
 Screenshots are in `docs/` (desktop home and store page).
 

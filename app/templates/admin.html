@@ -2,8 +2,44 @@
 {% block title %}Admin &middot; Smart Food Ordering{% endblock %}
 
 {% block content %}
-<h1>Admin</h1>
-<p class="warn">Admin account only. Hide a dish to take it off the menu for customers.</p>
+<h1>Admin dashboard</h1>
+<p class="warn">Admin account only. See live totals, set order status, hide a dish and moderate reviews.</p>
+
+<section class="admin-stats" aria-label="At a glance">
+  <div class="admin-stat"><span>Orders</span><strong>{{ summary.orders }}</strong></div>
+  <div class="admin-stat"><span>Revenue</span><strong>{{ summary.revenue_cents | money }}</strong></div>
+  <div class="admin-stat"><span>Calories sold</span><strong>{{ summary.calories }} kcal</strong></div>
+  <div class="admin-stat"><span>Menu live</span><strong>{{ summary.available_items }} / {{ summary.menu_items }}</strong></div>
+  <div class="admin-stat"><span>Reviews</span><strong>{{ summary.reviews }}{% if summary.reviews %} &middot; {{ "%.1f"|format(summary.average_rating) }} / 5{% endif %}</strong></div>
+</section>
+
+{% if summary.statuses %}
+<p class="admin-status-line">Order pipeline:
+  {% for step in statuses %}<span class="status">{{ step }}: {{ summary.statuses.get(step, 0) }}</span>{% endfor %}
+</p>
+{% endif %}
+
+<h2>Top dishes</h2>
+{% if top_items %}
+<table class="table">
+  <thead>
+    <tr><th>Dish</th><th>Category</th><th>Sold</th><th>Revenue</th><th>Calories</th></tr>
+  </thead>
+  <tbody>
+    {% for item in top_items %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>{{ item.revenue_cents | money }}</td>
+        <td>{{ item.calories }} kcal</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No orders yet. Top dishes appear here after the first checkout.</p>
+{% endif %}
 
 <h2>Recent orders</h2>
 <table class="table">
@@ -61,4 +97,32 @@
     {% endfor %}
   </tbody>
 </table>
+
+<h2>Review moderation</h2>
+{% if reviews %}
+<table class="table">
+  <thead>
+    <tr><th>Dish</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for review in reviews %}
+      <tr>
+        <td>{{ review.item_name }}</td>
+        <td>{{ review.reviewer }}</td>
+        <td>{{ review.rating }} / 5</td>
+        <td>{{ review.comment or "(no comment)" }}</td>
+        <td>{{ review.created_at.replace("T", " ")[:16] }}</td>
+        <td>
+          <form class="inline" method="post" action="/admin/reviews/{{ review.id }}/delete" onsubmit="return confirm('Remove this review?');">
+            {% include "_csrf.html" %}
+            <button type="submit" class="ghost danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No reviews yet.</p>
+{% endif %}
 {% endblock %}
