@@ -3,7 +3,7 @@ import re
 def test_restaurant_bar_sits_between_banner_and_food(client):
     home = client.get("/")
     assert home.status_code == 200
-    assert "WOWNOW" in home.text and "js/app.js" in home.text and 'href="/menu"' in home.text
+    assert "Smart Food" in home.text and "js/app.js" in home.text and 'href="/menu"' in home.text
     page = client.get("/menu")
     text = page.text
     assert "restaurant-strip" in text

@@ -1,4 +1,4 @@
-/* WOWNOW rebuild - demo catalogue. Prices are integer cents. */
+/* Storefront demo catalogue. Prices are integer cents. */
 
 const IMG = "assets/img/";
 const KHR_RATE = 4075;
@@ -15,44 +15,44 @@ const REGIONS = [
 
 /* The 20 category shortcuts, in the same order as the live home feed. */
 const CATEGORY_SHORTCUTS = [
-  { name: "Coffee", img: "wow/cat-coffee.png" },
-  { name: "Milk Tea", img: "wow/cat-milk-tea.png" },
-  { name: "Sandwich", img: "wow/cat-sandwich.png" },
-  { name: "Bakery", img: "wow/cat-bakery.png" },
-  { name: "Khmer Food", img: "wow/cat-khmer-food.png" },
-  { name: "Rice", img: "wow/cat-rice.png" },
-  { name: "Chinese food", img: "wow/cat-chinese.png" },
-  { name: "Vietnamese Food", img: "wow/cat-vietnamese.png" },
-  { name: "Western Food", img: "wow/cat-western.png" },
-  { name: "Noodle", img: "wow/cat-noodle.png" },
-  { name: "Japan Food", img: "wow/cat-japan.png" },
-  { name: "Korea Food", img: "wow/cat-korea.png" },
-  { name: "World food", img: "wow/cat-world.png" },
-  { name: "Snack", img: "wow/cat-snack.png" },
-  { name: "Burger", img: "wow/cat-burger.png" },
-  { name: "Pizza", img: "wow/cat-pizza.png" },
-  { name: "Hot Pot", img: "wow/cat-hot-pot.png" },
-  { name: "Fruit", img: "wow/cat-fruit.png" },
-  { name: "Flower & Gift", img: "wow/cat-flower-gift.png" },
-  { name: "Mart", img: "wow/cat-mart.png" },
+  { name: "Coffee", img: "feed/cat-coffee.png" },
+  { name: "Milk Tea", img: "feed/cat-milk-tea.png" },
+  { name: "Sandwich", img: "feed/cat-sandwich.png" },
+  { name: "Bakery", img: "feed/cat-bakery.png" },
+  { name: "Khmer Food", img: "feed/cat-khmer-food.png" },
+  { name: "Rice", img: "feed/cat-rice.png" },
+  { name: "Chinese food", img: "feed/cat-chinese.png" },
+  { name: "Vietnamese Food", img: "feed/cat-vietnamese.png" },
+  { name: "Western Food", img: "feed/cat-western.png" },
+  { name: "Noodle", img: "feed/cat-noodle.png" },
+  { name: "Japan Food", img: "feed/cat-japan.png" },
+  { name: "Korea Food", img: "feed/cat-korea.png" },
+  { name: "World food", img: "feed/cat-world.png" },
+  { name: "Snack", img: "feed/cat-snack.png" },
+  { name: "Burger", img: "feed/cat-burger.png" },
+  { name: "Pizza", img: "feed/cat-pizza.png" },
+  { name: "Hot Pot", img: "feed/cat-hot-pot.png" },
+  { name: "Fruit", img: "feed/cat-fruit.png" },
+  { name: "Flower & Gift", img: "feed/cat-flower-gift.png" },
+  { name: "Mart", img: "feed/cat-mart.png" },
 ];
 
-/* Real WOWNOW brand logos for the brands that have a store in this rebuild. */
+/* Brand logos for the brands that have a store in this storefront. */
 const BRANDS = [
-  { name: "Pasta Corner", img: "wow/brand-pasta-corner.png", store: "pasta-corner" },
-  { name: "Geylang Lor 9", img: "wow/brand-geylang.png", store: "geylang" },
-  { name: "KFC", img: "wow/brand-kfc.png", store: "kfc" },
-  { name: "Emart 24", img: "wow/brand-emart.png", store: "emart24" },
-  { name: "Dominos Pizza", img: "wow/brand-dominos.png", store: "dominos" },
-  { name: "Siem Reap Chicken Rice", img: "wow/brand-siem-reap.png", store: "siem-reap-chicken-rice" },
+  { name: "Pasta Corner", img: "feed/brand-pasta-corner.png", store: "pasta-corner" },
+  { name: "Geylang Lor 9", img: "feed/brand-geylang.png", store: "geylang" },
+  { name: "KFC", img: "feed/brand-kfc.png", store: "kfc" },
+  { name: "Emart 24", img: "feed/brand-emart.png", store: "emart24" },
+  { name: "Dominos Pizza", img: "feed/brand-dominos.png", store: "dominos" },
+  { name: "Siem Reap Chicken Rice", img: "feed/brand-siem-reap.png", store: "siem-reap-chicken-rice" },
 ];
 
 /* Top offer tiles copied from the live home feed. */
 const LIVE_PROMOS = [
-  { img: "wow/promo-1.png", store: "snail-belle" },
-  { img: "wow/promo-2.jpg", store: "kfc" },
-  { img: "wow/promo-3.jpg", store: "dominos" },
-  { img: "wow/promo-4.png", store: "emart24" },
+  { img: "feed/promo-1.png", store: "snail-belle" },
+  { img: "feed/promo-2.jpg", store: "kfc" },
+  { img: "feed/promo-3.jpg", store: "dominos" },
+  { img: "feed/promo-4.png", store: "emart24" },
 ];
 
 /* "Lunch Must-Haves" product rail, same title and dishes as the live feed. */
@@ -186,7 +186,7 @@ const STORES = [
     minutes: 25,
     fee: 50,
     promo: "Up to 34% off",
-    wow: "Save up to $5",
+    deal: "Save up to $5",
     cats: ["Chinese food", "Noodle", "Rice"],
     coupons: ["$1.51 OFF", "Free topping"],
     categories: [
@@ -241,7 +241,7 @@ const STORES = [
     name: "Emart24 (BKK)",
     tag: "Grocery · Korean",
     cover: "bento.jpg",
-    logo: "wow/brand-emart.png",
+    logo: "feed/brand-emart.png",
     rating: 4.6,
     reviews: 206,
     km: 0.3,
@@ -270,7 +270,7 @@ const STORES = [
     name: "Dominos Pizza",
     tag: "Pizza · Western",
     cover: "pizza.jpg",
-    logo: "wow/brand-dominos.png",
+    logo: "feed/brand-dominos.png",
     rating: 4.7,
     reviews: 1532,
     km: 2.1,
@@ -299,7 +299,7 @@ const STORES = [
     name: "PASTA CORNER (Phsa Silep)",
     tag: "Fast Food · Pasta",
     cover: "pasta.jpg",
-    logo: "wow/brand-pasta-corner.png",
+    logo: "feed/brand-pasta-corner.png",
     rating: 5.0,
     reviews: 5700,
     km: 0.9,
@@ -357,7 +357,7 @@ const STORES = [
     name: "Geylang Lor 9",
     tag: "Coffee · Drinks",
     cover: "iced-coffee.jpg",
-    logo: "wow/brand-geylang.png",
+    logo: "feed/brand-geylang.png",
     rating: 4.9,
     reviews: 1188,
     km: 0.9,
@@ -386,8 +386,8 @@ const STORES = [
     id: "siem-reap-chicken-rice",
     name: "Siem Reap Chicken Rice (BKK)",
     tag: "Cambodian Cuisine",
-    cover: "wow/store-siem-reap-cover.png",
-    logo: "wow/store-siem-reap-logo.png",
+    cover: "feed/store-siem-reap-cover.png",
+    logo: "feed/store-siem-reap-logo.png",
     rating: 4.7,
     reviews: 1893,
     km: 0.3,
@@ -397,23 +397,23 @@ const STORES = [
     coupons: ["Save up to 60%", "Lunch sets from $0.99"],
     cats: ["Khmer Food", "Rice"],
     groups: [{ id: "lunch", name: "Lunch Must-Haves", items: ["sr-01", "sr-02", "sr-03", "sr-04", "sr-05", "sr-06", "sr-07", "sr-08", "sr-09", "sr-10", "sr-11", "sr-12", "sr-13", "sr-14", "sr-15"] }],
-    /* Dishes, photos and prices taken from the live WOWNOW "Lunch Must-Haves" rail. */
+    /* Dishes, photos and prices for the "Lunch Must-Haves" rail. */
     items: [
-      { id: "sr-01", name: "Steamed rice + grilled free-range chicken leg + pounded tamarind dip + iced tea", desc: "Steamed rice with grilled chicken leg, tamarind dip and iced tea.", img: "wow/dish-01.jpg", price: 225, original: 500, sold: null, options: [] },
-      { id: "sr-02", name: "Chicken steak (mini size)+តែត្រជាក់", desc: "Mini chicken steak with iced tea.", img: "wow/dish-02.jpg", price: 500, original: 0, sold: null, options: [] },
-      { id: "sr-03", name: "Fry egg pork rice + braised egg sugar cane juice", desc: "Fry egg pork rice with braised egg and sugar cane juice.", img: "wow/dish-03.png", price: 125, original: 300, sold: null, options: [] },
-      { id: "sr-04", name: "Beef iron plate rice + Iced lemon tea", desc: "Beef iron plate rice with iced lemon tea.", img: "wow/dish-04.jpg", price: 125, original: 400, sold: null, options: [] },
-      { id: "sr-05", name: "បាយមាន់ស្ងោរ + តែទឹកកកត្រជាក់ៗ", desc: "Steamed chicken rice with iced tea.", img: "wow/dish-05.png", price: 125, original: 350, sold: null, options: [] },
-      { id: "sr-06", name: "Chicken thigh rice + fried ginger", desc: "Chicken thigh rice with fried ginger.", img: "wow/dish-06.png", price: 99, original: 400, sold: null, options: [] },
-      { id: "sr-07", name: "Oysterដោះគោ(10គ្រាប់)+បន្លែ", desc: "Oyster (10 pieces) with vegetables.", img: "wow/dish-07.jpg", price: 299, original: 500, sold: null, options: [] },
-      { id: "sr-08", name: "មីស៊ុបសុីឈុ័នសាច់មាន់ខ្មៅ+ប្រហិត+ឈាម", desc: "Black chicken soup noodles with meatballs.", img: "wow/dish-08.jpeg", price: 188, original: 400, sold: null, options: [] },
-      { id: "sr-09", name: "មីគាវ បាក់សៀក+តែក្រូចឆ្មា", desc: "Khmer noodle soup with pork and lime tea.", img: "wow/dish-09.jpg", price: 249, original: 400, sold: null, options: [] },
-      { id: "sr-10", name: "ឈុតបាយថ្ងៃត្រង់ ១៖ បាយគោងៀត + ស្ងោរម្រះ", desc: "Lunch set 1: beef jerky rice with sour soup.", img: "wow/dish-10.png", price: 210, original: 450, sold: null, options: [] },
-      { id: "sr-11", name: "Vietnam beef rice noodle soup + fish cake + VN pork roll + Iced Tea", desc: "Beef rice noodle soup with fish cake, pork roll and iced tea.", img: "wow/dish-11.jpg", price: 131, original: 400, sold: null, options: [] },
-      { id: "sr-12", name: "Boneless Chicken + Egg + Rice 🐥", desc: "Boneless chicken, egg and rice.", img: "wow/dish-12.png", price: 135, original: 300, sold: null, options: [] },
-      { id: "sr-13", name: "គុយទាវបាសៀក+បាសៀកឌុប+បន្លែ+តែ", desc: "Beef noodle soup with extra beef, vegetables and tea.", img: "wow/dish-13.png", price: 125, original: 300, sold: null, options: [] },
-      { id: "sr-14", name: "Rice+Grilled Salted Fish with Egg", desc: "Rice with grilled salted fish and egg.", img: "wow/dish-14.jpg", price: 225, original: 500, sold: null, options: [] },
-      { id: "sr-15", name: "បាយភ្លៅមាន់ចៀន+ពងចៀន+តែទឹកកក", desc: "Fried chicken thigh rice with fried egg and iced tea.", img: "wow/dish-15.png", price: 125, original: 300, sold: null, options: [] },
+      { id: "sr-01", name: "Steamed rice + grilled free-range chicken leg + pounded tamarind dip + iced tea", desc: "Steamed rice with grilled chicken leg, tamarind dip and iced tea.", img: "feed/dish-01.jpg", price: 225, original: 500, sold: null, options: [] },
+      { id: "sr-02", name: "Chicken steak (mini size)+តែត្រជាក់", desc: "Mini chicken steak with iced tea.", img: "feed/dish-02.jpg", price: 500, original: 0, sold: null, options: [] },
+      { id: "sr-03", name: "Fry egg pork rice + braised egg sugar cane juice", desc: "Fry egg pork rice with braised egg and sugar cane juice.", img: "feed/dish-03.png", price: 125, original: 300, sold: null, options: [] },
+      { id: "sr-04", name: "Beef iron plate rice + Iced lemon tea", desc: "Beef iron plate rice with iced lemon tea.", img: "feed/dish-04.jpg", price: 125, original: 400, sold: null, options: [] },
+      { id: "sr-05", name: "បាយមាន់ស្ងោរ + តែទឹកកកត្រជាក់ៗ", desc: "Steamed chicken rice with iced tea.", img: "feed/dish-05.png", price: 125, original: 350, sold: null, options: [] },
+      { id: "sr-06", name: "Chicken thigh rice + fried ginger", desc: "Chicken thigh rice with fried ginger.", img: "feed/dish-06.png", price: 99, original: 400, sold: null, options: [] },
+      { id: "sr-07", name: "Oysterដោះគោ(10គ្រាប់)+បន្លែ", desc: "Oyster (10 pieces) with vegetables.", img: "feed/dish-07.jpg", price: 299, original: 500, sold: null, options: [] },
+      { id: "sr-08", name: "មីស៊ុបសុីឈុ័នសាច់មាន់ខ្មៅ+ប្រហិត+ឈាម", desc: "Black chicken soup noodles with meatballs.", img: "feed/dish-08.jpeg", price: 188, original: 400, sold: null, options: [] },
+      { id: "sr-09", name: "មីគាវ បាក់សៀក+តែក្រូចឆ្មា", desc: "Khmer noodle soup with pork and lime tea.", img: "feed/dish-09.jpg", price: 249, original: 400, sold: null, options: [] },
+      { id: "sr-10", name: "ឈុតបាយថ្ងៃត្រង់ ១៖ បាយគោងៀត + ស្ងោរម្រះ", desc: "Lunch set 1: beef jerky rice with sour soup.", img: "feed/dish-10.png", price: 210, original: 450, sold: null, options: [] },
+      { id: "sr-11", name: "Vietnam beef rice noodle soup + fish cake + VN pork roll + Iced Tea", desc: "Beef rice noodle soup with fish cake, pork roll and iced tea.", img: "feed/dish-11.jpg", price: 131, original: 400, sold: null, options: [] },
+      { id: "sr-12", name: "Boneless Chicken + Egg + Rice 🐥", desc: "Boneless chicken, egg and rice.", img: "feed/dish-12.png", price: 135, original: 300, sold: null, options: [] },
+      { id: "sr-13", name: "គុយទាវបាសៀក+បាសៀកឌុប+បន្លែ+តែ", desc: "Beef noodle soup with extra beef, vegetables and tea.", img: "feed/dish-13.png", price: 125, original: 300, sold: null, options: [] },
+      { id: "sr-14", name: "Rice+Grilled Salted Fish with Egg", desc: "Rice with grilled salted fish and egg.", img: "feed/dish-14.jpg", price: 225, original: 500, sold: null, options: [] },
+      { id: "sr-15", name: "បាយភ្លៅមាន់ចៀន+ពងចៀន+តែទឹកកក", desc: "Fried chicken thigh rice with fried egg and iced tea.", img: "feed/dish-15.png", price: 125, original: 300, sold: null, options: [] },
     ],
   },
 ];
@@ -446,4 +446,4 @@ const PAYMENTS = [
   { id: "card", name: "Card", note: "Visa / Mastercard" },
 ];
 
-const PROMOS = { WOW5: 50, FREESHIP: 100 };
+const PROMOS = { SAVE5: 50, FREESHIP: 100 };

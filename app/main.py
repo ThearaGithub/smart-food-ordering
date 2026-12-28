@@ -72,7 +72,7 @@ PAYMENT_ERRORS = {
 
 #: Demo promo codes (FR-35). No real payment is taken.
 PROMO_CODES = {
-    "WOW5": {"cents": 50, "label": "$0.50 off"},
+    "SAVE5": {"cents": 50, "label": "$0.50 off"},
     "SAVE10": {"percent": 10, "label": "10% off"},
 }
 
@@ -115,13 +115,13 @@ app.add_middleware(
     https_only=config.https_only(),
 )
 app.mount("/static", StaticFiles(directory=str(ROOT / "app" / "static")), name="static")
-# The WOWNOW-style storefront in app/wownow/ is the public home page at "/".
+# The storefront in app/storefront/ is the public home page at "/".
 # Its index.html loads css/, js/ and assets/ relative to the root, so each
 # folder is mounted at the matching top-level path.
-WOWNOW_DIR = ROOT / "app" / "wownow"
-app.mount("/assets", StaticFiles(directory=str(WOWNOW_DIR / "assets")), name="wownow-assets")
-app.mount("/css", StaticFiles(directory=str(WOWNOW_DIR / "css")), name="wownow-css")
-app.mount("/js", StaticFiles(directory=str(WOWNOW_DIR / "js")), name="wownow-js")
+STOREFRONT_DIR = ROOT / "app" / "storefront"
+app.mount("/assets", StaticFiles(directory=str(STOREFRONT_DIR / "assets")), name="storefront-assets")
+app.mount("/css", StaticFiles(directory=str(STOREFRONT_DIR / "css")), name="storefront-css")
+app.mount("/js", StaticFiles(directory=str(STOREFRONT_DIR / "js")), name="storefront-js")
 templates = Jinja2Templates(directory=str(ROOT / "app" / "templates"))
 
 
@@ -654,8 +654,8 @@ def logout(request: Request, csrf: str = Form("", alias="_csrf")):
 
 @app.get("/")
 def home():
-    """Public home page: the WOWNOW-style desktop storefront (static demo)."""
-    return FileResponse(WOWNOW_DIR / "index.html")
+    """Public home page: the desktop storefront (static demo)."""
+    return FileResponse(STOREFRONT_DIR / "index.html")
 
 
 @app.get("/menu")

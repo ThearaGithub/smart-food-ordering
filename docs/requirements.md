@@ -97,7 +97,7 @@ FR-20, FR-21 and FR-41 to FR-45.
   the code on the page when they are not. The signed cookie still carries the cart
   and a session reference, so browsing stays public and checkout stays one page.
   Password reset uses an SMS code to the same phone number (FR-30).
-- **Demo promo codes and demo reviews.** The promo codes (`WOW5`, `SAVE10`)
+- **Demo promo codes and demo reviews.** The promo codes (`SAVE5`, `SAVE10`)
   are fixed values in `app/main.py`; the discount is stored with the order. A
   review replaces the customer's earlier review of the same dish, and the dish
   rating is recalculated from the reviews as an integer tenth.

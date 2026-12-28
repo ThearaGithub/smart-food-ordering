@@ -251,7 +251,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   and `available = 1`, add and edit call `invalidate_menu_cache()`, and another
   restaurant's dish gets 404.
 - **Promo codes and order statuses are whitelists.** `PROMO_CODES` in
-  `app/main.py` holds the demo codes only (`WOW5` = $0.50 off, `SAVE10` = 10% off;
+  `app/main.py` holds the demo codes only (`SAVE5` = $0.50 off, `SAVE10` = 10% off;
   the discount never exceeds the subtotal). `db.ORDER_STATUSES` is `placed`,
   `preparing`, `on the way`, `delivered`; `db.OWNER_STATUSES` is `preparing`,
   `on the way` only. Admin can set any order status.
@@ -298,12 +298,12 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   without re-seeding; do not call `db.init_db(force=True)` after placing an order in
   that test.
 
-## `app/wownow/` (the public home page)
+## `app/storefront/` (the public home page)
 
-A standalone, no-build static storefront in the style of
-`https://fd.wownow.net/app/home` (`index.html` + `css/styles.css` + `js/data.js`
-+ `js/app.js`, hash routing). It is the main site: `GET /` returns its
-`index.html`, and `/assets`, `/css`, `/js` are mounted from `app/wownow/`. The
+A standalone, no-build static storefront (`index.html` + `css/styles.css` +
+`js/data.js` + `js/app.js`, hash routing). It is the main site: `GET /` returns
+its `index.html`, and `/assets`, `/css`, `/js` are mounted from
+`app/storefront/`. The
 graded FastAPI app (menu, cart, recommendation, calorie counter, accounts,
 orders, admin) lives under `/menu` and its other routes. Every menu link, form
 action and `next=` default points at `/menu`; the storefront header and footer
@@ -312,14 +312,16 @@ link to `/menu` as "Smart Food app".
 - No npm and no build step. Open http://127.0.0.1:8000/ after starting the app.
 - Tests: menu assertions use `/menu`, and `test_menu.py` checks that `/` serves
   the storefront. Any new menu link or redirect uses `/menu`, not `/`.
-- Home feed content comes from the live app: `LIVE_PROMOS` (4 offer tiles),
-  `CATEGORY_SHORTCUTS` (20 real icons), `BRANDS` (6 brand logos), `LIVE_RAIL`
-  ("Lunch Must-Haves", 15 dishes in the `siem-reap-chicken-rice` store). Images
-  are in `assets/img/wow/`. Stores carry `cats` for category search and may set
-  `groups` (custom menu sections) and `wow` (WOWMEGA badge).
-- Its state key is `wownow-rebuild-v1`; money is integer cents, KHR is display
-  only at 4075, promo codes `WOW5` / `FREESHIP`.
-- `app/wownow/docs/*.png` are its README screenshots; re-capture after UI
+- The brand in the UI is Smart Food only. Do not add the reference app name or
+  links to the storefront.
+- Home feed content: `LIVE_PROMOS` (4 offer tiles), `CATEGORY_SHORTCUTS` (20
+  category icons), `BRANDS` (6 brand logos), `LIVE_RAIL` ("Lunch Must-Haves", 15
+  dishes in the `siem-reap-chicken-rice` store). Images are in
+  `assets/img/feed/`. Stores carry `cats` for category search and may set
+  `groups` (custom menu sections) and `deal` (Mega deal badge).
+- Its state key is `smart-food-storefront-v1`; money is integer cents, KHR is
+  display only at 4075, promo codes `SAVE5` / `FREESHIP`.
+- `app/storefront/docs/*.png` are its README screenshots; re-capture after UI
   changes.
 
 ## Git

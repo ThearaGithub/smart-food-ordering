@@ -1,6 +1,6 @@
 /* ============================================================
-   WOWNOW rebuild - visual system matched to fd.wownow.net
-   Reference measurements: Arial, 390 px viewport, red #fc2040,
+   Storefront visual system
+   Measurements: Arial, phone reference 390 px, red #fc2040,
    page #f6f7fa, white cards with 16 px radius.
    ============================================================ */
 
@@ -306,8 +306,8 @@ main { display: block; min-height: 55vh; }
 .store-foot .fee { color: #555; font-weight: 700; }
 .store-foot .fee.free { color: var(--green); }
 .store-foot .spacer { flex: 1; }
-.store-wow { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--red); }
-.wow-badge {
+.store-deal { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--red); }
+.deal-badge {
   background: var(--red); color: #fff; font-weight: 700; font-size: 9px;
   padding: 0 4px; border-radius: 3px; line-height: 1.5;
 }
