@@ -13,13 +13,19 @@ run.bat
 
 Then open <http://127.0.0.1:8099/>.
 
+The live app stays pinned to a 500 px phone frame even on a desktop screen, which
+is why this rebuild lays the same content out for desktop:
+
+![Live home feed inside a phone frame on a 1440 px desktop](docs/live-home-phone-frame.png)
+
 ## What is rebuilt
 
 | Area | Original | This rebuild |
 |---|---|---|
 | Region picker | 7 Cambodian regions, remembered | Yes, bottom sheet, remembered in `localStorage` |
-| Home feed | banner strip, circular categories, brand tiles, Recommend / Brand / New Store / Free Delivery | Yes, swipeable banner strip, horizontal categories, filterable store list |
-| Search | dish and store search | Yes, matches stores, tags and dish names, recent searches |
+| Home feed | 4 offer tiles, 20 circular categories, brand tiles, "Lunch Must-Haves" dish rail, Recommend / Brand / New Store / Free Delivery | Yes: 4 real offer tiles, 20 real category icons, real brand logos, the live rail with 15 real dishes, filterable store list |
+| Home feed data | offer tiles, 20 categories, 46 brand tiles, rail, 10+ stores near Saint 310 | Offer tiles, all 20 categories, 6 brands and the rail are copied from the live feed; 8 stores with menus form the demo catalogue |
+| Search | dish and store search | Yes, matches stores, categories, tags and dish names, recent searches |
 | Store page | cover, rating, distance, time, coupons, category rail | Yes, overlay info card, sticky rail on desktop, chips on mobile |
 | Dish page | photo, USD + KHR, sold count, reviews | Yes, plus quantity and option pricing |
 | Customisation | required spec, spice, free toppings | Yes, radio groups with price deltas |
@@ -45,9 +51,10 @@ Values were measured from `fd.wownow.net` at a 390 px viewport:
   dense dish rows and red Customize / add buttons
 - three-tab bottom bar (Home, Order, Mine) and the dismissible $5 delivery bubble
 
-On desktop the same components stretch into a 3-column store grid, a sticky
-store category rail, a two-column menu and a two-column dish page. Screenshots
-are in `docs/`.
+On desktop the same components stretch into a 4-column offer row, a 10-column
+category grid, a 6-column brand row, a 5-column dish rail, a 3-column store
+grid, a sticky store category rail, a two-column menu and a two-column dish
+page. Screenshots are in `docs/`.
 
 ## Structure
 
@@ -58,6 +65,7 @@ wownow-rebuild/
   js/data.js          stores, dishes, options, banners, reviews
   js/app.js           hash router, state, cart, checkout, views
   assets/img/         product and banner images
+  assets/img/wow/     real WOWNOW offer, category, brand, dish and store images
   run.bat             one-command local server
 ```
 
@@ -78,9 +86,14 @@ Tested in Chrome at 390x844, 768x1024 and 1440x1000.
 
 - **Demo only.** There is no server, no real SMS login and no payment. The login
   form accepts any phone number and password; do not enter real credentials.
-- **Assets.** Product, brand and banner images were copied from the public
-  WOWNOW CDN and bundled in `assets/img/` for a learning rebuild. All trademarks
-  belong to their owners; this project is not affiliated with WOWNOW.
+- **Demo catalogue.** Eight stores have menus. The 20 category shortcuts run a
+  search, and six of them (Vietnamese Food, Japan Food, World food, Hot Pot,
+  Fruit, Flower & Gift) find no store in the demo yet, so they show the normal
+  empty state. Store reviews are the same demo reviews for every store.
+- **Assets.** Offer, category, brand, dish and store images were copied from the
+  public WOWNOW CDN into `assets/img/wow/` for a learning rebuild, and the earlier
+  product photos stay in `assets/img/`. All trademarks belong to their owners;
+  this project is not affiliated with WOWNOW.
 - **Prices** are demo values stored as integer cents; KHR is displayed at the
   fixed rate 1 USD = 4075 KHR, matching the live app.
 - **Order status** is simulated from the time since the order was placed

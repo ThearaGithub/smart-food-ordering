@@ -306,6 +306,11 @@ It shares this repo but not this project: keep it out of `app/`, tests, CI and
 the report, and do not point the FastAPI app at it.
 
 - Preview with `wownow-rebuild/run.bat` (port 8099). There is no npm, no build.
+- Home feed content comes from the live app: `LIVE_PROMOS` (4 offer tiles),
+  `CATEGORY_SHORTCUTS` (20 real icons), `BRANDS` (6 brand logos), `LIVE_RAIL`
+  ("Lunch Must-Haves", 15 dishes in the `siem-reap-chicken-rice` store). Images
+  are in `assets/img/wow/`. Stores carry `cats` for category search and may set
+  `groups` (custom menu sections) and `wow` (WOWMEGA badge).
 - Its state key is `wownow-rebuild-v1`; money is integer cents, KHR is display
   only at 4075, promo codes `WOW5` / `FREESHIP`.
 - `wownow-rebuild/docs/*.png` are its README screenshots; re-capture after UI

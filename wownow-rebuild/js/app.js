@@ -236,6 +236,7 @@
             <span class="tag">${esc(store.promo)}</span>
             <span class="tag grey">${esc(store.tag)}</span>
           </div>
+          ${store.wow ? `<div class="store-wow"><span class="wow-badge">WOW</span><span>WOWMEGA ${esc(store.wow)}</span></div>` : ""}
           <div class="store-foot">
             <span>Delivery</span>
             <span class="fee ${store.fee === 0 ? "free" : ""}">${store.fee === 0 ? "Free" : usd(store.fee)}</span>
@@ -254,23 +255,41 @@
 
   /* ---------------- views ---------------- */
   function homeView() {
+    const promos = LIVE_PROMOS.map((p) => `
+      <a class="promo-tile" href="#/store/${p.store}"><img src="${IMG}${p.img}" alt="" loading="lazy"></a>`).join("");
+
     const categories = CATEGORY_SHORTCUTS.map((c) => `
-      <button class="cat-tile" data-q="${c.q}">
-        <img src="${IMG}${c.img}" alt="">
+      <button class="cat-tile" data-q="${esc(c.name)}">
+        <img src="${IMG}${c.img}" alt="" loading="lazy">
         <span>${esc(c.name)}</span>
       </button>`).join("");
 
     const brands = BRANDS.map((b) => `
       <a class="brand-card" href="#/store/${b.store}">
-        <img src="${IMG}${b.img}" alt="">
+        <img src="${IMG}${b.img}" alt="" loading="lazy">
         <strong>${esc(b.name)}</strong>
       </a>`).join("");
 
+    const railItems = LIVE_RAIL.items
+      .map((id) => itemById(LIVE_RAIL.store, id))
+      .filter(Boolean);
+    const rail = `
+      <section class="rail-section" aria-label="${esc(LIVE_RAIL.title)}">
+        <div class="rail-head">
+          <h2>${esc(LIVE_RAIL.title)}</h2>
+          <a href="#/store/${LIVE_RAIL.store}">More ${ICON("chevron")}</a>
+        </div>
+        <div class="rail-row">${railItems.map((it) => `
+          <a class="rail-card" href="#/product/${LIVE_RAIL.store}/${it.id}">
+            <img src="${IMG}${it.img}" alt="${esc(it.name)}" loading="lazy">
+            <span class="rail-name">${esc(it.name)}</span>
+            <span class="rail-price"><strong>${usd(it.price)}</strong>${it.original ? `<s>${usd(it.original)}</s>` : ""}</span>
+          </a>`).join("")}</div>
+      </section>`;
+
     return `
       <div class="wrap" data-page="home">
-        <section class="hero" aria-label="Promotions">
-          <div class="banner-carousel">${[...BANNERS, ...BANNERS].slice(0, 5).map(bannerHTML).join("")}</div>
-        </section>
+        <section class="promo-row" aria-label="Offers">${promos}</section>
 
         <section aria-label="Categories">
           <div class="cat-row">${categories}</div>
@@ -279,6 +298,8 @@
         <section aria-label="Popular brands">
           <div class="brand-grid">${brands}</div>
         </section>
+
+        ${rail}
 
         <section>
           <div class="tab-line" role="tablist" id="homeTabs">
@@ -327,6 +348,7 @@
     const needle = q.toLowerCase();
     const stores = needle ? STORES.filter((s) =>
       s.name.toLowerCase().includes(needle) || s.tag.toLowerCase().includes(needle) ||
+      (s.cats || []).some((c) => c.toLowerCase().includes(needle)) ||
       s.items.some((i) => i.name.toLowerCase().includes(needle))) : [];
     const dishes = needle ? STORES.flatMap((s) => s.items
       .filter((i) => i.name.toLowerCase().includes(needle))
@@ -380,14 +402,16 @@
     const store = storeById(id);
     if (!store) return notFoundView("Store not found");
 
-    const groups = groupItems(store);
+    const groups = store.groups
+      ? store.groups.map((g) => ({ ...g, items: g.items.map((id) => store.items.find((i) => i.id === id)).filter(Boolean) }))
+      : groupItems(store);
     const itemsHTML = (items) => items.filter(Boolean).map((item) => `
       <article class="item-card">
         <img class="thumb" src="${IMG}${item.img}" alt="${esc(item.name)}" loading="lazy">
         <div class="body">
           <h3><a href="#/product/${store.id}/${item.id}">${esc(item.name)}</a></h3>
           <p class="desc">${esc(item.desc)}</p>
-          <span class="sold">${item.sold}+ sold</span>
+          <span class="sold">${item.sold == null ? "" : item.sold + "+ sold"}</span>
           <div class="priceline">
             <span class="price">${usd(item.price)}</span>
             ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
@@ -562,7 +586,7 @@
             <h1>${esc(item.name)}</h1>
             <div class="meta-line">
               <span class="tag">${esc(item.badge || "Popular")}</span>
-              <span>${item.sold}+ sold</span>
+              ${item.sold == null ? "" : `<span>${item.sold}+ sold</span>`}
               <span>${esc(store.name)}</span>
             </div>
             <div class="priceline" style="margin-top:.7rem;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap">
@@ -598,7 +622,7 @@
             <div class="big">${store.rating}</div>
             <div>
               <div class="stars">${Array.from({ length: 5 }, () => ICON("star")).join("")}</div>
-              <div class="sub">${store.reviews} store reviews · ${item.sold}+ sold</div>
+              <div class="sub">${store.reviews} store reviews${item.sold == null ? "" : ` · ${item.sold}+ sold`}</div>
             </div>
           </div>
           <div class="section-head"><h2>Item reviews</h2><a href="#/store/${store.id}">See all reviews</a></div>
