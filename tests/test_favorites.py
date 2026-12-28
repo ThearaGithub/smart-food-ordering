@@ -1,5 +1,5 @@
 def test_favorite_button_shows_on_each_menu_card(client):
-    page = client.get("/")
+    page = client.get("/menu")
     assert page.status_code == 200
     assert page.text.count('action="/favorites/toggle"') == 16
     assert "fav-btn" in page.text
@@ -7,7 +7,7 @@ def test_favorite_button_shows_on_each_menu_card(client):
 
 def test_toggle_adds_and_removes_a_favorite(client):
     client.post("/favorites/toggle", data={"item_id": 1, "next": "/"}, follow_redirects=True)
-    menu = client.get("/").text
+    menu = client.get("/menu").text
     assert 'class="topbar-icon is-active"' in menu
     assert 'icon-pill">1<' in menu
     assert 'class="fav-btn is-active"' in menu
@@ -18,7 +18,7 @@ def test_toggle_adds_and_removes_a_favorite(client):
     assert "Your favorites" in favs.text
 
     client.post("/favorites/toggle", data={"item_id": 1, "next": "/"}, follow_redirects=True)
-    assert 'icon-pill">1<' not in client.get("/").text
+    assert 'icon-pill">1<' not in client.get("/menu").text
     assert "No favorites yet" in client.get("/favorites").text
 
 
@@ -44,7 +44,7 @@ def test_toggle_with_fetch_header_returns_json_and_keeps_page(client):
         follow_redirects=False,
     )
     assert again.json() == {"active": False, "count": 0}
-    assert "/static/js/favorites.js" in client.get("/").text
+    assert "/static/js/favorites.js" in client.get("/menu").text
 
 
 def test_toggle_unknown_item_returns_404(client):

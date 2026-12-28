@@ -118,7 +118,7 @@
   <aside class="menu-aside" aria-label="Filters">
     <h2 class="filters-title">Filters</h2>
 
-    <form class="sortbar" method="get" action="/">
+    <form class="sortbar" method="get" action="/menu">
       {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
       {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
       <fieldset class="sort-list">
@@ -141,13 +141,13 @@
         <li>
           <a class="filter-link {% if not active_category %}active{% endif %}"
              {% if not active_category %}aria-current="page"{% endif %}
-             href="/?sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">All</a>
+             href="/menu?sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">All</a>
         </li>
         {% for c in categories %}
           <li>
             <a class="filter-link cat-{{ c|lower }} {% if active_category == c %}active{% endif %}"
                {% if active_category == c %}aria-current="page"{% endif %}
-               href="/?category={{ c }}&amp;sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
+               href="/menu?category={{ c }}&amp;sort={{ sort }}{% if q %}&amp;q={{ q }}{% endif %}">{{ c }}</a>
           </li>
         {% endfor %}
       </ul>
@@ -155,7 +155,7 @@
   </aside>
   <section class="menu-results">
     {% if not items %}
-      <p class="empty">Nothing matches that search. <a href="/">Clear filters</a></p>
+      <p class="empty">Nothing matches that search. <a href="/menu">Clear filters</a></p>
     {% else %}
       <div class="grid">
         {% for item in items %}

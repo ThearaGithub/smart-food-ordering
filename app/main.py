@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -115,6 +115,13 @@ app.add_middleware(
     https_only=config.https_only(),
 )
 app.mount("/static", StaticFiles(directory=str(ROOT / "app" / "static")), name="static")
+# The WOWNOW-style storefront in app/wownow/ is the public home page at "/".
+# Its index.html loads css/, js/ and assets/ relative to the root, so each
+# folder is mounted at the matching top-level path.
+WOWNOW_DIR = ROOT / "app" / "wownow"
+app.mount("/assets", StaticFiles(directory=str(WOWNOW_DIR / "assets")), name="wownow-assets")
+app.mount("/css", StaticFiles(directory=str(WOWNOW_DIR / "css")), name="wownow-css")
+app.mount("/js", StaticFiles(directory=str(WOWNOW_DIR / "js")), name="wownow-js")
 templates = Jinja2Templates(directory=str(ROOT / "app" / "templates"))
 
 
@@ -197,7 +204,7 @@ def require_role(request: Request, role: str) -> None:
 
 def safe_next(target: str) -> str:
     """Only follow local paths, never an absolute URL."""
-    return target if target.startswith("/") and not target.startswith("//") else "/"
+    return target if target.startswith("/") and not target.startswith("//") else "/menu"
 
 
 def get_csrf_token(request: Request) -> str:
@@ -375,7 +382,7 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 
 @app.get("/login")
-def login_page(request: Request, tab: str = "sms", next: str = "/"):
+def login_page(request: Request, tab: str = "sms", next: str = "/menu"):
     mode = "password" if tab in ("password", "signup") else "sms"
     return page(request, "login.html", mode=mode, next=safe_next(next))
 
@@ -416,7 +423,7 @@ def send_sms_code(conn, normalized: str) -> tuple[bool | None, str]:
 def sms_request(
     request: Request,
     phone: str = Form(""),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -469,7 +476,7 @@ def sms_verify(
     request: Request,
     phone: str = Form(""),
     code: str = Form(""),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -501,7 +508,7 @@ def login_submit(
     request: Request,
     phone: str = Form(""),
     password: str = Form(""),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -539,7 +546,7 @@ def login_submit(
 
 
 @app.get("/reset")
-def reset_page(request: Request, next: str = "/"):
+def reset_page(request: Request, next: str = "/menu"):
     return page(request, "reset.html", step="phone", next=safe_next(next))
 
 
@@ -547,7 +554,7 @@ def reset_page(request: Request, next: str = "/"):
 def reset_request(
     request: Request,
     phone: str = Form(""),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -590,7 +597,7 @@ def reset_verify(
     code: str = Form(""),
     password: str = Form(""),
     confirm: str = Form(""),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -646,6 +653,12 @@ def logout(request: Request, csrf: str = Form("", alias="_csrf")):
 
 
 @app.get("/")
+def home():
+    """Public home page: the WOWNOW-style desktop storefront (static demo)."""
+    return FileResponse(WOWNOW_DIR / "index.html")
+
+
+@app.get("/menu")
 def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
     if sort not in db.SORTS:
         sort = "relevance"
@@ -675,7 +688,7 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
             {
                 "label": label,
                 "image": f"/static/img/All_Dishes/{filename}",
-                "href": "/?" + urlencode(params),
+                "href": "/menu?" + urlencode(params),
                 "active": active_tile == key,
             }
         )
@@ -769,7 +782,7 @@ def item_review_add(
 def favorites_toggle(
     request: Request,
     item_id: int = Form(...),
-    next: str = Form("/"),
+    next: str = Form("/menu"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -826,7 +839,7 @@ def cart_add(
     save_cart(request, cart)
     if request.headers.get("x-requested-with") == "fetch":
         return JSONResponse({"count": sum(cart.values()), "item_id": item_id})
-    return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
+    return RedirectResponse(request.headers.get("referer", "/menu"), status_code=303)
 
 
 @app.get("/cart")

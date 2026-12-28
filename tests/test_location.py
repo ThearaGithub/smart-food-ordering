@@ -1,5 +1,5 @@
 def test_topbar_has_location_menu(client):
-    page = client.get("/")
+    page = client.get("/menu")
     assert page.status_code == 200
     assert "data-location-menu" in page.text
     assert "Use your location" in page.text
