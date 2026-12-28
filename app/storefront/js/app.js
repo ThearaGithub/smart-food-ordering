@@ -18,6 +18,7 @@
 
   const usd = (cents) => "$" + (cents / 100).toFixed(2);
   const khr = (cents) => "KHR " + Math.round((cents / 100) * KHR_RATE).toLocaleString("en-US");
+  const kcal = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " kcal";
 
   /* ---------------- state ---------------- */
   const defaults = {
@@ -31,6 +32,8 @@
     recent: [],
     voucher: "",
     promo: true,
+    calorieGoal: 2000,
+    theme: null,
   };
 
   let state = load();
@@ -47,10 +50,51 @@
     paintChrome();
   }
 
+  function effectiveTheme() {
+    if (state.theme === "dark" || state.theme === "light") return state.theme;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme() {
+    const theme = effectiveTheme();
+    document.documentElement.dataset.theme = theme;
+    const btn = $("#themeBtn");
+    if (btn) {
+      btn.innerHTML = `<svg class="ico"><use href="#i-${theme === "dark" ? "sun" : "moon"}"/></svg>`;
+      btn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+      btn.setAttribute("aria-label", btn.title);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#0f1115" : "#fc2040";
+  }
+
   function storeById(id) { return STORES.find((s) => s.id === id); }
   function itemById(storeId, itemId) {
     const s = storeById(storeId);
     return s && s.items.find((i) => i.id === itemId);
+  }
+  function itemCalories(item) { return Math.max(0, Number(item && item.calories) || 0); }
+  function kcalLabel(item) { return itemCalories(item) ? kcal(itemCalories(item)) : "Non-food"; }
+  function lineCalories(line) {
+    const item = itemById(line.storeId, line.itemId);
+    return item ? itemCalories(item) * line.qty : 0;
+  }
+  function cartCalories() { return state.cart.reduce((n, l) => n + lineCalories(l), 0); }
+  function mealTip(total, goal) {
+    const left = goal - total;
+    if (!total) return "Add dishes to see how the order fits your daily goal.";
+    if (left < 0) return "This order goes over your daily goal. Share a dish or swap a drink for water.";
+    if (left > goal * 0.5) return "Light so far. Add fruit or a main if you are still hungry.";
+    return "Balanced choice. Pair it with water and a short walk after eating.";
+  }
+  function orderCalories(order) {
+    if (order.totalCalories != null) return order.totalCalories;
+    return order.items.reduce((n, i) => {
+      if (i.calories != null) return n + i.calories * i.qty;
+      const s = storeById(i.storeId);
+      const it = s && s.items.find((x) => x.name === i.name);
+      return n + itemCalories(it) * i.qty;
+    }, 0);
   }
 
   /* ---------------- cart ---------------- */
@@ -104,6 +148,7 @@
 
   /* ---------------- chrome ---------------- */
   function paintChrome() {
+    applyTheme();
     const n = cartCount();
     const badge = $("#cartBadge");
     if (badge) { badge.textContent = n; badge.hidden = n === 0; }
@@ -194,6 +239,7 @@
     paintChrome();
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
     bindView();
+    updateToTop();
     if ($('[data-page="home"]')) startCarousel();
   }
 
@@ -287,9 +333,23 @@
           </a>`).join("")}</div>
       </section>`;
 
+    const banners = BANNERS.map((b) => `
+      <a class="banner-card" href="#/store/${b.store}">
+        <img src="${IMG}${b.img}" alt="${esc(b.title)}" loading="lazy">
+        <span class="banner-copy"><strong>${esc(b.title)}</strong><small>${esc(b.sub)}</small></span>
+      </a>`).join("");
+
     return `
       <div class="wrap" data-page="home">
         <section class="promo-row" aria-label="Offers">${promos}</section>
+
+        <section class="hero-row" aria-label="Featured deals">${banners}</section>
+
+        <div class="trust-strip">
+          <span>${ICON("flame")}Calorie counter on every dish</span>
+          <span>${ICON("bike")}Free delivery deals</span>
+          <span>${ICON("clock")}Fast local delivery</span>
+        </div>
 
         <section aria-label="Categories">
           <div class="cat-row">${categories}</div>
@@ -344,41 +404,83 @@
   }
 
   function searchView(qs) {
-    const q = (new URLSearchParams(qs || "").get("q") || "").trim();
+    const params = new URLSearchParams(qs || "");
+    const q = (params.get("q") || "").trim();
+    const sort = params.get("sort") || "relevance";
     const needle = q.toLowerCase();
-    const stores = needle ? STORES.filter((s) =>
-      s.name.toLowerCase().includes(needle) || s.tag.toLowerCase().includes(needle) ||
-      (s.cats || []).some((c) => c.toLowerCase().includes(needle)) ||
-      s.items.some((i) => i.name.toLowerCase().includes(needle))) : [];
-    const dishes = needle ? STORES.flatMap((s) => s.items
-      .filter((i) => i.name.toLowerCase().includes(needle))
+    const matches = (text) => String(text || "").toLowerCase().includes(needle);
+    const storeMatch = (s) => matches(s.name) || matches(s.tag) || (s.cats || []).some(matches)
+      || s.items.some((i) => matches(i.name + " " + i.desc));
+    let stores = needle ? STORES.filter(storeMatch) : [];
+    let dishes = needle ? STORES.flatMap((s) => s.items
+      .filter((i) => matches(i.name + " " + i.desc) || (s.cats || []).some(matches))
       .map((i) => ({ store: s, item: i }))) : [];
-
-    const results = q ? `
-      ${dishes.length ? `<section class="section"><div class="section-head"><h2>Dishes</h2><span class="chip" style="cursor:default">${dishes.length}</span></div>
-        <div class="suggest">${dishes.slice(0, 8).map(({ store, item }) => `
-          <a href="#/product/${store.id}/${item.id}">
-            <img src="${IMG}${item.img}" alt="">
-            <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)}</small></div>
-            <span class="price">${usd(item.price)}</span>
-          </a>`).join("")}</div></section>` : ""}
-      <section class="section">
-        <div class="section-head"><h2>Stores</h2><span class="chip" style="cursor:default">${stores.length} found</span></div>
-        ${stores.length ? `<div class="store-grid">${stores.map(storeCard).join("")}</div>`
-          : `<div class="empty-state">${ICON("search")}<h2>No stores match "${esc(q)}"</h2><p>Try a dish name like "noodles", "pizza" or "coffee".</p><a class="btn btn-primary" href="#/home">Back to home</a></div>`}
-      </section>` : `
-      <section class="section">
-        <div class="section-head"><h2>Recent searches</h2></div>
-        <div class="chip-row">${(state.recent.length ? state.recent : ["noodles", "pizza", "coffee"]).map((r) => `<button class="chip" data-recent="${esc(r)}">${esc(r)}</button>`).join("")}</div>
-        <div class="section-head" style="margin-top:1.2rem"><h2>Browse by category</h2></div>
-        <div class="store-grid">${STORES.slice(0, 6).map(storeCard).join("")}</div>
-      </section>`;
+    const sorters = {
+      rating: (a, b) => b.rating - a.rating,
+      fast: (a, b) => a.minutes - b.minutes,
+      near: (a, b) => a.km - b.km,
+      cheap: (a, b) => Math.min(...a.items.map((i) => i.price)) - Math.min(...b.items.map((i) => i.price)),
+    };
+    if (sorters[sort]) {
+      stores = stores.slice().sort(sorters[sort]);
+      dishes = dishes.slice().sort((a, b) => sort === "rating" ? b.store.rating - a.store.rating
+        : sort === "fast" ? a.store.minutes - b.store.minutes
+        : sort === "near" ? a.store.km - b.store.km
+        : a.item.price - b.item.price);
+    }
+    const catChips = CATEGORY_SHORTCUTS.map((c) => `
+      <a class="chip ${c.name.toLowerCase() === needle ? "active" : ""}" href="#/search?q=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`).join("");
 
     setTimeout(() => {
       $$("[data-recent]").forEach((b) => b.addEventListener("click", () => {
         location.hash = "#/search?q=" + encodeURIComponent(b.dataset.recent);
       }));
+      const sel = $("#sortSel");
+      if (sel) sel.addEventListener("change", () => {
+        const next = new URLSearchParams();
+        if (q) next.set("q", q);
+        if (sel.value !== "relevance") next.set("sort", sel.value);
+        const qsNext = next.toString();
+        location.hash = "#/search" + (qsNext ? "?" + qsNext : "");
+      });
     });
+
+    const results = q ? `
+      <div class="result-tools">
+        <div class="chip-row">${catChips}</div>
+        <label class="sort-wrap">Sort
+          <select id="sortSel" class="sort-select" aria-label="Sort results">
+            <option value="relevance"${sort === "relevance" ? " selected" : ""}>Relevance</option>
+            <option value="rating"${sort === "rating" ? " selected" : ""}>Top rated</option>
+            <option value="fast"${sort === "fast" ? " selected" : ""}>Fastest</option>
+            <option value="near"${sort === "near" ? " selected" : ""}>Nearest</option>
+            <option value="cheap"${sort === "cheap" ? " selected" : ""}>Lowest price</option>
+          </select>
+        </label>
+      </div>
+      ${dishes.length ? `<section class="section"><div class="section-head"><h2>Dishes</h2><span class="chip" style="cursor:default">${dishes.length}</span></div>
+        <div class="suggest">${dishes.slice(0, 8).map(({ store, item }) => `
+          <a href="#/product/${store.id}/${item.id}">
+            <img src="${IMG}${item.img}" alt="">
+            <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)} · ${kcalLabel(item)}</small></div>
+            <span class="price">${usd(item.price)}</span>
+          </a>`).join("")}</div></section>` : ""}
+      <section class="section">
+        <div class="section-head"><h2>Stores</h2><span class="chip" style="cursor:default">${stores.length} found</span></div>
+        ${stores.length ? `<div class="store-grid">${stores.map(storeCard).join("")}</div>`
+          : `<div class="empty-state">${ICON("search")}<h2>No stores match "${esc(q)}"</h2><p>Try a dish name like "noodles", "pizza" or "coffee", or pick a category above.</p><a class="btn btn-primary" href="#/home">Back to home</a></div>`}
+      </section>` : `
+      <section class="section">
+        <div class="section-head"><h2>Recent searches</h2></div>
+        <div class="chip-row">${(state.recent.length ? state.recent : ["noodles", "pizza", "coffee"]).map((r) => `<button class="chip" data-recent="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+        <div class="section-head" style="margin-top:1.2rem"><h2>Browse by category</h2></div>
+        <div class="chip-row">${CATEGORY_SHORTCUTS.map((c) => {
+          const count = STORES.filter((store) => (store.cats || []).includes(c.name)).length;
+          return `<a class="chip" href="#/search?q=${encodeURIComponent(c.name)}">${esc(c.name)} <b>${count}</b></a>`;
+        }).join("")}</div>
+        <div class="section-head" style="margin-top:1.2rem"><h2>Popular stores</h2></div>
+        <div class="store-grid">${STORES.slice().sort((a, b) => b.rating - a.rating).slice(0, 6).map(storeCard).join("")}</div>
+      </section>`;
 
     return `
       <div class="wrap" data-page="search">
@@ -390,11 +492,12 @@
   }
 
   function groupItems(store) {
+    const names = store.sectionNames || ["Bestsellers", "Mains", "Sides", "Drinks"];
     return [
-      { id: "best", name: "Bestsellers", items: [store.items[0]] },
-      { id: "mains", name: "Mains", items: store.items.slice(1, 3) },
-      { id: "sides", name: "Sides", items: [store.items[3]] },
-      { id: "drinks", name: "Drinks", items: [store.items[4]] },
+      { id: "best", name: names[0], items: [store.items[0]] },
+      { id: "mains", name: names[1], items: store.items.slice(1, 3) },
+      { id: "sides", name: names[2], items: [store.items[3]] },
+      { id: "drinks", name: names[3], items: [store.items[4]] },
     ];
   }
 
@@ -411,7 +514,10 @@
         <div class="body">
           <h3><a href="#/product/${store.id}/${item.id}">${esc(item.name)}</a></h3>
           <p class="desc">${esc(item.desc)}</p>
-          <span class="sold">${item.sold == null ? "" : item.sold + "+ sold"}</span>
+          <div class="item-meta">
+            <span class="sold">${item.sold == null ? "" : item.sold + "+ sold"}</span>
+            <span class="kcal-tag">${ICON("flame")}${kcalLabel(item)}</span>
+          </div>
           <div class="priceline">
             <span class="price">${usd(item.price)}</span>
             ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
@@ -508,7 +614,10 @@
     slot.innerHTML = count ? `
       <div class="cart-bar">
         <span class="cart-ico">${ICON("cart")}<span class="badge">${count}</span></span>
-        <div class="total"><strong>${usd(total)}</strong><small>${khr(total)}</small></div>
+        <div class="total"><strong>${usd(total)}</strong><small>${kcal(mine.reduce((n, l) => {
+          const it = itemById(l.storeId, l.itemId);
+          return n + (it ? itemCalories(it) * l.qty : 0);
+        }, 0))} · ${khr(total)}</small></div>
         <a class="btn btn-primary" href="#/cart">View cart</a>
       </div>` : "";
   }
@@ -589,6 +698,7 @@
               ${item.sold == null ? "" : `<span>${item.sold}+ sold</span>`}
               <span>${esc(store.name)}</span>
             </div>
+            <div class="kcal-banner">${ICON("flame")}<strong id="prodKcal">${kcalLabel(item)}</strong><span>per serving</span></div>
             <div class="priceline" style="margin-top:.7rem;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap">
               <span class="price" id="prodPrice">${usd(unitPrice(item, productSel))}</span>
               ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
@@ -611,6 +721,7 @@
               <div class="price-block">
                 <span class="price" id="prodTotal">${usd(unitPrice(item, productSel))}</span>
                 <div class="khr" id="prodTotalKhr">${khr(unitPrice(item, productSel))}</div>
+                <div class="khr" id="prodTotalKcal">${kcal(itemCalories(item))}</div>
               </div>
               <button class="btn btn-primary btn-lg" id="prodAdd">Add to cart</button>
             </div>
@@ -638,6 +749,9 @@
     $("#prodKhr").textContent = khr(unit);
     $("#prodTotal").textContent = usd(unit * qty);
     $("#prodTotalKhr").textContent = khr(unit * qty);
+    const per = itemCalories(item);
+    $("#prodKcal").textContent = per ? kcal(per) : "Non-food";
+    $("#prodTotalKcal").textContent = per ? kcal(per * qty) : "Non-food";
   }
 
   function cartLinesHTML() {
@@ -653,6 +767,7 @@
           <div>
             <h3>${esc(item.name)}</h3>
             <div class="opts">${esc(store.name)}${opts ? " · " + esc(opts) : ""}</div>
+            <div class="line-kcal">${ICON("flame")}${kcal(lineCalories(line))}</div>
             <div class="line-foot">
               <div class="stepper">
                 <button data-cart-minus="${index}" aria-label="Decrease">${ICON("minus")}</button>
@@ -686,6 +801,42 @@
       state.cart.splice(Number(b.dataset.cartRemove), 1);
       save(); render();
     }));
+    const setGoal = (value) => {
+      const g = Math.round(Number(value) || 2000);
+      state.calorieGoal = Math.max(500, Math.min(6000, g));
+      save(); render(); toast(`Daily goal set to ${state.calorieGoal} kcal`);
+    };
+    $$("[data-goal]").forEach((b) => b.addEventListener("click", () => setGoal(b.dataset.goal)));
+    const applyGoal = $("#goalApply");
+    if (applyGoal) applyGoal.addEventListener("click", () => setGoal($("#goalInput").value));
+  }
+
+  function calorieCardHTML() {
+    const total = cartCalories();
+    const goal = Math.max(500, Math.min(6000, Number(state.calorieGoal) || 2000));
+    const left = goal - total;
+    const pct = Math.min(100, Math.round((total / goal) * 100));
+    return `
+      <section class="calorie-card${left < 0 ? " over" : ""}" aria-label="Calorie counter">
+        <div class="calorie-head">
+          <h2>${ICON("flame")}Calorie counter</h2>
+          <strong>${kcal(total)}</strong>
+        </div>
+        <div class="calorie-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${total}" aria-label="Calories in cart"><i style="width:${pct}%"></i></div>
+        <div class="calorie-scale"><span>0</span><span>Goal ${kcal(goal)}</span></div>
+        <p class="calorie-status">${left >= 0 ? `${kcal(left)} left today` : `${kcal(-left)} over your daily goal`}</p>
+        <div class="goal-row">
+          <button type="button" class="chip${goal === 1500 ? " active" : ""}" data-goal="1500">Light 1500</button>
+          <button type="button" class="chip${goal === 2000 ? " active" : ""}" data-goal="2000">Normal 2000</button>
+          <button type="button" class="chip${goal === 2500 ? " active" : ""}" data-goal="2500">High 2500</button>
+        </div>
+        <div class="goal-custom">
+          <label for="goalInput">Daily target</label>
+          <input id="goalInput" type="number" min="500" max="6000" step="50" value="${goal}">
+          <button class="btn btn-ghost btn-sm" id="goalApply" type="button">Apply</button>
+        </div>
+        <p class="meal-tip">${esc(mealTip(total, goal))}</p>
+      </section>`;
   }
 
   function cartView() {
@@ -708,15 +859,18 @@
         <h1 style="font-size:1.5rem;letter-spacing:-.03em;margin-bottom:.8rem">Your cart <span style="color:var(--muted);font-size:.9rem;font-weight:600">(${cartCount()} item${cartCount() === 1 ? "" : "s"})</span></h1>
         <div class="cart-layout">
           <div class="cart-list">${cartLinesHTML()}</div>
-          <aside class="summary">
-            <h2>Order summary</h2>
-            <div class="sum-row"><span>Subtotal</span><span>${usd(cartSubtotal())}</span></div>
-            <div class="sum-row"><span>Delivery fee</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
-            ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
-            <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
-            <div class="sum-row" style="padding-top:.1rem"><span class="khr">${khr(cartTotal())}</span><span class="khr">1 USD = ${KHR_RATE} KHR</span></div>
-            <a class="btn btn-primary btn-block btn-lg" href="#/checkout">Checkout</a>
-            <p class="mini-note">Totals are recalculated on the server in the original app; here they are recalculated from the catalogue.</p>
+          <aside class="cart-side">
+            ${calorieCardHTML()}
+            <div class="summary">
+              <h2>Order summary</h2>
+              <div class="sum-row"><span>Subtotal</span><span>${usd(cartSubtotal())}</span></div>
+              <div class="sum-row"><span>Delivery fee</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
+              ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
+              <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
+              <div class="sum-row" style="padding-top:.1rem"><span class="khr">${khr(cartTotal())}</span><span class="khr">1 USD = ${KHR_RATE} KHR</span></div>
+              <a class="btn btn-primary btn-block btn-lg" href="#/checkout">Checkout</a>
+              <p class="mini-note">Totals are recalculated on the server in the original app; here they are recalculated from the catalogue.</p>
+            </div>
           </aside>
         </div>
       </div>`;
@@ -784,6 +938,7 @@
               return `<div class="sum-row"><span>${line.qty} × ${esc(item.name)}</span><span>${usd(unitPrice(item, line.choices) * line.qty)}</span></div>`;
             }).join("")}
             <div class="sum-row" style="border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.5rem"><span>Delivery</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
+            <div class="sum-row kcal-row"><span>Calories</span><span>${kcal(cartCalories())} of ${kcal(state.calorieGoal)}</span></div>
             ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
             <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
             <div class="sum-row"><span class="khr">${khr(cartTotal())}</span><span></span></div>
@@ -804,11 +959,14 @@
     const payment = ($$('input[name="pay"]').find((i) => i.checked) || {}).value || "cash";
     const note = $("#coNote").value.trim();
     const when = $("#coTime").value;
+    const totalCalories = cartCalories();
+    const calorieGoal = state.calorieGoal;
     const items = state.cart.map((line) => {
       const item = itemById(line.storeId, line.itemId);
       return {
         name: item.name, img: item.img, qty: line.qty,
         unit: unitPrice(item, line.choices),
+        calories: itemCalories(item),
         options: choiceList(item, line.choices).map((c) => c.name),
         storeId: line.storeId,
       };
@@ -821,6 +979,7 @@
       fee: deliveryFee(),
       discount: discount(),
       total: cartTotal(),
+      totalCalories, calorieGoal,
       name, phone, address, payment, note, when,
       status: "preparing",
     };
@@ -871,6 +1030,7 @@
               </div>
               <div class="order-foot">
                 <span class="price">${usd(o.total)}</span>
+                <span class="order-kcal">${ICON("flame")}${kcal(orderCalories(o))}</span>
                 <div style="display:flex;gap:.5rem">
                   <a class="btn btn-ghost btn-sm" href="#/order/${o.id}">View</a>
                   <button class="btn btn-soft btn-sm" data-reorder="${o.id}">Reorder</button>
@@ -920,10 +1080,11 @@
           ${order.items.map((i) => `
             <div class="sum-row" style="align-items:center">
               <span style="display:flex;gap:.6rem;align-items:center"><img src="${IMG}${i.img}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"> <span>${i.qty} × ${esc(i.name)}${i.options.length ? `<small style="display:block;color:var(--muted)">${esc(i.options.join(" · "))}</small>` : ""}</span></span>
-              <span>${usd(i.unit * i.qty)}</span>
+              <span>${usd(i.unit * i.qty)} · ${kcal(i.calories != null ? i.calories * i.qty : itemCalories((storeById(i.storeId) || { items: [] }).items.find((x) => x.name === i.name)) * i.qty)}</span>
             </div>`).join("")}
           <div class="sum-row"><span>Subtotal</span><span>${usd(order.subtotal)}</span></div>
           <div class="sum-row"><span>Delivery</span><span>${order.fee === 0 ? '<span class="free">Free</span>' : usd(order.fee)}</span></div>
+          <div class="sum-row kcal-row"><span>Total calories</span><span>${kcal(orderCalories(order))}${order.calorieGoal ? ` of ${kcal(order.calorieGoal)} goal` : ""}</span></div>
           ${order.discount ? `<div class="sum-row"><span>Voucher</span><span class="free">-${usd(order.discount)}</span></div>` : ""}
           <div class="sum-row total"><span>Total paid</span><span>${usd(order.total)}</span></div>
         </div>
@@ -1091,6 +1252,19 @@
     toast(state.lang === "en" ? "Language: English" : "Language: ខ្មែរ");
     render();
   });
+
+  $("#themeBtn").addEventListener("click", () => {
+    state.theme = effectiveTheme() === "dark" ? "light" : "dark";
+    save();
+    toast(state.theme === "dark" ? "Dark mode on" : "Light mode on");
+  });
+
+  const toTop = $("#toTop");
+  function updateToTop() {
+    if (toTop) toTop.classList.toggle("show", window.scrollY > 320);
+  }
+  window.addEventListener("scroll", updateToTop, { passive: true });
+  if (toTop) toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
   $("#promoClose").addEventListener("click", () => {
     state.promo = false;

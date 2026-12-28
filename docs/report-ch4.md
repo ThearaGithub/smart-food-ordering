@@ -146,11 +146,11 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1231 statements, 66 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1262 statements, 67 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **165 tests, 165 passed** (`python -m pytest -o addopts=""`), about
+Test suite: **166 tests, 166 passed** (`python -m pytest -o addopts=""`), about
 20 seconds. CI runs the same suite, a coverage gate at 80 %, then starts the app
 and curls `/`, on every push and pull request.
 

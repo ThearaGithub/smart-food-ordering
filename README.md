@@ -32,10 +32,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-165 passed
+166 passed
 
 $ python -m pytest --cov=app
-TOTAL    1231 stmts    66 miss    95%
+TOTAL    1262 stmts    67 miss    95%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -92,7 +92,7 @@ instead; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 165 tests
+python -m pytest                # 166 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -100,7 +100,10 @@ python -m pytest --cov=app      # with coverage
 
 - **Home page** - `/` is the desktop storefront from `app/storefront/`: offer
   tiles, 20 category shortcuts, the "Lunch Must-Haves" dish rail and the store
-  list, laid out for desktop. It is a static demo; the ordering app is `/menu`.
+  list, laid out for desktop. It has a calorie counter (per dish, per dish page,
+  in the cart with a daily goal and meal tip), a dark mode switch, a Home button,
+  a Back-to-top button and light CSS motion. It is a static demo; the ordering
+  app is `/menu`.
 - **Menu** - 16 dishes by category, search by name or tag, calorie badge on every
   item, and a photo per dish (openly licensed, credited in
   `app/static/img/dishes/CREDITS.md`). Sticky navigation shows the live cart count.
@@ -128,8 +131,9 @@ python -m pytest --cov=app      # with coverage
   carries a CSRF token; SMS requests and failed logins are rate limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
   admin; a code dies after five wrong guesses; SMS codes live for 5 minutes.
-- **Admin** - recent orders across customers, order status control and a hide/show
-  toggle per dish.
+- **Admin** - a dashboard with totals (orders, revenue, calories sold, live menu
+  items, reviews), top dishes, recent orders with status control, a hide/show
+  toggle per dish and review moderation.
 - **Owner and delivery** - an owner edits its restaurant profile and dishes, hides
   its own dishes and moves their orders to `preparing` or `on the way`; a delivery
   account lists `on the way` orders and marks them `delivered`.
@@ -145,7 +149,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 165 tests, 95% line coverage |
+| Tests | pytest + httpx TestClient, 166 tests, 95% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -176,7 +180,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               165 tests over routes, config and the scripts
+tests/               166 tests over routes, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status

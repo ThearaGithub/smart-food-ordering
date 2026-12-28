@@ -117,7 +117,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 165 tests, 95% coverage (1231 statements, 66 missed), suite about 20 seconds. |
+| **Notes** | Current state: 166 tests, 95% coverage (1262 statements, 67 missed), suite about 20 seconds. |
 
 #### NF-MT-02 (NFR-05) - Normalised data
 

@@ -107,7 +107,7 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `165 passed`, coverage `95%`, in under 30 seconds.
+**Expected:** `166 passed`, coverage `95%`, in under 30 seconds.
 
 > "One hundred and sixty-five tests, 95% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that

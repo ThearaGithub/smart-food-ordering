@@ -992,6 +992,77 @@ def set_availability(conn: Connection, item_id: int, available: bool) -> None:
     conn.execute("UPDATE items SET available = ? WHERE id = ?", (1 if available else 0, item_id))
     invalidate_menu_cache()
 
+
+def admin_summary(conn: Connection) -> dict[str, Any]:
+    """Totals for the admin dashboard (orders, money, calories, menu, reviews)."""
+    orders = conn.execute(
+        "SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue_cents,"
+        " COALESCE(SUM(total_calories), 0) AS calories FROM orders"
+    ).fetchone()
+    items = conn.execute(
+        "SELECT COUNT(*) AS total,"
+        " COALESCE(SUM(CASE WHEN available = 1 THEN 1 ELSE 0 END), 0) AS available"
+        " FROM items"
+    ).fetchone()
+    reviews = conn.execute(
+        "SELECT COUNT(*) AS count, COALESCE(AVG(rating), 0) AS average FROM reviews"
+    ).fetchone()
+    statuses = conn.execute(
+        "SELECT status, COUNT(*) AS count FROM orders GROUP BY status"
+    ).fetchall()
+    return {
+        "orders": orders["orders"],
+        "revenue_cents": orders["revenue_cents"],
+        "calories": orders["calories"],
+        "menu_items": items["total"],
+        "available_items": items["available"],
+        "reviews": reviews["count"],
+        "average_rating": round(float(reviews["average"] or 0), 1),
+        "statuses": {row["status"]: row["count"] for row in statuses},
+    }
+
+
+def admin_top_items(conn: Connection, limit: int = 6) -> list[Row]:
+    """Best-selling dishes by quantity, with money and calories sold."""
+    return conn.execute(
+        "SELECT i.id, i.name, i.category, SUM(oi.quantity) AS quantity,"
+        " SUM(oi.quantity * oi.unit_price_cents) AS revenue_cents,"
+        " SUM(oi.quantity * oi.unit_calories) AS calories"
+        " FROM order_items oi JOIN items i ON i.id = oi.item_id"
+        " GROUP BY i.id, i.name, i.category ORDER BY quantity DESC, i.name LIMIT ?",
+        (limit,),
+    ).fetchall()
+
+
+def admin_reviews(conn: Connection, limit: int = 12) -> list[Row]:
+    """Newest reviews for moderation, with dish and reviewer names."""
+    return conn.execute(
+        "SELECT r.*, u.username AS reviewer, i.name AS item_name FROM reviews r"
+        " JOIN users u ON u.id = r.user_id JOIN items i ON i.id = r.item_id"
+        " ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+
+
+def delete_review(conn: Connection, review_id: int) -> bool:
+    """Remove one review and recalculate the dish rating."""
+    row = conn.execute(
+        "SELECT item_id FROM reviews WHERE id = ?", (review_id,)
+    ).fetchone()
+    if row is None:
+        return False
+    conn.execute("DELETE FROM reviews WHERE id = ?", (review_id,))
+    left = conn.execute(
+        "SELECT COUNT(*) AS n FROM reviews WHERE item_id = ?", (row["item_id"],)
+    ).fetchone()
+    if left is not None and left["n"]:
+        refresh_item_rating(conn, row["item_id"])
+    else:
+        conn.execute(
+            "UPDATE items SET rating_tenths = 45 WHERE id = ?", (row["item_id"],)
+        )
+    return True
+
 # --- restaurant profile and owner dishes (FR-43 to FR-45) ------------------
 
 def all_restaurants(conn: Connection) -> list[Row]:
