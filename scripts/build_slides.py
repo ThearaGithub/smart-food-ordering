@@ -191,7 +191,7 @@ def main() -> int:
     frs, nfrs = requirements_count()
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H
-    total = 15
+    total = 16
 
     # 1 - title
     s = slide(prs, WALNUT)
@@ -264,6 +264,16 @@ def main() -> int:
         (16, "Banner: real photo beside a 3D model of the same dish - decoration only, fails back to the photo"),
         (14, "Drag to spin, or it cycles every 5.5 s"),
     ])
+
+    # 5b - orders and admin
+    s = slide(prs)
+    header(s, "Orders and admin dashboard", "SCREENS")
+    picture(s, SHOTS / "orders-list.png", Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.3))
+    picture(s, SHOTS / "admin-dashboard.png", Inches(6.8), Inches(1.8), Inches(5.6), Inches(4.3))
+    text(s, Inches(0.9), Inches(6.2), Inches(5.6), Inches(0.5),
+         "Orders list: status badge, kcal total & Order again", size=12, color=MUTED)
+    text(s, Inches(6.8), Inches(6.2), Inches(5.6), Inches(0.5),
+         "Admin: live KPIs, order pipeline, status controls & menu toggle", size=12, color=MUTED)
 
     # 6 - calorie counter
     s = slide(prs)
