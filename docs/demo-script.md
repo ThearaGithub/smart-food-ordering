@@ -105,9 +105,9 @@ Switch to the terminal:
 python -m pytest -o addopts="" --cov=app
 ```
 
-**Expected:** `154 passed`, coverage `96%`, about 90 seconds.
+**Expected:** `164 passed`, coverage `95%`, about 90 seconds.
 
-> "One hundred and fifty-four tests, 96% coverage, and CI fails the build below 80%. The whole flow is
+> "One hundred and sixty-four tests, 95% coverage, and CI fails the build below 80%. The whole flow is
 > traceable: every requirement is in the traceability matrix with the test that
 > covers it."
 
@@ -182,6 +182,6 @@ If time is short, cut §6 and §8; never cut §3, §4 or §7.
 - **"Is it secure?"** Passwords are PBKDF2 hashes, the signed cookie cannot be
   forged, totals are server-side, the admin screen checks the role, and the secret
   comes from the environment.
-- **"What happens with 100 dishes and 10 000 orders?"** SQLite and the current
-  co-occurrence query need a managed database and an index review; that is stated
-  as future work, not claimed as already solved.
+- **"What happens with 100 dishes and 10 000 orders?"** The deployed app uses
+  Supabase PostgreSQL, but the co-occurrence query still needs an index review at
+  that size; that is stated as future work, not claimed as already solved.

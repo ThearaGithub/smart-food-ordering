@@ -709,3 +709,24 @@ footer {
 
 .delivery-order { margin: 0 0 1.5rem; }
 .delivery-order h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+
+/* --- restaurant owner profile and dish editor (FR-43 to FR-45) ----------- */
+
+.owner-form {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: .7rem 1rem; margin: 1rem 0 1.6rem; padding: 1rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.owner-form label {
+  display: flex; flex-direction: column; gap: .25rem;
+  font-size: .85rem; font-weight: 600; color: var(--muted);
+}
+.owner-form .full { grid-column: 1 / -1; }
+.owner-form input, .owner-form select, .owner-form textarea {
+  width: 100%; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit;
+}
+.owner-form input:focus, .owner-form select:focus, .owner-form textarea:focus {
+  outline: 2px solid var(--accent-soft); border-color: var(--accent);
+}
+.owner-form button { justify-self: start; align-self: end; }

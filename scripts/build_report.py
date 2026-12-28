@@ -39,7 +39,7 @@ Food ordering on a small campus menu demands two things a paper menu cannot give
 a suggestion worth taking, and the energy cost of the order before it is placed.
 This project designs, builds, tests, measures and deploys a web application that
 provides both inside a single ordering flow. The system is a server-rendered
-FastAPI application over SQLite, with the cart held in a signed session cookie,
+FastAPI application over PostgreSQL (Supabase) with SQLite for tests, with the cart held in a signed session cookie,
 prices and calories stored as integers, and totals recomputed from the database at
 checkout so that a client cannot forge them. The recommendation blends three
 signals - co-occurrence in past orders, tag overlap with the customer's own
@@ -48,7 +48,7 @@ suggestion carries one readable reason, with explicit fallbacks so the area is
 never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
 rather than assertion: 42 functional and 10 non-functional requirements
-implemented and traced, 154 automated tests at 96% line coverage with a coverage
+implemented and traced, 164 automated tests at 95% line coverage with a coverage
 gate in continuous integration, a measured p95 response time of 6.1 ms at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single
@@ -420,7 +420,7 @@ def preliminary_pages(doc, figures, tables):
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(12)
     set_font(p.add_run("Keywords: "), size=12, bold=True)
-    set_font(p.add_run("recommender system; calorie counter; FastAPI; SQLite; "
+    set_font(p.add_run("recommender system; calorie counter; FastAPI; PostgreSQL; SQLite; "
                        "continuous integration; System Usability Scale"), size=12)
 
     add_page_break(doc)

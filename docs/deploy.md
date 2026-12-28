@@ -70,20 +70,31 @@ There is also a **UAT smoke** workflow (Actions → UAT smoke → Run workflow) 
 runs the same acceptance test in CI, so the deploy is verified by a machine and
 the run is recorded rather than trusted to a screenshot.
 
-## 4. Upgrade the UAT with a real database (only if the project continues)
+## 4. Use Supabase PostgreSQL (persistent database)
 
-The free plan's disk is ephemeral: every deploy or restart rebuilds and re-seeds
-`data/food-uat.db`, so orders placed during a review disappear afterwards. That is
-acceptable for a demo and it is documented rather than hidden. A persisted UAT
-would need Render Postgres plus a repository swap in `app/db.py`; the queries are
-all plain SQL behind `db.*`, so that change stays in one module.
+Without a database URL, the free plan's disk is ephemeral: every deploy or restart
+rebuilds and re-seeds `data/food-uat.db`. To keep data in Supabase PostgreSQL:
+
+1. In the Supabase dashboard open **Connect -> Connection string**. Copy the
+   **Session pooler** or **Direct** URL. It includes the database password.
+2. Add it to the Render service as `DATABASE_URL` (Environment tab), or set it
+   locally in the shell. Never commit it. `render.yaml` declares the variable with
+   `sync: false` so the dashboard asks for the value.
+3. Start the app or redeploy. `db.init_db()` creates the tables and the demo seed
+   on the first start against that database.
+4. Check `GET /health` for `"database":"ok"` and run
+   `python scripts/smoke_uat.py --url <url>`.
+
+`pytest` always uses SQLite: `tests/conftest.py` removes `DATABASE_URL` before the
+app is imported, so tests never touch the Supabase data. The SQL in `app/db.py`
+runs on both backends through one small wrapper.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Build fails on `pip install` | Python version drift | `PYTHON_VERSION` is pinned in `render.yaml`; bump it there, not in the dashboard |
-| Service is Live but `/health` returns 503 | database file cannot be opened (read-only or missing directory) | check the Render log for the `health check failed` line; `data/` is created by `db.connect()` on first use |
+| Service is Live but `/health` returns 503 | database cannot be reached (bad `DATABASE_URL` or unwritable SQLite directory) | check the Render log for the `health check failed` line; check the Supabase connection string, or the local `data/` directory |
 | Order page 404 after checkout | instance restarted between the POST and the GET (ephemeral disk) | re-run the smoke test; nothing to fix on the free plan |
 | Monitor job turns red once, then green | free instance woke from sleep | `--retries 2 --retry-delay 20` in the workflow already covers a normal cold start |
 | `env` in `/health` is `dev` | `FOOD_ENV` missing | it is set in `render.yaml`; check the service's Environment tab after a manual edit |

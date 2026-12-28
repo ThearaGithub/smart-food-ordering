@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Edit {{ item.name }}{% else %}Add a dish{% endif %} &middot; Smart Food Ordering{% endblock %}
+
+{% block content %}
+<p class="back"><a href="/owner">&larr; Back to {{ restaurant.name }}</a></p>
+<h1>{% if item %}Edit {{ item.name }}{% else %}Add a dish{% endif %}</h1>
+<p class="desc">{{ restaurant.name }}</p>
+{% if error %}<p class="auth-error">{{ error }}</p>{% endif %}
+
+<form class="owner-form" method="post" action="{{ action }}">
+  {% include "_csrf.html" %}
+  <label>Dish name
+    <input name="name" value="{{ values.name }}" required maxlength="80">
+  </label>
+  <label>Category
+    <input name="category" value="{{ values.category }}" list="category-list" required maxlength="40">
+  </label>
+  <datalist id="category-list">
+    {% for category in categories %}<option value="{{ category }}">{% endfor %}
+  </datalist>
+  <label>Price (USD)
+    <input name="price" value="{{ values.price }}" inputmode="decimal" required placeholder="5.50">
+  </label>
+  <label>Calories (kcal)
+    <input type="number" name="calories" min="0" max="5000" value="{{ values.calories }}" required>
+  </label>
+  <label>Delivery time (min)
+    <input type="number" name="delivery_mins" min="1" max="240" value="{{ values.delivery_mins }}" required>
+  </label>
+  <label>Distance (km)
+    <input type="number" name="distance_km" min="0" max="100" step="0.1" value="{{ values.distance_km }}" required>
+  </label>
+  <label class="full">Description
+    <textarea name="description" rows="3" maxlength="300">{{ values.description }}</textarea>
+  </label>
+  <label>Tags (comma separated)
+    <input name="tags" value="{{ values.tags }}" maxlength="120" placeholder="curry,fish">
+  </label>
+  <label>Dish photo
+    <select name="image">
+      {% for path in images %}
+        <option value="{{ path }}"{% if values.image == path %} selected{% endif %}>{{ path.split('/')[-1] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="primary">{% if item %}Save dish{% else %}Add dish{% endif %}</button>
+</form>
+{% endblock %}

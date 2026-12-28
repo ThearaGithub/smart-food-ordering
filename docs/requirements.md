@@ -50,6 +50,9 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-40 | A signed-in customer sees a Recommended for you row on the menu home page, with the reason for each suggestion. The row hides when a search or category filter is on. | Should |
 | FR-41 | A restaurant owner account sees only its own restaurant: its dishes, a hide/show control for those dishes, and the orders that contain them. The owner can set the order status to preparing or on the way. Other accounts get 403, and other restaurants' dishes and orders get 404. | Should |
 | FR-42 | A delivery account sees the orders with status on the way, with the customer, address, phone and lines. The delivery account marks one delivered, which moves the status to delivered. A customer or owner gets 403, and an order that is not on the way cannot be marked delivered. | Should |
+| FR-43 | A restaurant owner can edit the restaurant profile: name, cuisine, profile photo, delivery time and distance. The change shows on the menu strip, and the owner's other pages use the new values. Other accounts get 403. | Should |
+| FR-44 | A restaurant owner can add a dish for sale to its own restaurant with name, category, description, price, calories, tags, photo, delivery time and distance. The new dish appears on the menu, and bad input is rejected with a message. | Should |
+| FR-45 | A restaurant owner can edit the details of a dish that belongs to its own restaurant. Another restaurant's dish gets 404, and other accounts get 403. | Should |
 
 ## Non-functional requirements
 
@@ -73,18 +76,21 @@ stored with the order; no money moves), real delivery tracking (the admin, the
 owner or the delivery account changes the order status by hand, FR-36, FR-41 and
 FR-42), and password reset by email (the SMS reset in FR-30 is the available
 path). Accounts, login and the admin, owner and delivery roles are in scope as
-FR-20, FR-21, FR-41 and FR-42.
+FR-20, FR-21 and FR-41 to FR-45.
 
 ## Decisions
 
-- **FastAPI + Jinja templates + SQLite.** One language, one process, no build
-  step for the grader to reproduce; SQLite needs no server, and the schema is
-  small enough to show in the report.
+- **FastAPI + Jinja templates + PostgreSQL (Supabase), with SQLite for tests.**
+  One language, one process, no build step for the grader to reproduce. The
+  deployed app stores data in Supabase PostgreSQL through the `DATABASE_URL`
+  setting; when it is unset (local demo and `pytest`) the same SQL runs on a local
+  SQLite file. No ORM, and the schema stays small enough to show in the report.
 - **Thin accounts, not a full identity system.** A `users` table with PBKDF2
   hashes and four roles (`customer`, `admin`, `owner`, `delivery`) covers FR-20,
-  FR-21, FR-41 and FR-42. The owner and delivery demo accounts are seeded like the
+  FR-21 and FR-41 to FR-45. The owner and delivery demo accounts are seeded like the
   admin account (`owner` / `owner123`, `delivery` / `delivery123`), and the owner
-  is linked to the demo restaurant Khmer Kitchen. Restaurant ownership is a
+  is linked to the demo restaurant Khmer Kitchen, whose profile and dishes the
+  owner can edit and add to. Restaurant ownership is a
   `restaurants` table with `items.restaurant_id`; an order belongs to a restaurant
   when it contains one of that restaurant's dishes. The account identifier is the phone
   number; SMS codes use Sent when credentials are set, and a local demo mode shows

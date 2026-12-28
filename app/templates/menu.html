@@ -59,9 +59,9 @@
           <h3>{{ r.name }}</h3>
           <p class="restaurant-meta">
             <span>{{ r.cuisine }}</span>
-            <span class="rating">&#9733; {{ r.rating }}</span>
-            <span>{{ r.mins }} min</span>
-            <span>{{ r.km }}</span>
+            <span class="rating">&#9733; {{ r.rating_tenths | rating }}</span>
+            <span>{{ r.delivery_mins }} min</span>
+            <span>{{ r.distance_m | distance }}</span>
           </p>
         </div>
       </article>

@@ -8,10 +8,11 @@ separate. Never edit those, and never carry their Docker or Vault rules in here.
 
 Project Practicum I, Group 06: a food ordering system whose two graded features are
 **personalised recommendation** and a **calorie counter**. Stack is decided and
-defended in `docs/requirements.md`: FastAPI + Jinja2 + SQLite, cart in Starlette's
-signed cookie, pytest with httpx `TestClient`. Do not add a frontend build step, an
-ORM or a database server without group agreement; report Chapter 3 has to justify
-the choice.
+defended in `docs/requirements.md`: FastAPI + Jinja2, cart in Starlette's signed
+cookie, pytest with httpx `TestClient`. The database is Supabase PostgreSQL when
+`DATABASE_URL` is set, and SQLite otherwise (local dev and tests). Do not add a
+frontend build step or an ORM without group agreement; report Chapter 3 has to
+justify the choice.
 
 Entrypoints:
 
@@ -21,15 +22,18 @@ Entrypoints:
 - `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, the
   PBKDF2 password helpers (`hash_password` / `verify_password`), favorites and
   the auth-event throttle helpers, and the `ensure_restaurants` / `ensure_staff`
-  helpers that add new demo rows to an existing database on every start.
+  demo-row helpers. `connect()` returns SQLite by default, or a `PgConnection`
+  wrapper around psycopg when `DATABASE_URL` is set; both run the same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
+  is empty, so a renamed restaurant is not re-created on restart).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
 - `app/sms.py`: phone normalization, 6-digit code generation and Sent SMS sending.
   Without `SENT_API_KEY`/`SENT_PROJECT_ID` it runs in demo mode: the code is
   logged and shown on the login page.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: 13 page templates plus `base.html` and
+- `app/templates/`, `app/static/style.css`: 14 page templates plus `base.html` and
   the `_csrf.html` partial, one stylesheet. `owner.html` is the restaurant owner
-  page and `delivery.html` the delivery page (FR-41, FR-42). `login.html` holds both
+  page, `owner_item.html` the owner dish add/edit form (FR-43 to FR-45), and
+  `delivery.html` the delivery page (FR-42). `login.html` holds both
   tabs: Log in by SMS (phone then code) and
   Log in by password (phone or username, and password). `reset.html` sets or resets a
   password after an SMS code. `_csrf.html` is the hidden token included in every
@@ -53,9 +57,10 @@ Entrypoints:
   for the heart and Add-to-cart forms. They POST with fetch so the page stays
   still (no jump to top), then update the top bar badges in place. Without
   JavaScript the forms still submit and redirect.
-- Demo-only UI data lives in `app/main.py`: `RESTAURANTS` (the menu strip, FR-29)
-  and the `sold` Jinja filter (rounds down to tens, adds `+`, FR-28). Both are
-  fixed per dish, not stored in the database.
+- Demo-only UI data lives in `app/main.py`: the `sold` Jinja filter (rounds down
+  to tens, adds `+`, FR-28). The menu restaurant strip (FR-29) reads the
+  `restaurants` table through `db.all_restaurants()`, so an owner profile edit
+  shows there too.
 
 ## Commands
 
@@ -64,8 +69,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 154 tests, must stay green
-python -m pytest --cov=app           # 996 statements, 35 missed, 96%; CI fails below 80%
+python -m pytest                     # 164 tests, must stay green
+python -m pytest --cov=app           # 1210 statements, 66 missed, 95%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -88,10 +93,16 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   `python -m pytest -o addopts="" tests/test_cart.py::test_remove_item` for one test.
 - Nothing loads `.env` (no `python-dotenv`). Export real variables; `.env.example` is
   documentation only.
-- One database file per stage: `data/food-dev.db`, `food-uat.db`, `food-prod.db`,
-  gitignored. `init_db()` runs on every start: it seeds only when `items` is empty,
-  keeps existing data and applies `_migrate()`. Render's free plan has no disk, so UAT
-  re-seeds on every deploy or restart. Never commit a database, `SECRET_KEY` or `.env`.
+- Two storage backends, one SQL API. With `DATABASE_URL` set (Supabase
+  PostgreSQL) `connect()` uses psycopg; unset means SQLite. `DATABASE_URL` is a
+  secret: keep it in the host's environment, never in git or chat. It must be the
+  Postgres connection string from Supabase (Connect -> Connection string, Session
+  pooler or Direct); the publishable key only opens the REST API and cannot run SQL.
+  `init_db()` creates the tables on the first start against an empty database. SQLite is still
+  the local fallback: one file per stage, `data/food-dev.db`, `food-uat.db`,
+  `food-prod.db`, gitignored. `init_db()` runs on every start: it seeds only when
+  `items` is empty, keeps existing data and applies `_migrate()`. Never commit a
+  database, `DATABASE_URL`, `SECRET_KEY` or `.env`.
 - The agent shell is **Git Bash on Windows** (`C:\Program Files\Git\bin\bash.exe`),
   so use POSIX syntax and forward slashes. Export env vars with `FOOD_ENV=uat
   SECRET_KEY=x python ...` in bash; PowerShell uses `$env:FOOD_ENV="uat"`. Kill a
@@ -111,7 +122,8 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   `requirements.txt`, install into the existing venv yourself; otherwise the launcher
   keeps serving with the old packages.
 - The suite needs no network or external services; each fixture builds a temporary
-  SQLite database.
+  SQLite database. `tests/conftest.py` removes `DATABASE_URL` before importing
+  `app`, so a test run never touches Supabase, even when the variable is exported.
 - `run.bat` stays ASCII with CRLF.
 
 ## The submitted documents
@@ -136,7 +148,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 ## Sources of truth
 
-- **Requirements:** `docs/requirements.md` (FR-01...FR-42, NFR-01...NFR-10). Add the
+- **Requirements:** `docs/requirements.md` (FR-01...FR-45, NFR-01...NFR-10). Add the
   requirement there first, then code, then a row in `docs/rtm.md`. The course
   templates are filled in `docs/requirements-fr.md` and `docs/requirements-nfr.md`;
   `scripts/build_requirements_docs.py` renders them to
@@ -186,11 +198,17 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **Latency comes from `X-Response-Time-ms`** (middleware). Never quote a client-side
   wall clock as the app's response time; that mistake is written up in
   `docs/performance.md`.
+- **Keep SQL valid on both backends.** `PgConnection` translates `?` to `%s`, so
+  write `?` placeholders only. Use `RETURNING id` (never `.lastrowid`),
+  `ON CONFLICT ... DO NOTHING` (never `INSERT OR IGNORE`), `db._columns()` for
+  column checks (never `PRAGMA table_info`), and no `executescript`. `LIKE` is
+  case-sensitive in PostgreSQL, so search uses `LOWER(...) LIKE LOWER(?)`. After
+  a backend change, run the SQLite suite, then smoke-test against Supabase.
 - **`FOOD_ENV` and `SECRET_KEY` are read at import time** (`main.py` builds the
   middleware on import). `tests/conftest.py` sets `FOOD_DB`/`SECRET_KEY` to a temp
-  directory before importing `app`, and each fixture re-seeds with
-  `db.init_db(force=True)`; tests never touch `data/*.db`. Monkeypatch these before
-  that import.
+  directory and removes `DATABASE_URL` before importing `app`, and each fixture
+  re-seeds with `db.init_db(force=True)`; tests never touch `data/*.db` or Supabase.
+  Monkeypatch these before that import.
 - **`prefers-reduced-motion` is true on this machine.** Headless Chrome and any
   Windows box with animations off report `reduce`, so the banner does not spin or
   auto-advance. That is correct: do not hard-code motion on. The carousel advance is
@@ -203,7 +221,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders`, `/admin`,
   `/owner` and `/delivery`
   require an account, and guests are redirected to `/login` (including on POST, so
-  a guest Add still opens the login page). `/favorites` and the favorite hearts are
+  a guest Add still opens the login page). The middleware reads
+  `PROTECTED_PREFIXES` in `app/main.py`; add any new private prefix there.
+  `/favorites` and the favorite hearts are
   public; for a signed-in account favorites live in the `favorites` table, and for
   a guest in the session cookie under `favorites` (merged into the table on login).
   The gate middleware (`require_login`) is registered **before** `SessionMiddleware`
@@ -220,6 +240,24 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   `OWNER_PASSWORD` (default `owner` / `owner123`) and `DELIVERY_USERNAME` /
   `DELIVERY_PASSWORD` (default `delivery` / `delivery123`); the owner is linked
   to Khmer Kitchen when no restaurant has an owner. A customer gets 403 on both pages.
+  The owner edits the restaurant profile at `/owner/profile` and adds or edits its
+  own dishes at `/owner/items/new` and `/owner/items/{id}/edit` (FR-43 to FR-45),
+  and hides or shows one of its dishes with `/owner/items/{id}/availability`.
+  The photo must be a file under `app/static/img/dishes/`; prices come in as USD
+  text (`parse_price_cents`) and distance as km text (`parse_distance_m`), and
+  both become integer cents and metres. A new dish starts at `rating_tenths = 0`
+  and `available = 1`, add and edit call `invalidate_menu_cache()`, and another
+  restaurant's dish gets 404.
+- **Promo codes and order statuses are whitelists.** `PROMO_CODES` in
+  `app/main.py` holds the demo codes only (`WOW5` = $0.50 off, `SAVE10` = 10% off;
+  the discount never exceeds the subtotal). `db.ORDER_STATUSES` is `placed`,
+  `preparing`, `on the way`, `delivered`; `db.OWNER_STATUSES` is `preparing`,
+  `on the way` only. Admin can set any order status.
+- **One review per account per dish.** `db.save_review` upserts on
+  `(user_id, item_id)`; the rating must be 1-5 stars, comments are trimmed to 300
+  characters and public names are masked with the `mask` filter.
+  `db.refresh_item_rating` rewrites `items.rating_tenths` to the review average,
+  so seeded ratings change once reviews exist.
 - **Every POST route calls `check_csrf`** and every POST form includes
   `_csrf.html`; tests send the token as the `X-CSRF-Token` header (the middleware
   echoes the session token on every response, and `tests/conftest.py` sets the
@@ -290,7 +328,7 @@ the report, and do not point the FastAPI app at it.
 
 ## Status: do not overclaim
 
-Delivered: FR-01...FR-42 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
+Delivered: FR-01...FR-45 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
 generated 53-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
@@ -306,18 +344,17 @@ and rate-limit hardening as FR-30 to FR-34; a demo promo code at checkout, admin
 order status, a sticky phone cart bar, dish reviews with an average rating,
 calorie goal presets with a meal tip and a Recommended for you row on the home
 page as FR-35 to FR-40; a restaurant owner role with its own restaurant page
-and a delivery role with an on-the-way list as FR-41 and FR-42. Keep those rows
-and the tests in step
-when the flows change. The generated `.docx` and `.pptx` were rebuilt after FR-24 to FR-34 (129 tests,
-97% coverage, 34 FRs) and the DOCX table of contents was updated in Word; they do
-not yet include FR-35 to FR-42, and neither do `docs/requirements-fr.docx` and
-`docs/requirements-nfr.docx`. Rerun `build_report.py`, `build_slides.py` and
+and a delivery role with an on-the-way list as FR-41 and FR-42; the owner profile
+editor and owner dish add/edit forms as FR-43 to FR-45. Keep those rows and the
+tests in step when the flows change. The generated report, slides and requirements
+`.docx` files do not yet include FR-35 to FR-45. Rerun `build_report.py`, `build_slides.py` and
 `build_requirements_docs.py`, then update the DOCX TOC field.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).
 The free plan re-seeds the database on every deploy or restart, so never promise a
-demo order survives.
+demo order survives. Storage can use Supabase PostgreSQL through `DATABASE_URL`
+(psycopg); without that variable the app uses the SQLite files above.
 
 Missing, and each one is scored. Never state that these exist:
 

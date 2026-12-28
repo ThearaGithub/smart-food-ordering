@@ -9,10 +9,37 @@
 </p>
 <p class="warn">Restaurant owner account. You see only the dishes and orders of this restaurant.</p>
 
+<h2>Restaurant profile</h2>
+{% if profile_error %}<p class="auth-error">{{ profile_error }}</p>{% endif %}
+<form class="owner-form" method="post" action="/owner/profile">
+  {% include "_csrf.html" %}
+  <label>Restaurant name
+    <input name="name" value="{{ profile_values.name }}" required maxlength="80">
+  </label>
+  <label>Cuisine
+    <input name="cuisine" value="{{ profile_values.cuisine }}" required maxlength="40">
+  </label>
+  <label>Profile photo
+    <select name="image">
+      {% for path in images %}
+        <option value="{{ path }}"{% if profile_values.image == path %} selected{% endif %}>{{ path.split('/')[-1] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Delivery time (min)
+    <input type="number" name="delivery_mins" min="1" max="240" value="{{ profile_values.delivery_mins }}" required>
+  </label>
+  <label>Distance (km)
+    <input type="number" name="distance_km" min="0" max="100" step="0.1" value="{{ profile_values.distance_km }}" required>
+  </label>
+  <button type="submit" class="primary">Save profile</button>
+</form>
+
 <h2>Your dishes</h2>
+<p><a class="btn-link primary" href="/owner/items/new">Add a dish</a></p>
 <table class="table">
   <thead>
-    <tr><th>Dish</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th></tr>
+    <tr><th>Dish</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th><th>Edit</th></tr>
   </thead>
   <tbody>
     {% for item in items %}
@@ -30,6 +57,7 @@
             </button>
           </form>
         </td>
+        <td><a class="btn-link" href="/owner/items/{{ item.id }}/edit">Edit</a></td>
       </tr>
     {% endfor %}
   </tbody>

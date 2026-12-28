@@ -63,7 +63,7 @@ browser ──HTTP──► uvicorn ──► FastAPI app
                                 ├── routes (app/main.py)
                                 ├── templates (Jinja2) ──► HTML
                                 ├── recommendation (app/recommend.py)
-                                ├── SQLite via sqlite3 (app/db.py)
+                                ├── PostgreSQL via psycopg / SQLite (app/db.py)
                                 └── config from environment (app/config.py)
 ```
 
@@ -271,8 +271,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 154 tests run in about 90 seconds, fast enough to run before every commit.
-- Coverage of `app/` is **96%** (996 statements, 35 missed) and CI fails below 80%
+- 164 tests run in about 90 seconds, fast enough to run before every commit.
+- Coverage of `app/` is **95%** (1210 statements, 66 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -340,8 +340,8 @@ administered tasks would not be evidence (§2.3.2).
 |---|---|---|
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
-| Data | SQLite via the `sqlite3` module | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 154 tests, 96% coverage |
+| Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 164 tests, 95% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |
@@ -350,9 +350,9 @@ administered tasks would not be evidence (§2.3.2).
 
 Stated here so Chapter 5 does not have to introduce them as surprises:
 
-1. **Single-machine SQLite.** Correct for the workload, unsuitable for multiple
-   writers across hosts (NFR-10 keeps the door open, but no managed database is
-   deployed).
+1. **One database, two backends.** Supabase PostgreSQL serves the deployed app;
+   SQLite serves local development and tests. The SQL stays in the common subset,
+   so database-specific tuning is not used.
 2. **Local accounts with SMS recovery only.** Password reset and login lockout
    are built (FR-30, FR-34), but both use the phone number and SMS codes; there is
    no email channel and no second factor, so recovery depends on access to the

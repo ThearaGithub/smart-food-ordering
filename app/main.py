@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 import secrets
-import sqlite3
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -20,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import config, db, recommend, sms
 
 ROOT = Path(__file__).resolve().parent.parent
+IMAGES_DIR = ROOT / "app" / "static" / "img" / "dishes"
 DEFAULT_TARGET = 2000
 
 logger = logging.getLogger("smartfood")
@@ -37,18 +38,6 @@ app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
 
 #: Browsing is public; these prefixes need an account.
 PROTECTED_PREFIXES = ("/cart", "/checkout", "/payment", "/orders", "/admin", "/owner", "/delivery")
-
-#: Demo restaurant strip on the menu page (FR-29). The dishes are seeded items.
-RESTAURANTS = [
-    {"name": "Khmer Kitchen", "cuisine": "Khmer", "rating": "4.8", "mins": 20, "km": "1.2 km", "image": "/static/img/dishes/fish-amok.jpg"},
-    {"name": "Lok Lak House", "cuisine": "Grill", "rating": "4.6", "mins": 15, "km": "0.8 km", "image": "/static/img/dishes/lok-lak-beef.jpg"},
-    {"name": "Noodle Corner", "cuisine": "Noodles", "rating": "4.7", "mins": 18, "km": "1.0 km", "image": "/static/img/dishes/kuy-teav.jpg"},
-    {"name": "Curry Garden", "cuisine": "Curry", "rating": "4.5", "mins": 25, "km": "1.8 km", "image": "/static/img/dishes/khmer-red-curry.jpg"},
-    {"name": "Rolls & Salads", "cuisine": "Snacks", "rating": "4.4", "mins": 12, "km": "0.6 km", "image": "/static/img/dishes/fresh-spring-rolls.jpg"},
-    {"name": "Sweet Mango", "cuisine": "Desserts", "rating": "4.9", "mins": 22, "km": "1.5 km", "image": "/static/img/dishes/mango-sticky-rice.jpg"},
-    {"name": "Coffee & Tea", "cuisine": "Drinks", "rating": "4.6", "mins": 10, "km": "0.5 km", "image": "/static/img/dishes/cambodian-iced-coffee.jpg"},
-    {"name": "Chicken Rice Bar", "cuisine": "Rice", "rating": "4.5", "mins": 16, "km": "0.9 km", "image": "/static/img/dishes/grilled-chicken-rice.jpg"},
-]
 
 #: Payment methods offered on the payment page (FR-24). No real payment is taken.
 PAYMENT_METHODS = (
@@ -164,7 +153,7 @@ def current_user(request: Request) -> dict | None:
     }
 
 
-def start_session(request: Request, user: sqlite3.Row, customer_id: int) -> None:
+def start_session(request: Request, user: db.Row, customer_id: int) -> None:
     guest_favorites = request.session.get("favorites", [])
     request.session["user_id"] = int(user["id"])
     request.session["user_name"] = user["username"]
@@ -250,7 +239,7 @@ def health():
     try:
         with db.session() as conn:
             items = conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"]
-    except sqlite3.Error as exc:
+    except db.DB_ERRORS as exc:
         logger.error("health check failed: %s", exc)
         return JSONResponse(
             {"status": "degraded", "env": config.environment(), "database": "error"},
@@ -645,9 +634,10 @@ def logout(request: Request, csrf: str = Form("", alias="_csrf")):
 def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
     if sort not in db.SORTS:
         sort = "relevance"
-    recommendations: list[tuple[sqlite3.Row, str]] = []
+    recommendations: list[tuple[db.Row, str]] = []
     with db.session() as conn:
         items = db.list_items(conn, search=q.strip(), category=category, sort=sort)
+        restaurants = db.all_restaurants(conn)
         if not q.strip() and not category and request.session.get("customer_id"):
             recommendations = recommend.recommend(
                 conn,
@@ -662,7 +652,7 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
         q=q,
         active_category=category,
         sort=sort,
-        restaurants=RESTAURANTS,
+        restaurants=restaurants,
         recommendations=recommendations,
     )
 
@@ -1013,7 +1003,7 @@ def orders(request: Request):
     )
 
 
-def owned_order(request: Request, conn, order_id: int) -> tuple[sqlite3.Row, list[sqlite3.Row]]:
+def owned_order(request: Request, conn, order_id: int) -> tuple[db.Row, list[db.Row]]:
     """Read one order only when the session owns it (or is the admin)."""
     try:
         order, lines = db.order_with_lines(conn, order_id)
@@ -1110,10 +1100,56 @@ def admin_availability(
     return RedirectResponse("/admin", status_code=303)
 
 
-# --- restaurant owner (FR-41) ----------------------------------------------
+# --- restaurant owner (FR-41 to FR-45) -------------------------------------
 
 
-def owner_restaurant(request: Request, conn) -> sqlite3.Row:
+def dish_images(current: str = "") -> list[str]:
+    """Photo paths an owner can pick for a restaurant or a dish."""
+    paths = sorted(
+        f"/static/img/dishes/{path.name}"
+        for path in IMAGES_DIR.iterdir()
+        if path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+    )
+    if current and current not in paths:
+        paths.insert(0, current)
+    return paths
+
+
+def parse_int_range(text: str, low: int, high: int) -> int | None:
+    try:
+        value = int(str(text).strip())
+    except ValueError:
+        return None
+    return value if low <= value <= high else None
+
+
+def parse_price_cents(text: str) -> int | None:
+    """Dollars typed by an owner -> integer cents; None when invalid."""
+    try:
+        value = Decimal(str(text).strip()).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        return None
+    if value <= 0 or value > Decimal("1000"):
+        return None
+    return int(value * 100)
+
+
+def parse_distance_m(text: str) -> int | None:
+    """Kilometres typed by an owner -> integer metres; None when invalid."""
+    try:
+        value = Decimal(str(text).strip()) * 1000
+    except (InvalidOperation, ValueError):
+        return None
+    if value < 0 or value > Decimal("100000"):
+        return None
+    return int(value)
+
+
+def km_text(meters: int) -> str:
+    return f"{meters / 1000:.1f}"
+
+
+def owner_restaurant(request: Request, conn) -> db.Row:
     """The restaurant linked to the signed-in owner account."""
     user_id = request.session.get("user_id")
     restaurant = db.restaurant_for_owner(conn, int(user_id)) if user_id else None
@@ -1124,8 +1160,19 @@ def owner_restaurant(request: Request, conn) -> sqlite3.Row:
     return restaurant
 
 
-@app.get("/owner")
-def owner_home(request: Request):
+def restaurant_profile_values(restaurant: db.Row) -> dict[str, str]:
+    return {
+        "name": restaurant["name"],
+        "cuisine": restaurant["cuisine"],
+        "image": restaurant["image"],
+        "delivery_mins": str(restaurant["delivery_mins"]),
+        "distance_km": km_text(restaurant["distance_m"]),
+    }
+
+
+def render_owner(
+    request: Request, *, error: str = "", values: dict[str, str] | None = None
+):
     require_role(request, "owner")
     with db.session() as conn:
         restaurant = owner_restaurant(request, conn)
@@ -1142,7 +1189,255 @@ def owner_home(request: Request):
         items=items,
         orders=orders,
         owner_statuses=db.OWNER_STATUSES,
+        images=dish_images(restaurant["image"]),
+        profile_error=error,
+        profile_values=values or restaurant_profile_values(restaurant),
     )
+
+
+def item_form_values(
+    item: db.Row | None, restaurant: db.Row
+) -> dict[str, str]:
+    if item is None:
+        return {
+            "name": "",
+            "description": "",
+            "category": "",
+            "price": "",
+            "calories": "",
+            "tags": "",
+            "image": restaurant["image"],
+            "delivery_mins": str(restaurant["delivery_mins"]),
+            "distance_km": km_text(restaurant["distance_m"]),
+        }
+    return {
+        "name": item["name"],
+        "description": item["description"],
+        "category": item["category"],
+        "price": f"{item['price_cents'] / 100:.2f}",
+        "calories": str(item["calories"]),
+        "tags": item["tags"],
+        "image": item["image"],
+        "delivery_mins": str(item["delivery_mins"]),
+        "distance_km": km_text(item["distance_m"]),
+    }
+
+
+def render_owner_item(
+    request: Request,
+    restaurant: db.Row,
+    item: db.Row | None,
+    values: dict[str, str],
+    error: str = "",
+):
+    return page(
+        request,
+        "owner_item.html",
+        restaurant=restaurant,
+        item=item,
+        values=values,
+        error=error,
+        images=dish_images(values.get("image", "")),
+        categories=db.categories(),
+        action=f"/owner/items/{item['id']}/edit" if item else "/owner/items/new",
+    )
+
+
+def clean_item_form(
+    values: dict[str, str], existing_image: str = ""
+) -> tuple[dict[str, object] | None, str]:
+    """Validate the owner's dish form; return (clean fields, error message)."""
+    name = " ".join(values.get("name", "").split())[:80]
+    description = " ".join(values.get("description", "").split())[:300]
+    category = " ".join(values.get("category", "").split())[:40]
+    tags = ",".join(
+        part.strip().lower() for part in values.get("tags", "").split(",") if part.strip()
+    )[:120]
+    image = values.get("image", "")
+    price_cents = parse_price_cents(values.get("price", ""))
+    calories = parse_int_range(values.get("calories", ""), 0, 5000)
+    delivery_mins = parse_int_range(values.get("delivery_mins", ""), 1, 240)
+    distance_m = parse_distance_m(values.get("distance_km", ""))
+    if not name:
+        return None, "Enter a dish name."
+    if not category:
+        return None, "Enter a category."
+    if price_cents is None:
+        return None, "Enter a price between $0.01 and $1000."
+    if calories is None:
+        return None, "Enter calories from 0 to 5000."
+    if delivery_mins is None:
+        return None, "Enter delivery time from 1 to 240 minutes."
+    if distance_m is None:
+        return None, "Enter distance from 0 to 100 km."
+    if image not in dish_images(existing_image):
+        return None, "Choose a dish photo from the list."
+    return {
+        "name": name,
+        "description": description,
+        "category": category,
+        "price_cents": price_cents,
+        "calories": calories,
+        "tags": tags,
+        "image": image,
+        "delivery_mins": delivery_mins,
+        "distance_m": distance_m,
+    }, ""
+
+
+@app.get("/owner")
+def owner_home(request: Request):
+    return render_owner(request)
+
+
+@app.post("/owner/profile")
+def owner_profile(
+    request: Request,
+    name: str = Form(""),
+    cuisine: str = Form(""),
+    image: str = Form(""),
+    delivery_mins: str = Form(""),
+    distance_km: str = Form(""),
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_role(request, "owner")
+    values = {
+        "name": name,
+        "cuisine": cuisine,
+        "image": image,
+        "delivery_mins": delivery_mins,
+        "distance_km": distance_km,
+    }
+    error = ""
+    with db.session() as conn:
+        restaurant = owner_restaurant(request, conn)
+        restaurant_id = int(restaurant["id"])
+        clean_name = " ".join(name.split())[:80]
+        clean_cuisine = " ".join(cuisine.split())[:40]
+        mins = parse_int_range(delivery_mins, 1, 240)
+        distance_m = parse_distance_m(distance_km)
+        if not clean_name:
+            error = "Enter a restaurant name."
+        elif db.restaurant_name_taken(conn, clean_name, restaurant_id):
+            error = "Another restaurant already uses that name."
+        elif not clean_cuisine:
+            error = "Enter a cuisine."
+        elif image not in dish_images(restaurant["image"]):
+            error = "Choose a profile photo from the list."
+        elif mins is None:
+            error = "Enter delivery time from 1 to 240 minutes."
+        elif distance_m is None:
+            error = "Enter distance from 0 to 100 km."
+        else:
+            db.update_restaurant(
+                conn, restaurant_id, clean_name, clean_cuisine, image, mins, distance_m
+            )
+    if error:
+        return render_owner(request, error=error, values=values)
+    return RedirectResponse("/owner", status_code=303)
+
+
+@app.get("/owner/items/new")
+def owner_item_new(request: Request):
+    require_role(request, "owner")
+    with db.session() as conn:
+        restaurant = owner_restaurant(request, conn)
+    return render_owner_item(
+        request, restaurant, None, item_form_values(None, restaurant)
+    )
+
+
+@app.post("/owner/items/new")
+def owner_item_create(
+    request: Request,
+    name: str = Form(""),
+    description: str = Form(""),
+    category: str = Form(""),
+    price: str = Form(""),
+    calories: str = Form(""),
+    tags: str = Form(""),
+    image: str = Form(""),
+    delivery_mins: str = Form(""),
+    distance_km: str = Form(""),
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_role(request, "owner")
+    values = {
+        "name": name,
+        "description": description,
+        "category": category,
+        "price": price,
+        "calories": calories,
+        "tags": tags,
+        "image": image,
+        "delivery_mins": delivery_mins,
+        "distance_km": distance_km,
+    }
+    with db.session() as conn:
+        restaurant = owner_restaurant(request, conn)
+        clean, error = clean_item_form(values, restaurant["image"])
+        if clean is not None:
+            db.add_item(conn, int(restaurant["id"]), **clean)
+    if error:
+        return render_owner_item(request, restaurant, None, values, error)
+    return RedirectResponse("/owner", status_code=303)
+
+
+@app.get("/owner/items/{item_id}/edit")
+def owner_item_edit(request: Request, item_id: int):
+    require_role(request, "owner")
+    with db.session() as conn:
+        restaurant = owner_restaurant(request, conn)
+        if not db.item_in_restaurant(conn, item_id, int(restaurant["id"])):
+            raise HTTPException(status_code=404, detail="Dish not found")
+        item = db.get_item(conn, item_id)
+    return render_owner_item(
+        request, restaurant, item, item_form_values(item, restaurant)
+    )
+
+
+@app.post("/owner/items/{item_id}/edit")
+def owner_item_update(
+    request: Request,
+    item_id: int,
+    name: str = Form(""),
+    description: str = Form(""),
+    category: str = Form(""),
+    price: str = Form(""),
+    calories: str = Form(""),
+    tags: str = Form(""),
+    image: str = Form(""),
+    delivery_mins: str = Form(""),
+    distance_km: str = Form(""),
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_role(request, "owner")
+    values = {
+        "name": name,
+        "description": description,
+        "category": category,
+        "price": price,
+        "calories": calories,
+        "tags": tags,
+        "image": image,
+        "delivery_mins": delivery_mins,
+        "distance_km": distance_km,
+    }
+    with db.session() as conn:
+        restaurant = owner_restaurant(request, conn)
+        restaurant_id = int(restaurant["id"])
+        if not db.item_in_restaurant(conn, item_id, restaurant_id):
+            raise HTTPException(status_code=404, detail="Dish not found")
+        item = db.get_item(conn, item_id)
+        clean, error = clean_item_form(values, item["image"])
+        if clean is not None:
+            db.update_item(conn, item_id, restaurant_id, **clean)
+    if error:
+        return render_owner_item(request, restaurant, item, values, error)
+    return RedirectResponse("/owner", status_code=303)
 
 
 @app.post("/owner/items/{item_id}/availability")
@@ -1189,7 +1484,7 @@ def owner_order_status(
 # --- delivery (FR-42) ------------------------------------------------------
 
 
-def delivery_orders(conn) -> list[tuple[sqlite3.Row, list[sqlite3.Row]]]:
+def delivery_orders(conn) -> list[tuple[db.Row, list[db.Row]]]:
     """Orders marked 'on the way', with their lines."""
     pairs = []
     for order in db.orders_ready_for_delivery(conn):

@@ -17,7 +17,7 @@ badge - recommendations that cannot be explained are hard to demo or grade.
 
 from __future__ import annotations
 
-import sqlite3
+from .db import Connection, Row
 
 CART_MATCH = "ordered with your cart"
 HISTORY_MATCH = "from your history"
@@ -29,7 +29,7 @@ def _placeholders(values: list[int]) -> str:
 
 
 def co_occurrence_scores(
-    conn: sqlite3.Connection, item_ids: list[int]
+    conn: Connection, item_ids: list[int]
 ) -> dict[int, int]:
     """How many orders contained one of ``item_ids`` together with each candidate."""
     if not item_ids:
@@ -46,7 +46,7 @@ def co_occurrence_scores(
     return {int(row["item_id"]): int(row["score"]) for row in rows}
 
 
-def history_scores(conn: sqlite3.Connection, customer_id: int | None) -> dict[int, int]:
+def history_scores(conn: Connection, customer_id: int | None) -> dict[int, int]:
     """Tag overlap between the customer's past orders and the menu."""
     if not customer_id:
         return {}
@@ -81,7 +81,7 @@ def history_scores(conn: sqlite3.Connection, customer_id: int | None) -> dict[in
     return scores
 
 
-def popularity_scores(conn: sqlite3.Connection) -> dict[int, int]:
+def popularity_scores(conn: Connection) -> dict[int, int]:
     rows = conn.execute(
         "SELECT oi.item_id AS item_id, SUM(oi.quantity) AS score FROM order_items oi"
         " JOIN items i ON i.id = oi.item_id WHERE i.available = 1 GROUP BY oi.item_id"
@@ -90,12 +90,12 @@ def popularity_scores(conn: sqlite3.Connection) -> dict[int, int]:
 
 
 def recommend(
-    conn: sqlite3.Connection,
+    conn: Connection,
     *,
     cart_ids: list[int] | None = None,
     customer_id: int | None = None,
     limit: int = 4,
-) -> list[tuple[sqlite3.Row, str]]:
+) -> list[tuple[Row, str]]:
     """Return ``[(item_row, reason)]`` of at most ``limit`` suggestions."""
     cart_ids = [int(i) for i in (cart_ids or [])]
     exclude = set(cart_ids)
@@ -122,7 +122,7 @@ def recommend(
         offer(item_id, score * 0.01, POPULAR)
 
     ranked = sorted(scores.items(), key=lambda kv: (-kv[1][0], kv[0]))
-    results: list[tuple[sqlite3.Row, str]] = []
+    results: list[tuple[Row, str]] = []
     for item_id, (_, reason) in ranked:
         item = conn.execute(
             "SELECT * FROM items WHERE id = ? AND available = 1", (item_id,)

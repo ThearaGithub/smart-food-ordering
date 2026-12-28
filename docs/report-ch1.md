@@ -71,7 +71,7 @@ the whole order, with evidence that it works.
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 154 tests, 96% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 164 tests, 95% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
@@ -127,8 +127,8 @@ pull request whose CI run had to pass before merge, and the deployed UAT instanc
 was re-checked after every merge that touched the application.
 
 The architecture is deliberately the smallest one that satisfies the requirements:
-FastAPI with Jinja templates, SQLite for storage, and a signed cookie for the
-session cart. There is no frontend build step and no ORM, so the whole system can
+FastAPI with Jinja templates, PostgreSQL on Supabase (SQLite for tests) for
+storage, and a signed cookie for the session cart. There is no frontend build step and no ORM, so the whole system can
 be read, reproduced and explained in the report - which is part of what the
 assessment asks for.
 

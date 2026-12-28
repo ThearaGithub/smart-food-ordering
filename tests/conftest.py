@@ -7,6 +7,8 @@ import pytest
 TEST_DIR = Path(tempfile.mkdtemp(prefix="smart-food-tests-"))
 os.environ["FOOD_DB"] = str(TEST_DIR / "test.db")
 os.environ["SECRET_KEY"] = "test-secret"
+# Tests always use the temporary SQLite file, never the configured PostgreSQL.
+os.environ.pop("DATABASE_URL", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 

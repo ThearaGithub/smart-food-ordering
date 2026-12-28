@@ -5,6 +5,24 @@ from app import config, db
 from app.main import app
 
 DELIVERY = {"address": "12 Street 271, Phnom Penh", "phone": "012 345 678"}
+PROFILE = {
+    "name": "Khmer Garden",
+    "cuisine": "Khmer fusion",
+    "image": "/static/img/dishes/papaya-salad.jpg",
+    "delivery_mins": "25",
+    "distance_km": "1.5",
+}
+DISH = {
+    "name": "Fish Soup",
+    "category": "Specials",
+    "description": "Clear fish soup with herbs",
+    "price": "3.75",
+    "calories": "320",
+    "tags": "Soup, Fish",
+    "image": "/static/img/dishes/fish-amok.jpg",
+    "delivery_mins": "20",
+    "distance_km": "1.2",
+}
 
 
 def place_order(client, item_id, quantity=1):
@@ -153,6 +171,9 @@ def test_customer_and_guest_cannot_open_staff_pages(client):
     assert client.post(
         "/delivery/orders/1/delivered", follow_redirects=False
     ).status_code == 403
+    assert client.get("/owner/items/new").status_code == 403
+    assert client.post("/owner/profile", data=PROFILE).status_code == 403
+    assert client.post("/owner/items/new", data=DISH).status_code == 403
     assert 'href="/owner"' not in client.get("/").text
     assert 'href="/delivery"' not in client.get("/").text
     with TestClient(app) as guest:
@@ -166,6 +187,7 @@ def test_owner_and_delivery_cannot_open_each_other_pages(owner_client):
     try:
         assert owner_client.get("/delivery").status_code == 403
         assert delivery.get("/owner").status_code == 403
+        assert delivery.get("/owner/items/new").status_code == 403
         assert delivery.get("/admin").status_code == 403
         assert 'href="/delivery"' in delivery.get("/").text
         assert 'href="/owner"' in owner_client.get("/").text
@@ -203,3 +225,149 @@ def test_delivery_lists_and_delivers_on_the_way_orders(client, delivery_client, 
         "/delivery/orders/9999/delivered", follow_redirects=True
     )
     assert missing.status_code == 404
+
+
+def test_owner_edits_restaurant_profile(owner_client):
+    page = owner_client.get("/owner")
+    assert 'action="/owner/profile"' in page.text
+    assert 'value="Khmer Kitchen"' in page.text
+    done = owner_client.post("/owner/profile", data=PROFILE, follow_redirects=True)
+    assert done.status_code == 200
+    assert "<h1>Khmer Garden</h1>" in done.text
+    assert "Khmer fusion" in done.text
+    assert "1.5 km" in done.text
+    menu = owner_client.get("/").text
+    assert "Khmer Garden" in menu
+    assert "Khmer Kitchen" not in menu
+    assert "Khmer fusion" in menu
+    db.init_db()
+    with db.session() as conn:
+        names = [
+            row["name"]
+            for row in conn.execute("SELECT name FROM restaurants ORDER BY id")
+        ]
+    assert len(names) == 8
+    assert "Khmer Garden" in names
+    assert "Khmer Kitchen" not in names
+
+
+def test_owner_rejects_bad_profile_input(owner_client):
+    empty = owner_client.post("/owner/profile", data={**PROFILE, "name": ""})
+    assert empty.status_code == 200
+    assert "Enter a restaurant name." in empty.text
+    taken = owner_client.post(
+        "/owner/profile", data={**PROFILE, "name": "Lok Lak House"}
+    )
+    assert "Another restaurant already uses that name." in taken.text
+    bad_mins = owner_client.post(
+        "/owner/profile", data={**PROFILE, "delivery_mins": "0"}
+    )
+    assert "Enter delivery time from 1 to 240 minutes." in bad_mins.text
+    bad_photo = owner_client.post(
+        "/owner/profile", data={**PROFILE, "image": "https://evil.test/x.jpg"}
+    )
+    assert "Choose a profile photo from the list." in bad_photo.text
+    with db.session() as conn:
+        restaurant = conn.execute(
+            "SELECT * FROM restaurants WHERE owner_user_id IS NOT NULL"
+        ).fetchone()
+    assert restaurant["name"] == "Khmer Kitchen"
+    assert restaurant["delivery_mins"] == 20
+
+
+def test_owner_adds_a_dish_for_sale(owner_client):
+    form = owner_client.get("/owner/items/new")
+    assert form.status_code == 200
+    assert "Add a dish" in form.text
+    done = owner_client.post("/owner/items/new", data=DISH, follow_redirects=True)
+    assert done.status_code == 200
+    assert "Fish Soup" in done.text
+    menu = owner_client.get("/").text
+    assert "Fish Soup" in menu
+    assert "Specials" in menu
+    with db.session() as conn:
+        row = conn.execute(
+            "SELECT * FROM items WHERE name = ?", ("Fish Soup",)
+        ).fetchone()
+        kitchen = conn.execute(
+            "SELECT id FROM restaurants WHERE name = ?", ("Khmer Kitchen",)
+        ).fetchone()
+    assert row["price_cents"] == 375
+    assert row["calories"] == 320
+    assert row["tags"] == "soup,fish"
+    assert row["available"] == 1
+    assert row["restaurant_id"] == kitchen["id"]
+    assert owner_client.get(f"/items/{row['id']}").status_code == 200
+
+
+def test_owner_rejects_bad_dish_input(owner_client):
+    bad_price = owner_client.post(
+        "/owner/items/new", data={**DISH, "price": "abc"}
+    )
+    assert bad_price.status_code == 200
+    assert "Enter a price between $0.01 and $1000." in bad_price.text
+    missing = owner_client.post("/owner/items/new", data={**DISH, "name": ""})
+    assert "Enter a dish name." in missing.text
+    bad_image = owner_client.post(
+        "/owner/items/new", data={**DISH, "image": "https://evil.test/x.jpg"}
+    )
+    assert "Choose a dish photo from the list." in bad_image.text
+    with db.session() as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) AS n FROM items WHERE name = ?", (DISH["name"],)
+        ).fetchone()["n"]
+    assert count == 0
+
+
+def test_owner_edits_an_own_dish(owner_client, ids):
+    fish = ids("Fish Amok")
+    form = owner_client.get(f"/owner/items/{fish}/edit")
+    assert form.status_code == 200
+    assert "Edit Fish Amok" in form.text
+    assert 'value="Fish Amok"' in form.text
+    assert 'value="5.00"' in form.text
+    updated = {
+        **DISH,
+        "name": "Fish Amok Special",
+        "category": "Mains",
+        "description": "New recipe",
+        "price": "6.25",
+        "calories": "480",
+        "tags": "curry,fish",
+        "image": "/static/img/dishes/fish-amok.jpg",
+        "delivery_mins": "22",
+        "distance_km": "1.4",
+    }
+    done = owner_client.post(
+        f"/owner/items/{fish}/edit", data=updated, follow_redirects=True
+    )
+    assert done.status_code == 200
+    assert "Fish Amok Special" in done.text
+    assert "Fish Amok Special" in owner_client.get("/").text
+    with db.session() as conn:
+        row = conn.execute("SELECT * FROM items WHERE id = ?", (fish,)).fetchone()
+    assert row["name"] == "Fish Amok Special"
+    assert row["price_cents"] == 625
+    assert row["calories"] == 480
+    assert row["description"] == "New recipe"
+    assert row["delivery_mins"] == 22
+    assert row["distance_m"] == 1400
+    bad = owner_client.post(
+        f"/owner/items/{fish}/edit", data={**updated, "name": ""}
+    )
+    assert bad.status_code == 200
+    assert "Enter a dish name." in bad.text
+    with db.session() as conn:
+        name = conn.execute(
+            "SELECT name FROM items WHERE id = ?", (fish,)
+        ).fetchone()["name"]
+    assert name == "Fish Amok Special"
+
+
+def test_owner_cannot_edit_another_restaurants_dish(owner_client, ids):
+    beef = ids("Lok Lak Beef")
+    assert owner_client.get(f"/owner/items/{beef}/edit").status_code == 404
+    assert owner_client.post(
+        f"/owner/items/{beef}/edit", data=DISH
+    ).status_code == 404
+    assert owner_client.get("/owner/items/9999/edit").status_code == 404

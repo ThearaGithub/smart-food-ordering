@@ -37,6 +37,11 @@ def db_path() -> Path:
     return DATA_DIR / f"food-{environment()}.db"
 
 
+def database_url() -> str:
+    """PostgreSQL URL (Supabase). Empty means use the local SQLite file."""
+    return os.environ.get("DATABASE_URL", "").strip()
+
+
 def secret_key() -> str:
     key = os.environ.get("SECRET_KEY", "").strip()
     if key:

@@ -9,11 +9,11 @@ problem (a menu that tells a customer neither what they might want nor what an o
 costs them in energy) and eight objectives; Chapter 2 established that the relevant
 research is mature on recommendation and on calorie tracking, and that the gap is
 integration and evidence rather than algorithmic novelty; Chapter 3 described the
-design that follows from that - a server-rendered FastAPI application over SQLite,
+design that follows from that - a server-rendered FastAPI application over PostgreSQL (Supabase) with SQLite for tests,
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
 pipeline; Chapter 4 reported what that produced: 42 functional and 10 non-functional
-requirements implemented and traced, 154 automated tests at 96% line coverage with a
+requirements implemented and traced, 164 automated tests at 95% line coverage with a
 coverage gate in CI, a measured p95 response time of 6.1 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 

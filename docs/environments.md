@@ -7,16 +7,22 @@ that differs lives in `app/config.py`; routes never check the environment.
 |---|---|---|---|
 | Who uses it | the group, on a laptop | reviewers and usability participants | (not released yet) |
 | `FOOD_ENV` | `dev` | `uat` | `prod` |
-| Database | `data/food-dev.db` | `data/food-uat.db` | `data/food-prod.db` |
+| Database | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-dev.db` | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-uat.db` | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-prod.db` |
 | Seed data | demo menu and 12 historical orders | same demo seed, disposable | **would** be real data; never seeded by hand |
 | `SECRET_KEY` | fallback key is allowed | fallback key is allowed | **required** - startup fails without it |
 | Session cookie `Secure` | off | off (plain HTTP on the laptop) | on (`SESSION_HTTPS_ONLY=1`) |
 | `--reload` | on | off | off |
 | Where it runs | `localhost:8000` | Render web service, free plan - <https://smart-food-ordering-uat.onrender.com> | Render standard plan |
 
+Set `DATABASE_URL` in the host or shell to the Supabase PostgreSQL connection
+string, and the app uses PostgreSQL through psycopg instead of the SQLite file.
+Unset it for local demos and for `pytest`, which always runs on a temporary SQLite
+database.
+
 A database file per stage means a UAT test order can never appear in the data you
 demo, and rebuilding one stage (`python -c "from app import db; db.init_db(force=True)"`)
-does not touch the others.
+does not touch the others. Do not run that command against the Supabase URL unless
+you really want to drop and re-seed its tables.
 
 ## Run each stage locally
 
@@ -59,10 +65,10 @@ That walks one order through health → menu → cart → checkout → order pag
 exits non-zero if any step is broken. `gh variable set UAT_URL --body <url>` turns
 on the 30-minute probe so the same URL is watched afterwards.
 
-Note the free plan's filesystem is ephemeral: the SQLite file is rebuilt and
-re-seeded on each deploy or restart. That is acceptable for UAT (a demo
-environment) and is exactly why Prod would need a managed database - a known,
-documented limitation rather than a surprise.
+Note the free plan's filesystem is ephemeral: without `DATABASE_URL` the SQLite
+file is rebuilt and re-seeded on each deploy or restart. To keep data across
+restarts, add `DATABASE_URL` to the Render environment with the Supabase
+connection string. The schema and demo seed are created on first start.
 
 ## Promotion
 

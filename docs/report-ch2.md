@@ -151,8 +151,10 @@ trade-off, not an oversight.
 Persistence choices are discussed at length in [14],
 including the observation that SQLite is a legitimate database for single-node
 workloads and a poor fit for anything needing concurrent writers across hosts. The
-requirement here is a menu of sixteen rows, an order history and a demo - SQLite
-fits, provided the deployment accepts that its disk is ephemeral (§3.9).
+requirement here is a menu of sixteen rows, an order history and a demo. The
+deployed system uses a managed PostgreSQL database (Supabase) through a connection
+string, so orders survive restarts, while SQLite remains the local development and
+test store.
 
 Fielding's REST dissertation ([15]) underpins the resource
 naming used throughout: `/items/{id}`, `/cart`, `/orders/{id}`. Even a

@@ -91,12 +91,12 @@ def main():
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["154 tests, 96% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["164 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",
         ["GitHub Actions every 30 min", "2 retries → ALERT_WEBHOOK"], fill=(240, 246, 240))
-    box(d, (560, 800, 1240, 950), "SQLite file",
+    box(d, (560, 800, 1240, 950), "PostgreSQL / SQLite",
         ["items · customers · orders · order_items",
          "integer cents and calories"])
     box(d, (1330, 800, 1730, 950), "Render UAT",

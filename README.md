@@ -28,10 +28,10 @@ against a daily target).
 
 ```
 $ python -m pytest
-154 passed
+164 passed
 
 $ python -m pytest --cov=app
-TOTAL    996 stmts    35 miss    96%
+TOTAL    1210 stmts    66 miss    95%
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -78,12 +78,14 @@ python -m uvicorn app.main:app --reload --port 8000
 ```
 
 Open http://127.0.0.1:8000. The database and demo order history are created and
-seeded on first start, in `data/food-dev.db` (ignored by git).
+seeded on first start, in `data/food-dev.db` (ignored by git). Set `DATABASE_URL`
+to the Supabase PostgreSQL connection string to store the data in Supabase
+instead; see `.env.example`.
 
 Tests:
 
 ```bash
-python -m pytest                # 154 tests
+python -m pytest                # 164 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -125,15 +127,16 @@ python -m pytest --cov=app      # with coverage
 | | |
 |---|---|
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
-| Data | SQLite, schema and seed created on startup, integer cents and kcal |
+| Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 154 tests, 96% line coverage |
+| Tests | pytest + httpx TestClient, 164 tests, 95% line coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
 Chosen for one language end to end, no build step for the grader to reproduce,
-and no database server to install. Reasoning is in `docs/requirements.md`.
+and no ORM. UAT stores data in Supabase PostgreSQL; local development and the
+test suite use SQLite. Reasoning is in `docs/requirements.md`.
 
 ## Layout
 
@@ -156,7 +159,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               154 tests over routes, config and the scripts
+tests/               164 tests over routes, config and the scripts
 docs/
   requirements.md    42 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status

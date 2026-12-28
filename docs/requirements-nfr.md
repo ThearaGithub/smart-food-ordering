@@ -117,7 +117,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 154 tests, 96% coverage (996 statements, 35 missed), suite about 90 seconds. |
+| **Notes** | Current state: 164 tests, 95% coverage (1210 statements, 66 missed), suite about 90 seconds. |
 
 #### NF-MT-02 (NFR-05) - Normalised data
 
@@ -135,7 +135,7 @@ Each non-functional requirement in this document consists of five fields:
 |---|---|
 | **Scenario** | A reviewer clones the repository on a clean machine and starts the application. |
 | **Requirement** | The application shall create its schema and seed data on first start and serve the menu without any manual database step. |
-| **Constraints** | Requires Python and the packages in `requirements.txt`; no external database server, no migration tool, no frontend build. |
+| **Constraints** | Requires Python and the packages in `requirements.txt`; no ORM, no migration tool, no frontend build. `DATABASE_URL` is optional: without it a local SQLite file is used. |
 | **Verification Method** | `python -m uvicorn app.main:app` against a fresh `data/` directory; CI does the same and curls `/`; `run.bat` automates it on Windows. |
 | **Notes** | Schema changes after first start are handled by the additive `db._migrate()`. |
 
@@ -166,7 +166,7 @@ Each non-functional requirement in this document consists of five fields:
 ## Appendix A: Considerations
 
 This is a custom implementation, so all non-functional requirement categories
-apply. The design assumes a single host and a local SQLite file; a commercial
-deployment would need a managed database, backups, HTTPS-only cookies, a real SMS
-provider, and a privacy notice. Accessibility and contrast have not been audited,
+apply. The design assumes a single host and one database (Supabase PostgreSQL in
+deployment, SQLite for tests); a commercial deployment would still need backups,
+HTTPS-only cookies, a real SMS provider, and a privacy notice. Accessibility and contrast have not been audited,
 and usability has not yet been measured with real participants.

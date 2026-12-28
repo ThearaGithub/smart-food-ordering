@@ -17,7 +17,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
 | Date | 22 December 2026 |
-| Version | 1.2.2 |
+| Version | 1.2.3 |
 
 ## Version history
 
@@ -30,6 +30,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 1.2.0 | Group 06 | 2026-12-21 | Added FR-30 to FR-34: password reset by SMS, account favorites, order again, delivery details, order privacy and request hardening | Group 06 |
 | 1.2.1 | Group 06 | 2026-12-26 | Added FR-35 to FR-40: promo code, order status, phone cart bar, dish reviews, calorie presets and home recommendations | Group 06 |
 | 1.2.2 | Group 06 | 2026-12-27 | Added FR-41 and FR-42: restaurant owner role and delivery role | Group 06 |
+| 1.2.3 | Group 06 | 2026-12-27 | Added FR-43 to FR-45: restaurant owner profile, add a dish and edit an own dish | Group 06 |
 
 ## Authorisation memorandum
 
@@ -86,7 +87,7 @@ keeps each customer's order history attached to the person instead of a browser.
 - Customers log in with a phone number, by SMS verification code or by phone
   number and password; browsing stays anonymous, while the cart, checkout and
   order history need a login.
-- A single host and a single SQLite file are sufficient at this scale.
+- One host and one managed PostgreSQL database (Supabase) are sufficient at this scale; SQLite is the local test store.
 - Payments, delivery tracking and a kitchen display are out of scope (stated
   in `docs/requirements.md`). Password reset by SMS code is in scope (FR-30).
 
@@ -136,6 +137,9 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-40 | Show a Recommended for you row with reasons to a signed-in customer on the menu home page | Should |
 | FR-41 | Give a restaurant owner account its own restaurant page: its dishes, hide/show for those dishes, the orders that contain them, and a status change to preparing or on the way | Should |
 | FR-42 | Give a delivery account the list of orders on the way and a Mark delivered action that sets the status to delivered | Should |
+| FR-43 | Let a restaurant owner edit the restaurant profile: name, cuisine, profile photo, delivery time and distance, shown on the menu strip | Should |
+| FR-44 | Let a restaurant owner add a dish for sale to its own restaurant with a name, category, description, price, calories, tags, photo, delivery time and distance | Should |
+| FR-45 | Let a restaurant owner edit the details of a dish that belongs to its own restaurant; another restaurant's dish gets 404 | Should |
 
 ### 3.1 Usability requirements
 
@@ -172,7 +176,8 @@ requests and failed password logins, and a cap of five wrong guesses per SMS cod
 (see `docs/requirements.md`). FR-41 and FR-42 extend the role checks: the owner
 page needs the `owner` role and acts on the owner's own dishes and orders only;
 the delivery page needs the `delivery` role and moves only an order that is on
-the way to delivered.
+the way to delivered. FR-43 to FR-45 let an owner edit only its own restaurant
+profile and its own dishes; another restaurant's dish gets 404.
 
 ### 3.5 Interface requirements
 

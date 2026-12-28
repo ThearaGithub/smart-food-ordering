@@ -1,9 +1,10 @@
 # Architecture
 
 The architecture is a server-rendered monolith: one FastAPI process, Jinja
-templates, one SQLite file. It is the smallest design that satisfies the
-requirements, and it is chosen so that a reader or a reviewer can run the whole
-system with one command.
+templates, one database. The database is Supabase PostgreSQL when `DATABASE_URL`
+is set, and a local SQLite file otherwise (local dev and tests). It is the
+smallest design that satisfies the requirements, and it is chosen so that a
+reader or a reviewer can run the whole system with one command.
 
 ## Component and request flow
 
@@ -13,7 +14,7 @@ flowchart TD
     B -->|POST /cart| R
     R --> S{Signed session cookie<br/>item ids + quantities}
     R --> Q[Queries<br/>app/db.py]
-    Q --> D[(SQLite<br/>items, customers,<br/>orders, order_items)]
+    Q --> D[(PostgreSQL / SQLite<br/>items, customers,<br/>orders, order_items)]
     R --> C[Pricing and totals<br/>recomputed from DB]
     C --> S
     R --> REC[Recommendation<br/>app/recommend.py]

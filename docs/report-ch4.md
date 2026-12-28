@@ -137,11 +137,11 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **3.9 ms**, p95 6.1 ms at rest; p95 75.9 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **96 %** of `app/` (996 statements, 35 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1210 statements, 66 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **154 tests, 154 passed** (`python -m pytest -o addopts=""`), about 90 seconds. CI runs the same
+Test suite: **164 tests, 164 passed** (`python -m pytest -o addopts=""`), about 90 seconds. CI runs the same
 suite, a coverage gate at 80 %, then starts the app and curls `/`, on every push
 and pull request.
 
@@ -212,10 +212,10 @@ Three gaps are real and are reported as gaps:
    category query ran on every render. Caching the category list removed 0.7 ms
    per page (704.5 µs → 0.1 µs, `timeit`, 2000 calls) and the leak. The lesson is
    recorded in `docs/performance.md`: measure the server, not the harness.
-3. **The branch, not the server, is the source of truth for UAT.** Using SQLite
-   on a free host means an ephemeral database; that is acceptable for a demo
-   environment and unacceptable for Prod, where a managed database would be a
-   prerequisite. Saying so is cheaper than discovering it during a demo.
+3. **The branch, not the server, is the source of truth for UAT.** With SQLite
+   on a free host the database is ephemeral; the app also supports Supabase
+   PostgreSQL through `DATABASE_URL` for persistent storage. Saying so is cheaper
+   than discovering it during a demo.
 4. **The deploy is proven by an acceptance test, not by a screenshot.** "Live" in
    a dashboard only means the process started. The evidence is the URL answering
    `/health` with `env: uat`, `scripts/smoke_uat.py` completing an order against
