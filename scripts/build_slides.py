@@ -195,17 +195,17 @@ def main() -> int:
 
     # 1 - title
     s = slide(prs, WALNUT)
-    # Top row of institutional logos (embedded into the slide).
-    _logos = [
-        (ROOT / "rupp_logo.png", "Royal University of Phnom Penh"),
-        (ROOT / "dse_logo.png", "Data Science and Engineering"),
-        (ROOT / "fe_logo.png", "Faculty of Engineering"),
+    # Top row: round logos with a big 2-line label beside each one.
+    _blocks = [
+        (ROOT / "docs" / "slides" / "rupp_round.png", ["Royal University", "of Phnom Penh"]),
+        (ROOT / "docs" / "slides" / "dse_round.png", ["Data Science", "and Engineering"]),
+        (ROOT / "docs" / "slides" / "fe_round.png", ["Faculty of", "Engineering"]),
     ]
-    for i, (path, label) in enumerate(_logos):
-        if path.exists():
-            picture(s, path, Inches(1.0 + i * 4.0), Inches(0.35), Inches(2.6), Inches(1.1))
-            text(s, Inches(1.0 + i * 4.0), Inches(1.45), Inches(2.6), Inches(0.4),
-                 label, size=10, color=WARM, align=PP_ALIGN.CENTER)
+    for i, (path, lines) in enumerate(_blocks):
+        x = Inches(0.8 + i * 4.2)
+        picture(s, path, x, Inches(0.35), Inches(1.3), Inches(1.3))
+        text(s, x + Inches(1.45), Inches(0.45), Inches(2.5), Inches(1.2),
+             lines, size=18, color=WHITE, bold=True, line=1.05)
     text(s, Inches(0.9), Inches(2.0), Inches(11.5), Inches(0.4),
          "PROJECT PRACTICUM I · GROUP 06", size=14, color=ACCENT, bold=True)
     text(s, Inches(0.9), Inches(2.5), Inches(11.5), Inches(1.4),
