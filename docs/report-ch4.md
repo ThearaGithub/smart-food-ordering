@@ -80,6 +80,10 @@ The interface the requirements describe, on the deployed instance:
 
 ![Figure 4.3 - Cart at 390 px: one column, quantity controls, money and calorie totals, and the target comparison.](screenshots/cart-mobile.png)
 
+![Figure 4.4 - Orders list: placed order summary, calorie total, status badge, and Order again action.](screenshots/orders-list.png)
+
+![Figure 4.5 - Admin dashboard: live KPIs, order pipeline, top dishes, order status controls, and menu availability.](screenshots/admin-dashboard.png)
+
 ## 4.3 Model Evaluation
 
 ### 4.3.1 Functional Results

@@ -15,6 +15,10 @@ with a calorie counter for the whole order.
 |---|---|
 | ![Cart on a phone](docs/screenshots/cart-mobile.png) | ![3D banner](docs/screenshots/hero-banner.png) |
 
+| Orders list | Admin dashboard |
+|---|---|
+| ![Orders list](docs/screenshots/orders-list.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
+
 Live instance after the acceptance test placed a real order:
 
 ![Deployed UAT](docs/screenshots/uat-live.png)
@@ -211,7 +215,7 @@ docs/
   submission-checklist.md  mid-term compliance check against the course files
   requirements-fr.md / requirements-nfr.md  the course templates, filled in
   demo-script.md     timed demo of the live UAT (talk plan in the deck notes)
-  screenshots/       menu, item, cart, banner and live-UAT images
+  screenshots/       menu, item, cart, orders, admin, banner and live-UAT images
   slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
