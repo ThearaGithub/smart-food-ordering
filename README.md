@@ -68,7 +68,7 @@ One codebase, three stages, chosen with `FOOD_ENV` - separate database file each
 `docs/environments.md`.
 
 ```bash
-run.bat                                              # dev, port 8000
+./run.sh                                             # dev, port 8000
 FOOD_ENV=uat SECRET_KEY=local-uat-key python -m uvicorn app.main:app --port 8001
 ```
 
@@ -77,7 +77,7 @@ and alerts a webhook (`docs/monitoring.md`).
 
 ## Run it
 
-Windows: double-click **`run.bat`** - it creates `.venv` on first run, installs
+Linux: run **`./run.sh`** - it creates `.venv` on first run, installs
 the dependencies, serves on http://127.0.0.1:8000 and opens your browser.
 
 Or by hand:

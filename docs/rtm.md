@@ -60,7 +60,7 @@ Run `python -m pytest -q --cov=app` to check the last column.
 | NFR-05 | 3NF | `docs/erd.md` | Done |
 | NFR-06 | Integer money and calories | `price_cents`, `calories` columns | Done |
 | NFR-07 | No secrets in the repo | `SECRET_KEY` env var, `.env` ignored | Done |
-| NFR-08 | One-command start | `lifespan` creates and seeds the schema, `run.bat` | Done |
+| NFR-08 | One-command start | `lifespan` creates and seeds the schema, `./run.sh` | Done |
 | NFR-09 | Health check and alerting | `app/main.py::health`, `scripts/monitor.py`, `.github/workflows/monitor.yml` | Done: probe green against the deployed URL (run 47759632983); a live webhook alert has not been fired |
 | NFR-10 | Three environments | `app/config.py`, `docs/environments.md`, `render.yaml` | Done: UAT live at `https://smart-food-ordering-uat.onrender.com`, `/health` reports `env: uat` |
 

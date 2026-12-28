@@ -12,7 +12,7 @@ are the marks to hit.
 3. Have a second tab on `/health` and a third on the GitHub Actions page.
 4. Terminal open in the repo, `.venv` active, ready to run the smoke test.
 5. Phone or a narrow window ready for the mobile shot (§6).
-6. If the room's network fails, switch to `run.bat` locally - the demo is identical
+6. If the room's network fails, switch to `./run.sh` locally - the demo is identical
    except the URL.
 
 ---
@@ -173,7 +173,7 @@ If time is short, cut §6 and §8; never cut §3, §4 or §7.
 | UAT asleep / slow first load | keep talking about the architecture for 15 s, refresh once |
 | Banner shows only the photo (no 3D) | say "no WebGL on this machine, the photo is the fallback by design" - it is not a failure |
 | A test fails | do not debug live; say the suite is green in CI, show the Actions run |
-| Network down | `run.bat`, then demo locally and say the URL is identical |
+| Network down | `./run.sh`, then demo locally and say the URL is identical |
 | Orders look empty | free-plan disk was rebuilt on deploy; place an order live, which is better anyway |
 
 ## Questions to expect

@@ -136,7 +136,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Scenario** | A reviewer clones the repository on a clean machine and starts the application. |
 | **Requirement** | The application shall create its schema and seed data on first start and serve the menu without any manual database step. |
 | **Constraints** | Requires Python and the packages in `requirements.txt`; no ORM, no migration tool, no frontend build. `DATABASE_URL` is optional: without it a local SQLite file is used. |
-| **Verification Method** | `python -m uvicorn app.main:app` against a fresh `data/` directory; CI does the same and curls `/`; `run.bat` automates it on Windows. |
+| **Verification Method** | `python -m uvicorn app.main:app` against a fresh `data/` directory; CI does the same and curls `/`; `./run.sh` automates it on Linux. |
 | **Notes** | Schema changes after first start are handled by the additive `db._migrate()`. |
 
 ---

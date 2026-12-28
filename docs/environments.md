@@ -28,7 +28,7 @@ you really want to drop and re-seed its tables.
 
 ```bash
 # Dev - the default
-run.bat                        # or: FOOD_ENV=dev python -m uvicorn app.main:app --reload --port 8000
+./run.sh                       # or: FOOD_ENV=dev python -m uvicorn app.main:app --reload --port 8000
 
 # UAT replica - same build settings as the deployed service, separate database
 FOOD_ENV=uat SECRET_KEY=local-uat-key python -m uvicorn app.main:app --port 8001
