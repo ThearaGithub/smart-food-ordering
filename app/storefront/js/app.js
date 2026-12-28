@@ -1,4 +1,4 @@
-/* WOWNOW rebuild - app shell, router, state and views. */
+/* Storefront - app shell, router, state and views. */
 
 (() => {
   "use strict";
@@ -10,7 +10,7 @@
   const backdrop = $("#backdrop");
   const toasts = $("#toasts");
 
-  const KEY = "wownow-rebuild-v1";
+  const KEY = "smart-food-storefront-v1";
   const ICON = (name, cls = "ico") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -236,7 +236,7 @@
             <span class="tag">${esc(store.promo)}</span>
             <span class="tag grey">${esc(store.tag)}</span>
           </div>
-          ${store.wow ? `<div class="store-wow"><span class="wow-badge">WOW</span><span>WOWMEGA ${esc(store.wow)}</span></div>` : ""}
+          ${store.deal ? `<div class="store-deal"><span class="deal-badge">DEAL</span><span>Mega deal: ${esc(store.deal)}</span></div>` : ""}
           <div class="store-foot">
             <span>Delivery</span>
             <span class="fee ${store.fee === 0 ? "free" : ""}">${store.fee === 0 ? "Free" : usd(store.fee)}</span>
@@ -770,7 +770,7 @@
             <section class="panel">
               <h2>Voucher</h2>
               <div style="display:flex;gap:.5rem">
-                <input id="voucherInput" placeholder="WOW5 or FREESHIP" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem">
+                <input id="voucherInput" placeholder="SAVE5 or FREESHIP" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem">
                 <button class="btn btn-ghost" id="voucherBtn">Apply</button>
               </div>
             </section>

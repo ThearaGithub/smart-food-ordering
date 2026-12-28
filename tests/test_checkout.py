@@ -233,7 +233,7 @@ def test_admin_lists_orders_and_toggles_availability(admin_client, ids):
 def test_promo_code_lowers_the_total(client, ids):
     beef = ids("Lok Lak Beef")
     client.post("/cart/add", data={"item_id": beef, "quantity": 1}, follow_redirects=True)
-    page = client.post("/payment/promo", data={"code": "wow5"}, follow_redirects=True)
+    page = client.post("/payment/promo", data={"code": "save5"}, follow_redirects=True)
     assert "$0.50 off" in page.text
     assert "$5.00" in page.text
     placed = client.post(
@@ -241,7 +241,7 @@ def test_promo_code_lowers_the_total(client, ids):
         data={"payment_method": "ACLEDA", **DELIVERY},
         follow_redirects=True,
     )
-    assert "Promo <strong>WOW5</strong> saved $0.50" in placed.text
+    assert "Promo <strong>SAVE5</strong> saved $0.50" in placed.text
     assert "$5.00 &middot;" in placed.text
 
 

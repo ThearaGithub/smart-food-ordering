@@ -46,7 +46,7 @@
     {% include "_csrf.html" %}
     <label for="pay-promo">Promo code</label>
     <input id="pay-promo" type="text" name="code" value="{{ promo }}" maxlength="20"
-           placeholder="e.g. WOW5" autocomplete="off">
+           placeholder="e.g. SAVE5" autocomplete="off">
     <button type="submit" class="ghost">{{ 'Remove code' if promo else 'Apply code' }}</button>
   </form>
 

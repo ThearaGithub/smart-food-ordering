@@ -19,9 +19,9 @@ Live instance after the acceptance test placed a real order:
 
 ![Deployed UAT](docs/screenshots/uat-live.png)
 
-The home page `/` is a WOWNOW-style desktop storefront from `app/wownow/` (a
-static demo with no backend). The ordering app opens at `/menu`; the screenshots
-on this page are from that app.
+The home page `/` is a desktop storefront from `app/storefront/` (a static demo
+with no backend). The ordering app opens at `/menu`; the screenshots on this page
+are from that app.
 
 ## Status
 
@@ -96,7 +96,7 @@ python -m pytest --cov=app      # with coverage
 
 ## What it does
 
-- **Home page** - `/` is the WOWNOW-style storefront from `app/wownow/`: offer
+- **Home page** - `/` is the desktop storefront from `app/storefront/`: offer
   tiles, 20 category shortcuts, the "Lunch Must-Haves" dish rail and the store
   list, laid out for desktop. It is a static demo; the ordering app is `/menu`.
 - **Menu** - 16 dishes by category, search by name or tag, calorie badge on every
@@ -160,7 +160,7 @@ app/
   static/style.css   one stylesheet, responsive below 560px
   static/js/         banner3d.js (decorative), reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 photos, credits in CREDITS.md
-  wownow/            WOWNOW-style storefront served at / (index.html, css, js, assets, docs)
+  storefront/        home page served at / (index.html, css, js, assets, docs)
 scripts/
   monitor.py         probe /health, JSON log, webhook alert, cold-start retries
   smoke_uat.py       acceptance test: one order against a deployed URL
