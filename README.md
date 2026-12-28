@@ -7,36 +7,27 @@ with a calorie counter for the whole order.
 
 ## Screens
 
-| Menu, desktop | Item page with reasons |
+All screenshots below are from the current app.
+
+| Storefront home | Menu, desktop | Menu, phone |
+|---|---|---|
+| <img src="docs/screenshots/home-storefront.png" width="260"> | <img src="docs/screenshots/menu-desktop.png" width="260"> | <img src="docs/screenshots/menu-mobile.png" width="130"> |
+
+| Item page | Cart, phone | Payment |
+|---|---|---|
+| <img src="docs/screenshots/item-detail.png" width="260"> | <img src="docs/screenshots/cart-mobile.png" width="130"> | <img src="docs/screenshots/payment.png" width="260"> |
+
+| Orders list | Order detail | Favorites |
+|---|---|---|
+| <img src="docs/screenshots/orders-list.png" width="260"> | <img src="docs/screenshots/order-detail.png" width="260"> | <img src="docs/screenshots/favorites.png" width="260"> |
+
+| Admin dashboard | Owner page | Delivery page |
+|---|---|---|
+| <img src="docs/screenshots/admin-dashboard.png" width="260"> | <img src="docs/screenshots/owner.png" width="260"> | <img src="docs/screenshots/delivery.png" width="260"> |
+
+| Login | Reset password |
 |---|---|
-| ![Menu](docs/screenshots/menu-desktop.png) | ![Item page](docs/screenshots/item-detail.png) |
-
-| Cart, phone (390 px) | 3D banner (extra, not a requirement) |
-|---|---|
-| ![Cart on a phone](docs/screenshots/cart-mobile.png) | ![3D banner](docs/screenshots/hero-banner.png) |
-
-More screenshots from the running app:
-
-![Storefront home](docs/screenshots/home-storefront.png)
-![Menu on a phone](docs/screenshots/menu-mobile.png)
-![Item page](docs/screenshots/item-detail.png)
-![Payment page](docs/screenshots/payment.png)
-![Order detail](docs/screenshots/order-detail.png)
-![Orders list](docs/screenshots/orders-list.png)
-![Favorites](docs/screenshots/favorites.png)
-![Admin dashboard](docs/screenshots/admin-dashboard.png)
-![Owner page](docs/screenshots/owner.png)
-![Delivery page](docs/screenshots/delivery.png)
-![Login](docs/screenshots/login.png)
-![Reset password](docs/screenshots/reset.png)
-
-| Orders list | Admin dashboard |
-|---|---|
-| ![Orders list](docs/screenshots/orders-list.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
-
-Live instance after the acceptance test placed a real order:
-
-![Deployed UAT](docs/screenshots/uat-live.png)
+| <img src="docs/screenshots/login.png" width="260"> | <img src="docs/screenshots/reset.png" width="260"> |
 
 The home page `/` is a desktop storefront from `app/storefront/` (a static demo
 with no backend). The ordering app opens at `/menu`; the screenshots on this page
