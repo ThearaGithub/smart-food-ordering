@@ -25,6 +25,7 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "report" / "Group06_Final_Report.docx"
 LOGO = ROOT / "docs" / "logo.png"
+SIGNATURE_KHON = ROOT / "docs" / "signatures" / "khon-sotheara.png"
 
 TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie Counter"
 KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
@@ -475,7 +476,12 @@ def preliminary_pages(doc, figures, tables):
     )
     for name in MEMBERS:
         p = doc.add_paragraph()
-        set_font(p.add_run(f"Signed by {name}: …………………………     Date: ………………………"), size=12)
+        set_font(p.add_run(f"Signed by {name}: "), size=12)
+        if name == "Khon Sotheara" and SIGNATURE_KHON.exists():
+            p.add_run().add_picture(str(SIGNATURE_KHON), width=Cm(3.6))
+        else:
+            set_font(p.add_run("…………………………"), size=12)
+        set_font(p.add_run("     Date: ………………………"), size=12)
 
     add_page_break(doc)
     centred(doc, "ACKNOWLEDGEMENTS", size=12, bold=True, space_after=12)

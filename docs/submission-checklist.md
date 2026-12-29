@@ -73,8 +73,10 @@ Fixed:
 
 1. **Signatures** - names are in place (four members on the cover, candidate
    statement and deck; Chap Chanpiseth on the supervisor statement), and the FR
-   authorisation memorandum is filled. Only the ink is missing: supervisor and
-   member signatures, and the dates beside them.
+   authorisation memorandum is filled. Khon Sotheara's signature is inserted in
+   the report candidate statement from `docs/signatures/khon-sotheara.png` (made
+   from `signature.png`). Still missing: the other three member signatures, every
+   date beside them, and the supervisor signature.
 2. **Khmer abstract** - drafted in `docs/report-abstract-kh.md` and included as page
    i. It needs a Khmer speaker's review before submission; a wrong word is a
    formatting deduction the rest of the report does not deserve.
