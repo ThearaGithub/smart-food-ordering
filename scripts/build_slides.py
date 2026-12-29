@@ -324,12 +324,16 @@ def main() -> int:
         ["Popularity", "total quantity ordered", "1", "popular right now"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.3), Inches(5.0), Inches(1.2), Inches(3.0)], size=13)
-    text(s, Inches(0.9), Inches(3.6), Inches(11.4), Inches(2.8), [
-        (16, "score(j) = max(3·co-occurrence, 2·history, 1·popularity) - the best signal wins, so each suggestion can name one reason"),
-        (16, "Fallbacks are explicit: empty cart → popularity; no co-occurrence → history tags"),
-        (16, "No model, no training pipeline: 12 seed orders demonstrate it and 16 dishes do not justify machine learning"),
-        (16, "Shown in the cart as Recommended for you; the reason is part of the feature, not a tooltip"),
-    ])
+    text(s, Inches(0.9), Inches(3.55), Inches(6.7), Inches(3.2), [
+        (14, "score(j) = max(3·co-occurrence, 2·history, 1·popularity) - the best signal wins, so each suggestion can name one reason"),
+        (14, "Fallbacks are explicit: empty cart → popularity; no co-occurrence → history tags"),
+        (14, "No learned model: 12 seed orders show the rule; 16 shop dishes are too few to train and evaluate one"),
+        (14, "Shown in the cart as Recommended for you; each dish carries its reason, not a tooltip"),
+    ], space_after=5, line=1.12)
+    picture(s, SHOTS / "cart-recommended.png", Inches(7.8), Inches(3.55), Inches(4.6), Inches(2.5))
+    text(s, Inches(7.8), Inches(5.95), Inches(4.6), Inches(0.5),
+         "Live cart: Recommended for you, with a reason beside each dish",
+         size=11, color=MUTED)
 
     # 8 - architecture
     s = slide(prs)
