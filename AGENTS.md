@@ -92,7 +92,7 @@ Document generators, all needing packages that are **not** in `requirements.txt`
 
 ```bash
 pip install python-docx pillow python-pptx
-python scripts/build_report_figures.py   # docs/report/figures/architecture.png
+python scripts/build_report_figures.py   # docs/report/figures/architecture.png and tech-stack.png
 python scripts/build_report.py           # docs/report/Group06_Final_Report.docx
 python scripts/build_slides.py           # docs/slides/Group06_Smart_Food_Ordering.pptx
 python scripts/build_requirements_docs.py # docs/requirements-fr.docx, docs/requirements-nfr.docx
@@ -397,7 +397,7 @@ accounts, orders) lives under `/staff/shop`, while `/admin`, `/owner` and
 Delivered: FR-01...FR-45 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
-generated DOCX in the RUPP layout, a 16-slide deck with timed speaker notes,
+generated DOCX in the RUPP layout, a 17-slide deck with timed speaker notes and stack logos in the README, report and slides,
 printable usability forms, deploy runbook, acceptance test.
 
 Also built after the requirements baseline: username/email accounts with password

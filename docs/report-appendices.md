@@ -132,4 +132,6 @@ and FastAPI's documentation routes.
 | Usability instrument | `docs/usability/` |
 | Presentation scripts | `docs/presentation_scripts.md` |
 | Slides | `docs/slides/Group06_Smart_Food_Ordering.pptx` |
+| Technology logos | `docs/logos/` |
+| Technology stack figure | `docs/report/figures/tech-stack.png` |
 | Dish photo credits | `app/static/img/dishes/CREDITS.md` |

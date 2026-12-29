@@ -185,6 +185,11 @@ python -m pytest --cov=app      # with coverage
 
 ## Stack
 
+| | | | | | |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/logos/python.png" width="64" alt="Python"><br>Python | <img src="docs/logos/fastapi.png" width="64" alt="FastAPI"><br>FastAPI | <img src="docs/logos/jinja.png" width="64" alt="Jinja2"><br>Jinja2 | <img src="docs/logos/javascript.png" width="64" alt="JavaScript"><br>JavaScript | <img src="docs/logos/postgresql.png" width="64" alt="PostgreSQL"><br>PostgreSQL | <img src="docs/logos/supabase.png" width="64" alt="Supabase"><br>Supabase |
+| <img src="docs/logos/sqlite.png" width="64" alt="SQLite"><br>SQLite | <img src="docs/logos/threedotjs.png" width="64" alt="Three.js"><br>Three.js | <img src="docs/logos/pytest.png" width="64" alt="pytest"><br>pytest | <img src="docs/logos/githubactions.png" width="64" alt="GitHub Actions"><br>GitHub Actions | <img src="docs/logos/render.png" width="64" alt="Render"><br>Render | <img src="docs/logos/git.png" width="64" alt="Git"><br>Git |
+
 | | |
 |---|---|
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
@@ -254,7 +259,8 @@ docs/
   requirements-fr.md / requirements-nfr.md  the course templates, filled in
   presentation_scripts.md  slide-by-slide script for all four speakers
   screenshots/       storefront, menu, item, cart, checkout, admin, owner, delivery and UAT images
-  slides/            generated deck (Group06_Smart_Food_Ordering.pptx)
+  logos/             technology logo tiles used by README, report and slides
+  slides/            generated deck (Group06_Smart_Food_Ordering.pptx, 17 slides)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml
 render.yaml          UAT web service blueprint
 ```

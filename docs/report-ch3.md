@@ -375,6 +375,8 @@ administered tasks would not be evidence (§2.3.2).
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |
 
+![Figure 3.2 - Technology stack: server, data stores, browser and delivery tools with their logos.](report/figures/tech-stack.png)
+
 ## 3.13 Limitations of the method
 
 Stated here so Chapter 5 does not have to introduce them as surprises:

@@ -22,10 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 OUT = ROOT / "docs" / "slides" / "Group06_Smart_Food_Ordering.pptx"
 LOGO = ROOT / "docs" / "logo.png"
+STACK = ROOT / "docs" / "report" / "figures" / "tech-stack.png"
 
 MEMBERS = "Khon Sotheara · Chea Sela · Khann Udomviak · Theng Sivcheng"
 
-# Timed speaker notes: 11 minutes of talk leaves 4 minutes of Q&A inside the
+# Timed speaker notes: 11:40 of talk leaves 3:20 for Q&A inside the
 # 15-minute slot the course requires.
 NOTES = {
     1: (20, "Theara opens: group, two graded features, one ordering flow, live URL. "
@@ -50,20 +51,23 @@ NOTES = {
     9: (45, "Sela: one process, 55 routes including public redirects, catalogue JSON, login, upload "
             "and admin CRUD, no build step, X-Response-Time-ms middleware and "
             "category cache."),
-    10: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
+    10: (25, "Sela: Python, FastAPI and Jinja on the server; JavaScript and Three.js "
+             "in the browser; Supabase PostgreSQL and SQLite for data; pytest, GitHub "
+             "Actions and Render for verification and delivery; Git for version control."),
+    11: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    11: (45, "Udomviak: 178 tests, 95 percent coverage, 1447 statements, 79 missed, "
+    12: (45, "Udomviak: 178 tests, 95 percent coverage, 1447 statements, 79 missed, "
              "gate at 80 percent, new catalogue and admin CRUD tests, smoke 10/10."),
-    12: (45, "Sela: server-side p50 1.4 ms and p95 1.6 ms, concurrency 20 p95 65.3 ms, "
+    13: (45, "Sela: server-side p50 1.4 ms and p95 1.6 ms, concurrency 20 p95 65.3 ms, "
              "two real defects fixed, measurement lesson."),
-    13: (45, "Sivcheng: Render deployment, /health and scheduled probe, smoke test "
+    14: (45, "Sivcheng: Render deployment, /health and scheduled probe, smoke test "
              "places a real order from outside, free-tier ephemeral disk limit."),
-    14: (35, "Theara: SUS instrument and protocol ready, eight sessions not run, so "
+    15: (35, "Theara: SUS instrument and protocol ready, eight sessions not run, so "
              "no score is claimed."),
-    15: (40, "Theara: limits and ordered next steps; storefront localStorage still "
+    16: (40, "Theara: limits and ordered next steps; storefront localStorage still "
              "holds cart and placed orders while /staff/shop orders are in the database."),
-    16: (20, "Theara: thank the room, point at the URL and repository, invite "
+    17: (20, "Theara: thank the room, point at the URL and repository, invite "
              "questions. Stop talking."),
 }
 
@@ -194,7 +198,7 @@ def main() -> int:
     frs, nfrs = requirements_count()
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H
-    total = 16
+    total = 17
 
     # 1 - title
     s = slide(prs, WALNUT)
@@ -344,7 +348,15 @@ def main() -> int:
         (15, "Doubles what the assessor must reproduce, for no requirement it satisfies"),
     ])
 
-    # 9 - data
+    # 10 - stack
+    s = slide(prs)
+    header(s, "The stack, end to end", "TECHNOLOGY")
+    picture(s, STACK, Inches(0.9), Inches(1.7), Inches(11.5), Inches(4.2))
+    text(s, Inches(0.9), Inches(6.0), Inches(11.5), Inches(0.5),
+         "One language on the server, no build step in the browser, PostgreSQL in UAT and SQLite for local tests.",
+         size=16, color=MUTED, align=PP_ALIGN.CENTER)
+
+    # 11 - data
     s = slide(prs)
     header(s, "Data model", "DESIGN")
     table(s, [
@@ -365,7 +377,7 @@ def main() -> int:
         (15, "Schema changes are additive (ALTER + backfill) so an existing database still boots"),
     ])
 
-    # 10 - testing
+    # 12 - testing
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
@@ -386,7 +398,7 @@ def main() -> int:
         (14, "The screenshot proves the page renders; the smoke test proves an order completes."),
     ])
 
-    # 11 - performance
+    # 13 - performance
     s = slide(prs)
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
@@ -404,7 +416,7 @@ def main() -> int:
         (15, "Deployed: menu p50 1.7 ms server-side, ~140 ms round trip Phnom Penh → Singapore - network, not app"),
     ])
 
-    # 12 - deploy and monitor
+    # 14 - deploy and monitor
     s = slide(prs)
     header(s, "Deployed, then accepted", "OPERATIONS")
     text(s, Inches(0.9), Inches(1.7), Inches(6.0), Inches(4.6), [
@@ -423,7 +435,7 @@ def main() -> int:
         (15, "Health, menu, dish, cart, checkout, order page"),
     ])
 
-    # 13 - usability
+    # 15 - usability
     s = slide(prs)
     header(s, "Usability: instrument ready, sessions pending", "SUS")
     text(s, Inches(0.9), Inches(1.7), Inches(6.1), Inches(4.6), [
@@ -441,7 +453,7 @@ def main() -> int:
         (15, "No participants run yet, so no score is claimed anywhere in this project"),
     ])
 
-    # 14 - limitations and next
+    # 16 - limitations and next
     s = slide(prs)
     header(s, "What is not done, and what comes next", "HONESTLY")
     text(s, Inches(0.9), Inches(1.7), Inches(5.8), Inches(4.6), [
@@ -464,7 +476,7 @@ def main() -> int:
         (15, "WCAG AA pass, Khmer localisation, real alerting"),
     ])
 
-    # 15 - close
+    # 17 - close
     s = slide(prs, WALNUT)
     text(s, Inches(0.9), Inches(2.3), Inches(11.5), Inches(1.0),
          "Thank you - questions?", size=38, color=WHITE, bold=True)

@@ -3,7 +3,7 @@
 The figure is generated rather than drawn by hand so it can be regenerated when
 the design changes.
 
-Output: docs/report/figures/architecture.png
+Outputs: docs/report/figures/architecture.png, docs/report/figures/tech-stack.png
 """
 
 from __future__ import annotations
@@ -14,6 +14,22 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "report" / "figures" / "architecture.png"
+STACK_OUT = ROOT / "docs" / "report" / "figures" / "tech-stack.png"
+LOGOS = ROOT / "docs" / "logos"
+STACK = [
+    ("python", "Python"),
+    ("fastapi", "FastAPI"),
+    ("jinja", "Jinja2"),
+    ("javascript", "JavaScript"),
+    ("postgresql", "PostgreSQL"),
+    ("supabase", "Supabase"),
+    ("sqlite", "SQLite"),
+    ("threedotjs", "Three.js"),
+    ("pytest", "pytest"),
+    ("githubactions", "GitHub Actions"),
+    ("render", "Render"),
+    ("git", "Git"),
+]
 
 W, H = 1800, 1150
 BG = (255, 253, 248)
@@ -28,6 +44,8 @@ def font(size, bold=False):
     candidates = [
         r"C:\Windows\Fonts\segoeuib.ttf" if bold else r"C:\Windows\Fonts\segoeui.ttf",
         r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
+        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ]
     for path in candidates:
         if Path(path).exists():
@@ -35,7 +53,7 @@ def font(size, bold=False):
     return ImageFont.load_default()
 
 
-def box(draw, xy, title, lines, fill=BOX, outline=LINE, width=3, title_size=30, body_size=24):
+def box(draw, xy, title, lines, fill=BOX, outline=LINE, width=3, title_size=28, body_size=23):
     x0, y0, x1, y1 = xy
     draw.rounded_rectangle(xy, radius=16, fill=fill, outline=outline, width=width)
     y = y0 + 18
@@ -45,7 +63,7 @@ def box(draw, xy, title, lines, fill=BOX, outline=LINE, width=3, title_size=30, 
     b = font(body_size)
     for line in lines:
         draw.text(((x0 + x1) / 2, y), line, font=b, fill=MUTED, anchor="ma")
-        y += body_size + 10
+        y += body_size + 9
 
 
 def arrow(draw, start, end, label=None, dashed=False):
@@ -72,7 +90,7 @@ def main():
            font=font(38, bold=True), fill=INK, anchor="ma")
 
     # tier 1
-    box(d, (600, 130, 1200, 250), "Browser",
+    box(d, (600, 130, 1200, 275), "Browser",
         ["HTML forms, one stylesheet,", "works without JavaScript"])
 
     # tier 2
@@ -102,8 +120,8 @@ def main():
     box(d, (1330, 800, 1730, 950), "Render UAT",
         ["auto-deploy from main,", "smoke 10/10 from outside"], fill=(240, 246, 240))
 
-    arrow(d, (900, 250), (900, 320))
-    d.text((915, 262), "GET / · POST /staff/cart", font=font(21), fill=MUTED, anchor="lm")
+    arrow(d, (900, 275), (900, 320))
+    d.text((915, 297), "GET / · POST /staff/cart", font=font(19), fill=MUTED, anchor="lm")
     arrow(d, (470, 395), (560, 395))
     d.text((515, 366), "session", font=font(19), fill=MUTED, anchor="ma")
     arrow(d, (1240, 395), (1330, 395))
@@ -128,6 +146,22 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT)
     print(f"wrote {OUT.relative_to(ROOT)}")
+
+    stack_img = Image.new("RGB", (1800, 620), BG)
+    sd = ImageDraw.Draw(stack_img)
+    label_font = font(34, bold=True)
+    tile = 190
+    for i, (slug, label) in enumerate(STACK):
+        col, row = i % 6, i // 6
+        cx = 150 + col * 300
+        top = 28 + row * 300
+        logo = Image.open(LOGOS / f"{slug}.png").convert("RGBA").resize(
+            (tile, tile), Image.LANCZOS
+        )
+        stack_img.paste(logo, (cx - tile // 2, top), logo)
+        sd.text((cx, top + tile + 14), label, font=label_font, fill=INK, anchor="ma")
+    stack_img.save(STACK_OUT)
+    print(f"wrote {STACK_OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
