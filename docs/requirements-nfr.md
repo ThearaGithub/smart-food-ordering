@@ -16,7 +16,7 @@ the template's group ID in front.
 | 2026-11-24 | 0.1 | Initial NFR set | Group 06 |
 | 2026-12-07 | 1.0 | Targets fixed after the first measurement; verification methods named | Group 06 |
 | 2026-12-22 | 1.1 | Updated metrics; aligned section structure with the template | Group 06 |
-| 2026-12-29 | 1.2 | Re-measured suite: 177 tests, 94% coverage; noted the storefront catalogue in the NFR-01 and NFR-02 scenarios | Group 06 |
+| 2026-12-29 | 1.2 | Re-measured suite: 178 tests, 95% coverage; noted the storefront catalogue in the NFR-01 and NFR-02 scenarios | Group 06 |
 
 ## 1. Introduction
 
@@ -118,7 +118,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 177 tests, 94% coverage (1418 statements, 79 missed), suite about 20 seconds in the current Linux environment. |
+| **Notes** | Current state: 178 tests, 95% coverage (1447 statements, 79 missed), suite about 20 seconds in the current Linux environment. |
 
 #### NF-MT-02 (NFR-05) - Normalised data
 

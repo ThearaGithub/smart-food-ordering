@@ -79,8 +79,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 177 tests, must stay green
-python -m pytest --cov=app           # 1418 statements, 79 missed, 94%; CI fails below 80%
+python -m pytest                     # 178 tests, must stay green
+python -m pytest --cov=app           # 1447 statements, 79 missed, 95%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -228,12 +228,15 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   the system `python` has no pytest. Keep the code 3.13-safe.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
-- Browsing is public, but `/cart`, `/checkout`, `/payment`, `/orders`, `/admin`,
+- Browsing is public, but `/staff/cart`, `/staff/checkout`, `/staff/payment`, `/staff/orders`, `/admin`,
   `/owner` and `/delivery`
-  require an account, and guests are redirected to `/login` (including on POST, so
-  a guest Add still opens the login page). The middleware reads
-  `PROTECTED_PREFIXES` in `app/main.py`; add any new private prefix there.
-  `/favorites` and the favorite hearts are
+  require an account. Guests on `/staff/*` go to `/staff/login?next=...`; guests on
+  `/admin`, `/owner` or `/delivery` go to `/login`, which now redirects to the storefront
+  profile at `/#/profile`. The middleware reads `PROTECTED_PREFIXES` in `app/main.py`;
+  add any new private prefix there. The old public ordering paths (`/shop`, `/cart`,
+  `/orders`, `/login`, `/reset`, `/favorites`, `/payment`, `/checkout` POST, `/items/{id}`)
+  redirect to the storefront; the server-rendered ordering flow lives under `/staff/`.
+  `/staff/favorites` and the favorite hearts are
   public; for a signed-in account favorites live in the `favorites` table, and for
   a guest in the session cookie under `favorites` (merged into the table on login).
   The gate middleware (`require_login`) is registered **before** `SessionMiddleware`
@@ -289,10 +292,10 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 - **Login is username or email plus password, with no verification.** A new
   valid identifier creates the account at once; an existing one must match its
   password. Five wrong passwords lock the identifier for 10 minutes through
-  `auth_events` (`login:<identifier>`). `/reset` sets or replaces a password
+  `auth_events` (`login:<identifier>`). `/staff/reset` sets or replaces a password
   without a code.
 - **Fetch endpoints return JSON when the request has `X-Requested-With: fetch`.**
-  `POST /favorites/toggle` returns `{"active", "count"}` and `POST /cart/add`
+  `POST /staff/favorites/toggle` returns `{"active", "count"}` and `POST /staff/cart/add`
   returns `{"count", "item_id"}`; normal form posts still redirect (303). Keep
   both paths working when you change these routes.
 - **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
@@ -307,7 +310,7 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   for 400, 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
 - Accounts are keyed by `users.username`, which stores the lower-case username or
   email address (a phone number still works as a username); the seeded admin keeps
-  username `admin`. A new identifier creates the account at login or at `/reset`.
+  username `admin`. A new identifier creates the account at login or at `/staff/reset`.
   Accounts are matched to order history by the `customers` row with the same
   username, not a foreign key; both rows are created together. There are 9 tables
   (no `sms_codes`).
@@ -323,16 +326,17 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 A standalone, no-build static storefront (`index.html` + `css/styles.css` +
 `js/data.js` + `js/app.js`, hash routing). It is the main site: `GET /` returns
 its `index.html`, and `/assets`, `/css`, `/js` are mounted from
-`app/storefront/`. The old `/menu` route redirects to `/#/home`. The graded
-FastAPI app (menu, cart, recommendation, calorie counter, accounts, orders,
-admin) lives under `/shop`, `/admin`, `/owner`, `/delivery` and the API routes.
+`app/storefront/`. The old `/menu` route and the old public `/shop` paths redirect to the storefront.
+The graded FastAPI ordering flow (menu, cart, recommendation, calorie counter,
+accounts, orders) lives under `/staff/shop`, while `/admin`, `/owner` and
+`/delivery` are the modern staff pages.
 
 - No npm and no build step. Open http://127.0.0.1:8000/ after starting the app.
 - Tests: `test_menu.py` checks that `/` serves the storefront; backend menu
-  assertions use `/shop`; `test_roles.py` checks the `/menu` redirect;
+  assertions use `/staff/shop`; `test_roles.py` checks the `/menu` redirect;
   `tests/test_admin_catalogue.py` covers the storefront catalogue, the New tab,
   admin dish CRUD, light default and charts. Any new backend menu link uses
-  `/shop`, not `/`.
+  `/staff/shop`, not `/`.
 - The brand in the UI is Smart Food only. Do not add the reference app name or
   links to the storefront.
 - Header and footer use the Smart Food logo `assets/img/logo.png`; no

@@ -18,7 +18,7 @@ from app.main import app  # noqa: E402
 
 def arm_csrf(test_client):
     """Give the client its session CSRF token, sent as a header on every POST."""
-    page = test_client.get("/shop")
+    page = test_client.get("/staff/shop")
     token = page.headers.get("X-CSRF-Token")
     assert token, "the session did not issue a CSRF token"
     test_client.headers["X-CSRF-Token"] = token
@@ -34,7 +34,7 @@ def client():
     with TestClient(app) as test_client:
         arm_csrf(test_client)
         test_client.post(
-            "/login",
+            "/staff/login",
             data={"username": "012345678", "password": "secret123"},
         )
         yield test_client
@@ -47,7 +47,7 @@ def admin_client():
     with TestClient(app) as test_client:
         arm_csrf(test_client)
         test_client.post(
-            "/login",
+            "/staff/login",
             data={"username": config.admin_username(), "password": config.admin_password()},
         )
         yield test_client

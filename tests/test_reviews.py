@@ -6,9 +6,9 @@ from app.main import app
 
 
 def sign_in(test_client, phone: str, password: str = "secret123"):
-    page = test_client.get("/shop")
+    page = test_client.get("/staff/shop")
     test_client.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
-    test_client.post("/login", data={"username": phone, "password": password})
+    test_client.post("/staff/login", data={"username": phone, "password": password})
 
 
 @pytest.fixture()
@@ -30,7 +30,7 @@ def amok_id() -> int:
 
 def review(client, item_id, rating=5, comment="Very good"):
     return client.post(
-        f"/items/{item_id}/reviews",
+        f"/staff/items/{item_id}/reviews",
         data={"rating": rating, "comment": comment},
         follow_redirects=True,
     )
@@ -44,7 +44,7 @@ def test_review_saves_and_updates_the_dish_rating(reviewer):
     assert "1 review" in page.text
     assert "5.0" in page.text
     assert "Update your review" in page.text
-    assert "5.0" in reviewer.get("/shop").text
+    assert "5.0" in reviewer.get("/staff/shop").text
 
 
 def test_review_needs_a_valid_rating(reviewer):
@@ -84,16 +84,16 @@ def test_two_reviews_give_the_average_rating(reviewer):
 
 def test_guests_are_asked_to_log_in_to_review(guest):
     amok = amok_id()
-    page = guest.get(f"/items/{amok}")
+    page = guest.get(f"/staff/items/{amok}")
     assert "Log in</a> to write a review" in page.text
     assert "review-form" not in page.text
     sent = guest.post(
-        f"/items/{amok}/reviews",
+        f"/staff/items/{amok}/reviews",
         data={"rating": 5, "comment": "Hi"},
         follow_redirects=False,
     )
     assert sent.status_code == 303
-    assert sent.headers["location"] == f"/login?next=/items/{amok}"
+    assert sent.headers["location"] == f"/staff/login?next=/staff/items/{amok}"
 
 
 def test_admin_dashboard_lists_stats_and_removes_a_review(admin_client):

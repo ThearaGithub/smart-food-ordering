@@ -5,7 +5,7 @@
 <h1>Your orders</h1>
 
 {% if not orders %}
-  <p class="empty">No orders yet under this browser. <a href="/shop">Start an order</a>.</p>
+  <p class="empty">No orders yet under this browser. <a href="/staff/shop">Start an order</a>.</p>
 {% else %}
   <table class="table">
     <thead>
@@ -14,13 +14,13 @@
     <tbody>
       {% for order in orders %}
         <tr>
-          <td><a href="/orders/{{ order.id }}">#{{ order.id }}</a></td>
+          <td><a href="/staff/orders/{{ order.id }}">#{{ order.id }}</a></td>
           <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
           <td>{{ order.total_calories }} kcal</td>
           <td>{{ order.total_cents | money }}</td>
           <td><span class="status">{{ order.status | status_label }}</span></td>
           <td>
-            <form class="inline" method="post" action="/orders/{{ order.id }}/reorder">
+            <form class="inline" method="post" action="/staff/orders/{{ order.id }}/reorder">
               {% include "_csrf.html" %}
               <button type="submit" class="ghost">Order again</button>
             </form>

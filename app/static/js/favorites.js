@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  var barHeart = document.querySelector('.topbar-icon[href="/favorites"]');
+  var barHeart = document.querySelector('.topbar-icon[href="/staff/favorites"]');
 
   function updateCount(count) {
     if (!barHeart) return;
@@ -47,7 +47,7 @@
 
   document.addEventListener("submit", function (event) {
     var form = event.target;
-    if (!form || form.getAttribute("action") !== "/favorites/toggle") return;
+    if (!form || form.getAttribute("action") !== "/staff/favorites/toggle") return;
 
     event.preventDefault();
     var data = new FormData(form);
@@ -69,7 +69,7 @@
         }
         updateCount(result.count);
 
-        var forms = document.querySelectorAll('form[action="/favorites/toggle"]');
+        var forms = document.querySelectorAll('form[action="/staff/favorites/toggle"]');
         forms.forEach(function (other) {
           var input = other.querySelector('input[name="item_id"]');
           if (!input || input.value !== itemId) return;
@@ -79,7 +79,7 @@
         });
 
         // On the favorites page, a removed dish leaves the list in place.
-        if (!result.active && window.location.pathname === "/favorites") {
+        if (!result.active && window.location.pathname === "/staff/favorites") {
           var card = form.closest("article");
           if (card) card.remove();
           if (!document.querySelector(".grid article")) window.location.reload();

@@ -8,7 +8,7 @@ import time
 from contextlib import asynccontextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -51,7 +51,15 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
 
 #: Browsing is public; these prefixes need an account.
-PROTECTED_PREFIXES = ("/cart", "/checkout", "/payment", "/orders", "/admin", "/owner", "/delivery")
+PROTECTED_PREFIXES = (
+    "/staff/cart",
+    "/staff/checkout",
+    "/staff/payment",
+    "/staff/orders",
+    "/admin",
+    "/owner",
+    "/delivery",
+)
 
 #: Payment methods offered on the payment page (FR-24). No real payment is taken.
 PAYMENT_METHODS = (
@@ -99,6 +107,10 @@ async def require_login(request: Request, call_next):
         for prefix in PROTECTED_PREFIXES
     )
     if needs_login and not request.session.get("user_id"):
+        if path.startswith("/staff/"):
+            return RedirectResponse(
+                "/staff/login?next=" + quote(path, safe="/"), status_code=303
+            )
         return RedirectResponse("/login", status_code=303)
     return await call_next(request)
 
@@ -207,7 +219,7 @@ def require_role(request: Request, role: str) -> None:
 
 def safe_next(target: str) -> str:
     """Only follow local paths, never an absolute URL."""
-    return target if target.startswith("/") and not target.startswith("//") else "/shop"
+    return target if target.startswith("/") and not target.startswith("//") else "/staff/shop"
 
 
 def get_csrf_token(request: Request) -> str:
@@ -383,20 +395,70 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     return response
 
 
-# --- login: username or email and password ---------------------------------
+# --- old public pages now live in the storefront -----------------------------
+# The legacy server-rendered ordering flow is kept for the staff workspace under
+# /staff. Public bookmarks for its old paths land on the storefront instead.
+
+
+@app.get("/shop")
+def public_shop_redirect():
+    return RedirectResponse("/#/home", status_code=303)
+
+
+@app.get("/items/{item_id}")
+def public_item_redirect(item_id: int):
+    return RedirectResponse("/#/home", status_code=303)
+
+
+@app.get("/cart")
+def public_cart_redirect():
+    return RedirectResponse("/#/cart", status_code=303)
+
+
+@app.get("/favorites")
+def public_favorites_redirect():
+    return RedirectResponse("/#/favorites", status_code=303)
+
+
+@app.get("/payment")
+def public_payment_redirect():
+    return RedirectResponse("/#/checkout", status_code=303)
+
+
+@app.get("/orders")
+def public_orders_redirect():
+    return RedirectResponse("/#/orders", status_code=303)
+
+
+@app.get("/orders/{order_id}")
+def public_order_redirect(order_id: int):
+    return RedirectResponse("/#/orders", status_code=303)
 
 
 @app.get("/login")
-def login_page(request: Request, next: str = "/shop"):
+def public_login_redirect():
+    return RedirectResponse("/#/profile", status_code=303)
+
+
+@app.get("/reset")
+def public_reset_redirect():
+    return RedirectResponse("/#/profile", status_code=303)
+
+
+# --- login: username or email and password ---------------------------------
+
+
+@app.get("/staff/login")
+def login_page(request: Request, next: str = "/staff/shop"):
     return page(request, "login.html", next=safe_next(next))
 
 
-@app.post("/login")
+@app.post("/staff/login")
 def login_submit(
     request: Request,
     username: str = Form(""),
     password: str = Form(""),
-    next: str = Form("/shop"),
+    next: str = Form("/staff/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     """Log in with a username or email and a password.
@@ -455,18 +517,18 @@ def login_submit(
 # --- set a password (new account or forgot password, no verification) ------
 
 
-@app.get("/reset")
-def reset_page(request: Request, next: str = "/shop"):
+@app.get("/staff/reset")
+def reset_page(request: Request, next: str = "/staff/shop"):
     return page(request, "reset.html", next=safe_next(next))
 
 
-@app.post("/reset")
+@app.post("/staff/reset")
 def reset_submit(
     request: Request,
     username: str = Form(""),
     password: str = Form(""),
     confirm: str = Form(""),
-    next: str = Form("/shop"),
+    next: str = Form("/staff/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     """Create an account or replace a password without a verification code (FR-30)."""
@@ -511,7 +573,7 @@ def logout(request: Request, csrf: str = Form("", alias="_csrf")):
     check_csrf(request, csrf)
     for key in ("user_id", "user_name", "role", "customer_id", "customer_name"):
         request.session.pop(key, None)
-    return RedirectResponse("/login", status_code=303)
+    return RedirectResponse("/#/profile", status_code=303)
 
 
 # --- menu ------------------------------------------------------------------
@@ -601,7 +663,7 @@ def api_storefront_catalogue():
     return JSONResponse({"stores": stores})
 
 
-@app.get("/shop")
+@app.get("/staff/shop")
 def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
     if sort not in db.SORTS:
         sort = "relevance"
@@ -631,7 +693,7 @@ def menu(request: Request, q: str = "", category: str = "", sort: str = "relevan
             {
                 "label": label,
                 "image": f"/static/img/All_Dishes/{filename}",
-                "href": "/shop?" + urlencode(params),
+                "href": "/staff/shop?" + urlencode(params),
                 "active": active_tile == key,
             }
         )
@@ -682,12 +744,12 @@ def render_item(
     )
 
 
-@app.get("/items/{item_id}")
+@app.get("/staff/items/{item_id}")
 def item_detail(request: Request, item_id: int):
     return render_item(request, item_id)
 
 
-@app.post("/items/{item_id}/reviews")
+@app.post("/staff/items/{item_id}/reviews")
 def item_review_add(
     request: Request,
     item_id: int,
@@ -698,7 +760,7 @@ def item_review_add(
     check_csrf(request, csrf)
     user_id = request.session.get("user_id")
     if not user_id:
-        return RedirectResponse(f"/login?next=/items/{item_id}", status_code=303)
+        return RedirectResponse(f"/staff/login?next=/staff/items/{item_id}", status_code=303)
     comment_clean = " ".join(comment.split())[:300]
     try:
         stars = int(rating)
@@ -715,17 +777,17 @@ def item_review_add(
         if db.get_item(conn, item_id) is None:
             raise HTTPException(status_code=404, detail="Item not found")
         db.save_review(conn, item_id, int(user_id), stars, comment_clean)
-    return RedirectResponse(f"/items/{item_id}#reviews", status_code=303)
+    return RedirectResponse(f"/staff/items/{item_id}#reviews", status_code=303)
 
 
 # --- favorites -------------------------------------------------------------
 
 
-@app.post("/favorites/toggle")
+@app.post("/staff/favorites/toggle")
 def favorites_toggle(
     request: Request,
     item_id: int = Form(...),
-    next: str = Form("/shop"),
+    next: str = Form("/staff/shop"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -751,7 +813,7 @@ def favorites_toggle(
     return RedirectResponse(safe_next(next), status_code=303)
 
 
-@app.get("/favorites")
+@app.get("/staff/favorites")
 def favorites_view(request: Request):
     with db.session() as conn:
         items = [
@@ -765,7 +827,7 @@ def favorites_view(request: Request):
 # --- cart ------------------------------------------------------------------
 
 
-@app.post("/cart/add")
+@app.post("/staff/cart/add")
 def cart_add(
     request: Request,
     item_id: int = Form(...),
@@ -782,10 +844,10 @@ def cart_add(
     save_cart(request, cart)
     if request.headers.get("x-requested-with") == "fetch":
         return JSONResponse({"count": sum(cart.values()), "item_id": item_id})
-    return RedirectResponse(request.headers.get("referer", "/shop"), status_code=303)
+    return RedirectResponse(request.headers.get("referer", "/staff/shop"), status_code=303)
 
 
-@app.get("/cart")
+@app.get("/staff/cart")
 def cart_view(request: Request):
     with db.session() as conn:
         lines = cart_lines(conn, get_cart(request))
@@ -835,7 +897,7 @@ def meal_tip_for(total_calories: int, target: int) -> str:
     )
 
 
-@app.post("/cart/update")
+@app.post("/staff/cart/update")
 def cart_update(
     request: Request,
     item_id: int = Form(...),
@@ -849,10 +911,10 @@ def cart_update(
     else:
         cart[item_id] = min(quantity, 20)
     save_cart(request, cart)
-    return RedirectResponse("/cart", status_code=303)
+    return RedirectResponse("/staff/cart", status_code=303)
 
 
-@app.post("/cart/remove")
+@app.post("/staff/cart/remove")
 def cart_remove(
     request: Request,
     item_id: int = Form(...),
@@ -862,10 +924,10 @@ def cart_remove(
     cart = get_cart(request)
     cart.pop(item_id, None)
     save_cart(request, cart)
-    return RedirectResponse("/cart", status_code=303)
+    return RedirectResponse("/staff/cart", status_code=303)
 
 
-@app.post("/cart/target")
+@app.post("/staff/cart/target")
 def cart_target(
     request: Request,
     target: int = Form(...),
@@ -873,18 +935,18 @@ def cart_target(
 ):
     check_csrf(request, csrf)
     request.session["target"] = max(500, min(target, 6000))
-    return RedirectResponse("/cart", status_code=303)
+    return RedirectResponse("/staff/cart", status_code=303)
 
 
 # --- payment, checkout and orders ------------------------------------------
 
 
-@app.get("/payment")
+@app.get("/staff/payment")
 def payment_page(request: Request, error: str = ""):
     with db.session() as conn:
         lines = cart_lines(conn, get_cart(request))
     if not lines:
-        return RedirectResponse("/cart", status_code=303)
+        return RedirectResponse("/staff/cart", status_code=303)
     subtotal_cents, total_calories, count = totals(lines)
     promo = str(request.session.get("promo", ""))
     discount_cents = discount_for(promo, subtotal_cents)
@@ -910,7 +972,7 @@ def payment_page(request: Request, error: str = ""):
     )
 
 
-@app.post("/payment/promo")
+@app.post("/staff/payment/promo")
 def payment_promo(
     request: Request,
     code: str = Form(""),
@@ -921,14 +983,14 @@ def payment_promo(
     clean = code.strip().upper()
     if not clean:
         request.session.pop("promo", None)
-        return RedirectResponse("/payment", status_code=303)
+        return RedirectResponse("/staff/payment", status_code=303)
     if clean not in PROMO_CODES:
-        return RedirectResponse("/payment?error=promo", status_code=303)
+        return RedirectResponse("/staff/payment?error=promo", status_code=303)
     request.session["promo"] = clean
-    return RedirectResponse("/payment", status_code=303)
+    return RedirectResponse("/staff/payment", status_code=303)
 
 
-@app.post("/checkout")
+@app.post("/staff/checkout")
 def checkout(
     request: Request,
     payment_method: str = Form(""),
@@ -940,15 +1002,15 @@ def checkout(
     cart = get_cart(request)
     lines = [(item_id, qty) for item_id, qty in cart.items()]
     if not lines:
-        return RedirectResponse("/cart", status_code=303)
+        return RedirectResponse("/staff/cart", status_code=303)
     if payment_method not in PAYMENT_METHODS:
-        return RedirectResponse("/payment?error=method", status_code=303)
+        return RedirectResponse("/staff/payment?error=method", status_code=303)
     address_clean = " ".join(address.split())[:200]
     if len(address_clean) < 5:
-        return RedirectResponse("/payment?error=address", status_code=303)
+        return RedirectResponse("/staff/payment?error=address", status_code=303)
     phone_clean = accounts.normalize_phone(phone)
     if not phone_clean:
-        return RedirectResponse("/payment?error=phone", status_code=303)
+        return RedirectResponse("/staff/payment?error=phone", status_code=303)
     with db.session() as conn:
         try:
             subtotal_cents, _, _ = totals(cart_lines(conn, get_cart(request)))
@@ -978,10 +1040,10 @@ def checkout(
     request.session["delivery_phone"] = phone_clean
     request.session.pop("promo", None)
     save_cart(request, {})
-    return RedirectResponse(f"/orders/{order_id}", status_code=303)
+    return RedirectResponse(f"/staff/orders/{order_id}", status_code=303)
 
 
-@app.get("/orders")
+@app.get("/staff/orders")
 def orders(request: Request):
     customer_id = request.session.get("customer_id")
     with db.session() as conn:
@@ -1007,7 +1069,7 @@ def owned_order(request: Request, conn, order_id: int) -> tuple[db.Row, list[db.
     return order, lines
 
 
-@app.get("/orders/{order_id}")
+@app.get("/staff/orders/{order_id}")
 def order_detail(request: Request, order_id: int):
     with db.session() as conn:
         order, lines = owned_order(request, conn, order_id)
@@ -1020,7 +1082,7 @@ def order_detail(request: Request, order_id: int):
     )
 
 
-@app.post("/orders/{order_id}/reorder")
+@app.post("/staff/orders/{order_id}/reorder")
 def order_reorder(
     request: Request,
     order_id: int,
@@ -1038,7 +1100,7 @@ def order_reorder(
                 20, cart.get(line["item_id"], 0) + line["quantity"]
             )
     save_cart(request, cart)
-    return RedirectResponse("/cart", status_code=303)
+    return RedirectResponse("/staff/cart", status_code=303)
 
 
 # --- admin (requires an admin account) -------------------------------------

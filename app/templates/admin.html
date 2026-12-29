@@ -1,272 +1,224 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin &middot; Smart Food Ordering</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
-  <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
-  <script>
-    (function () {
-      var saved = localStorage.getItem("sfo-admin-theme");
-      document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
-    })();
-  </script>
-</head>
-<body class="admin-body">
-  <a class="skip-link" href="#main">Skip to content</a>
+{% extends "staff_base.html" %}
+{% block title %}Admin &middot; Smart Food Ordering{% endblock %}
+{% block role_label %}Admin{% endblock %}
+{% block nav_label %}Admin{% endblock %}
+{% block nav %}
+  <a class="active" href="/admin" aria-current="page">Admin dashboard</a>
+{% endblock %}
 
-  <header class="adm-topbar">
-    <div class="adm-topbar-inner">
-      <a class="brand" href="/#/home" aria-label="Smart Food home">
-        <img src="{{ url_for('static', path='img/logo.png') }}" alt="" width="30" height="30">
-        <span class="brand-name">Smart <span>Food</span></span>
-      </a>
-      <span class="adm-role">Admin</span>
-      <nav class="adm-nav" aria-label="Admin">
-        <a href="/#/home">Home</a>
-        <a class="active" href="/admin" aria-current="page">Admin dashboard</a>
-        <a href="/owner">Restaurant</a>
-        <a href="/delivery">Delivery</a>
-        <button type="button" id="adminTheme" title="Switch dark mode" aria-label="Switch dark mode">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A6.5 6.5 0 0 1 12 3z"/></svg>
-        </button>
-        <form class="nav-form" method="post" action="/logout">
-          {% include "_csrf.html" %}
-          <button type="submit">Log out</button>
-        </form>
-      </nav>
+{% block content %}
+<section class="adm-hero">
+  <div class="adm-hero-row">
+    <div>
+      <h1>Admin dashboard</h1>
+      <p>See live totals and charts, set order status, add or edit every dish and moderate reviews.</p>
     </div>
-  </header>
+    <a class="adm-btn primary" href="/admin/items/new">+ Add dish</a>
+  </div>
+</section>
 
-  <main id="main" class="adm-wrap">
-    <section class="adm-hero">
-      <div class="adm-hero-row">
-        <div>
-          <h1>Admin dashboard</h1>
-          <p>See live totals and charts, set order status, add or edit every dish and moderate reviews.</p>
-        </div>
-        <a class="adm-btn primary" href="/admin/items/new">+ Add dish</a>
+{% if admin_error %}
+  <p class="adm-alert" role="alert">{{ admin_error }}</p>
+{% endif %}
+
+<section class="adm-stats" aria-label="At a glance">
+  <div class="adm-stat"><span>Orders</span><strong>{{ summary.orders }}</strong></div>
+  <div class="adm-stat"><span>Revenue</span><strong>{{ summary.revenue_cents | money }}</strong></div>
+  <div class="adm-stat"><span>Calories sold</span><strong>{{ summary.calories }} kcal</strong></div>
+  <div class="adm-stat"><span>Menu live</span><strong>{{ summary.available_items }} / {{ summary.menu_items }}</strong></div>
+  <div class="adm-stat"><span>Reviews</span><strong>{{ summary.reviews }}{% if summary.reviews %} &middot; {{ "%.1f"|format(summary.average_rating) }} / 5{% endif %}</strong></div>
+</section>
+
+<section class="adm-charts" aria-label="Charts">
+  <div class="adm-card adm-chart">
+    <h2>Orders by status</h2>
+    {% if summary.orders %}
+      <div class="adm-bars">
+        {% for row in status_rows %}
+          <div class="adm-bar-row">
+            <span class="adm-bar-label">{{ row.label }}</span>
+            <span class="adm-bar-track"><span class="adm-bar-fill status-{{ row.key }}" style="width: {{ row.percent }}%"></span></span>
+            <span class="adm-bar-value">{{ row.count }}</span>
+          </div>
+        {% endfor %}
       </div>
-    </section>
-
-    {% if admin_error %}
-      <p class="adm-alert" role="alert">{{ admin_error }}</p>
+    {% else %}
+      <p class="adm-empty">No orders yet.</p>
     {% endif %}
+  </div>
 
-    <section class="adm-stats" aria-label="At a glance">
-      <div class="adm-stat"><span>Orders</span><strong>{{ summary.orders }}</strong></div>
-      <div class="adm-stat"><span>Revenue</span><strong>{{ summary.revenue_cents | money }}</strong></div>
-      <div class="adm-stat"><span>Calories sold</span><strong>{{ summary.calories }} kcal</strong></div>
-      <div class="adm-stat"><span>Menu live</span><strong>{{ summary.available_items }} / {{ summary.menu_items }}</strong></div>
-      <div class="adm-stat"><span>Reviews</span><strong>{{ summary.reviews }}{% if summary.reviews %} &middot; {{ "%.1f"|format(summary.average_rating) }} / 5{% endif %}</strong></div>
-    </section>
+  <div class="adm-card adm-chart">
+    <h2>Revenue, last 7 days</h2>
+    <div class="adm-cols" role="img" aria-label="Revenue for the last seven days">
+      {% for day in revenue_days %}
+        <div class="adm-col" title="{{ day.label }}: {{ day.revenue_cents | money }} from {{ day.orders }} orders">
+          <span class="adm-col-value">{{ (day.revenue_cents / 100) | round(0) | int }}</span>
+          <span class="adm-col-track"><span class="adm-col-fill" style="height: {{ [day.percent, 3] | max }}%"></span></span>
+          <span class="adm-col-label">{{ day.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="adm-chart-note">Bars show USD revenue per day; hover for order counts.</p>
+  </div>
 
-    <section class="adm-charts" aria-label="Charts">
-      <div class="adm-card adm-chart">
-        <h2>Orders by status</h2>
-        {% if summary.orders %}
-          <div class="adm-bars">
-            {% for row in status_rows %}
-              <div class="adm-bar-row">
-                <span class="adm-bar-label">{{ row.label }}</span>
-                <span class="adm-bar-track"><span class="adm-bar-fill status-{{ row.key }}" style="width: {{ row.percent }}%"></span></span>
-                <span class="adm-bar-value">{{ row.count }}</span>
-              </div>
-            {% endfor %}
+  <div class="adm-card adm-chart">
+    <h2>Top dishes by quantity</h2>
+    {% if top_chart %}
+      <div class="adm-bars">
+        {% for row in top_chart %}
+          <div class="adm-bar-row">
+            <span class="adm-bar-label" title="{{ row.name }}">{{ row.name }}</span>
+            <span class="adm-bar-track"><span class="adm-bar-fill hot" style="width: {{ row.percent }}%"></span></span>
+            <span class="adm-bar-value">{{ row.quantity }}</span>
           </div>
-        {% else %}
-          <p class="adm-empty">No orders yet.</p>
-        {% endif %}
+        {% endfor %}
       </div>
+    {% else %}
+      <p class="adm-empty">Top dishes appear after the first checkout.</p>
+    {% endif %}
+  </div>
+</section>
 
-      <div class="adm-card adm-chart">
-        <h2>Revenue, last 7 days</h2>
-        <div class="adm-cols" role="img" aria-label="Revenue for the last seven days">
-          {% for day in revenue_days %}
-            <div class="adm-col" title="{{ day.label }}: {{ day.revenue_cents | money }} from {{ day.orders }} orders">
-              <span class="adm-col-value">{{ (day.revenue_cents / 100) | round(0) | int }}</span>
-              <span class="adm-col-track"><span class="adm-col-fill" style="height: {{ [day.percent, 3] | max }}%"></span></span>
-              <span class="adm-col-label">{{ day.label }}</span>
-            </div>
+<section class="adm-section">
+  <div class="adm-section-title"><h2>Top dishes</h2></div>
+  <div class="adm-card">
+    {% if top_items %}
+    <div class="adm-table-scroll">
+      <table class="adm-table">
+        <thead>
+          <tr><th>Dish</th><th>Category</th><th>Sold</th><th>Revenue</th><th>Calories</th></tr>
+        </thead>
+        <tbody>
+          {% for item in top_items %}
+            <tr>
+              <td class="adm-dish">{{ item.name }}</td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.revenue_cents | money }}</td>
+              <td>{{ item.calories }} kcal</td>
+            </tr>
           {% endfor %}
-        </div>
-        <p class="adm-chart-note">Bars show USD revenue per day; hover for order counts.</p>
-      </div>
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="adm-empty">No orders yet. Top dishes appear here after the first checkout.</p>
+    {% endif %}
+  </div>
+</section>
 
-      <div class="adm-card adm-chart">
-        <h2>Top dishes by quantity</h2>
-        {% if top_chart %}
-          <div class="adm-bars">
-            {% for row in top_chart %}
-              <div class="adm-bar-row">
-                <span class="adm-bar-label" title="{{ row.name }}">{{ row.name }}</span>
-                <span class="adm-bar-track"><span class="adm-bar-fill hot" style="width: {{ row.percent }}%"></span></span>
-                <span class="adm-bar-value">{{ row.quantity }}</span>
-              </div>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="adm-empty">Top dishes appear after the first checkout.</p>
-        {% endif %}
-      </div>
-    </section>
+<section class="adm-section">
+  <div class="adm-section-title"><h2>Recent orders</h2><span>Latest {{ orders|length }}</span></div>
+  <div class="adm-card">
+    <div class="adm-table-scroll">
+      <table class="adm-table">
+        <thead>
+          <tr><th>#</th><th>Customer</th><th>Placed</th><th>Calories</th><th>Total</th><th>Payment</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><a href="/staff/orders/{{ order.id }}">#{{ order.id }}</a></td>
+              <td>{{ order.customer_name }}</td>
+              <td class="adm-muted">{{ order.created_at.replace("T", " ")[:16] }}</td>
+              <td>{{ order.total_calories }} kcal</td>
+              <td class="adm-dish">{{ order.total_cents | money }}</td>
+              <td>{{ order.payment_method }}</td>
+              <td>
+                <form class="adm-inline-form status-form" method="post" action="/admin/orders/{{ order.id }}/status">
+                  {% include "_csrf.html" %}
+                  <input type="hidden" name="next" value="/admin">
+                  <select class="adm-select" name="status" aria-label="Status for order {{ order.id }}">
+                    {% for step in statuses %}
+                      <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="adm-btn primary" type="submit">Set</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-    <section class="adm-section">
-      <div class="adm-section-title"><h2>Top dishes</h2></div>
-      <div class="adm-card">
-        {% if top_items %}
-        <div class="adm-table-scroll">
-          <table class="adm-table">
-            <thead>
-              <tr><th>Dish</th><th>Category</th><th>Sold</th><th>Revenue</th><th>Calories</th></tr>
-            </thead>
-            <tbody>
-              {% for item in top_items %}
-                <tr>
-                  <td class="adm-dish">{{ item.name }}</td>
-                  <td>{{ item.category }}</td>
-                  <td>{{ item.quantity }}</td>
-                  <td>{{ item.revenue_cents | money }}</td>
-                  <td>{{ item.calories }} kcal</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <p class="adm-empty">No orders yet. Top dishes appear here after the first checkout.</p>
-        {% endif %}
-      </div>
-    </section>
+<section class="adm-section" id="menu">
+  <div class="adm-section-title">
+    <h2>Menu management</h2>
+    <span>{{ items|length }} dishes &middot; <a class="adm-link" href="/admin/items/new">Add dish</a></span>
+  </div>
+  <div class="adm-card">
+    <div class="adm-table-scroll">
+      <table class="adm-table">
+        <thead>
+          <tr><th>Item</th><th>Store</th><th>Category</th><th>Calories</th><th>Price</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="adm-dish">{{ item.name }}{% if item.is_new %} <span class="adm-pill new">New</span>{% endif %}</td>
+              <td class="adm-muted">{{ item.store_name or "-" }}</td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.calories }} kcal</td>
+              <td>{{ item.price_cents | money }}</td>
+              <td><span class="adm-pill {{ 'on' if item.available else 'off' }}">{{ 'Available' if item.available else 'Hidden' }}</span></td>
+              <td>
+                <div class="adm-row-actions">
+                  <a class="adm-btn" href="/admin/items/{{ item.id }}/edit">Edit</a>
+                  <form class="adm-inline-form" method="post" action="/admin/items/{{ item.id }}/availability">
+                    {% include "_csrf.html" %}
+                    <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
+                    <button class="adm-btn {{ '' if item.available else 'primary' }}" type="submit">
+                      {{ 'Hide' if item.available else 'Show' }}
+                    </button>
+                  </form>
+                  <form class="adm-inline-form" method="post" action="/admin/items/{{ item.id }}/delete" onsubmit="return confirm('Delete this dish? Dishes with order history are kept and hidden instead.');">
+                    {% include "_csrf.html" %}
+                    <button class="adm-btn danger" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-    <section class="adm-section">
-      <div class="adm-section-title"><h2>Recent orders</h2><span>Latest {{ orders|length }}</span></div>
-      <div class="adm-card">
-        <div class="adm-table-scroll">
-          <table class="adm-table">
-            <thead>
-              <tr><th>#</th><th>Customer</th><th>Placed</th><th>Calories</th><th>Total</th><th>Payment</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {% for order in orders %}
-                <tr>
-                  <td><a href="/orders/{{ order.id }}">#{{ order.id }}</a></td>
-                  <td>{{ order.customer_name }}</td>
-                  <td class="adm-muted">{{ order.created_at.replace("T", " ")[:16] }}</td>
-                  <td>{{ order.total_calories }} kcal</td>
-                  <td class="adm-dish">{{ order.total_cents | money }}</td>
-                  <td>{{ order.payment_method }}</td>
-                  <td>
-                    <form class="adm-inline-form status-form" method="post" action="/admin/orders/{{ order.id }}/status">
-                      {% include "_csrf.html" %}
-                      <input type="hidden" name="next" value="/admin">
-                      <select class="adm-select" name="status" aria-label="Status for order {{ order.id }}">
-                        {% for step in statuses %}
-                          <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
-                        {% endfor %}
-                      </select>
-                      <button class="adm-btn primary" type="submit">Set</button>
-                    </form>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="adm-section" id="menu">
-      <div class="adm-section-title">
-        <h2>Menu management</h2>
-        <span>{{ items|length }} dishes &middot; <a class="adm-link" href="/admin/items/new">Add dish</a></span>
-      </div>
-      <div class="adm-card">
-        <div class="adm-table-scroll">
-          <table class="adm-table">
-            <thead>
-              <tr><th>Item</th><th>Store</th><th>Category</th><th>Calories</th><th>Price</th><th>Status</th><th></th></tr>
-            </thead>
-            <tbody>
-              {% for item in items %}
-                <tr>
-                  <td class="adm-dish">{{ item.name }}{% if item.is_new %} <span class="adm-pill new">New</span>{% endif %}</td>
-                  <td class="adm-muted">{{ item.store_name or "-" }}</td>
-                  <td>{{ item.category }}</td>
-                  <td>{{ item.calories }} kcal</td>
-                  <td>{{ item.price_cents | money }}</td>
-                  <td><span class="adm-pill {{ 'on' if item.available else 'off' }}">{{ 'Available' if item.available else 'Hidden' }}</span></td>
-                  <td>
-                    <div class="adm-row-actions">
-                      <a class="adm-btn" href="/admin/items/{{ item.id }}/edit">Edit</a>
-                      <form class="adm-inline-form" method="post" action="/admin/items/{{ item.id }}/availability">
-                        {% include "_csrf.html" %}
-                        <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
-                        <button class="adm-btn {{ '' if item.available else 'primary' }}" type="submit">
-                          {{ 'Hide' if item.available else 'Show' }}
-                        </button>
-                      </form>
-                      <form class="adm-inline-form" method="post" action="/admin/items/{{ item.id }}/delete" onsubmit="return confirm('Delete this dish? Dishes with order history are kept and hidden instead.');">
-                        {% include "_csrf.html" %}
-                        <button class="adm-btn danger" type="submit">Delete</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="adm-section">
-      <div class="adm-section-title"><h2>Review moderation</h2><span>{{ reviews|length }} reviews</span></div>
-      <div class="adm-card">
-        {% if reviews %}
-        <div class="adm-table-scroll">
-          <table class="adm-table">
-            <thead>
-              <tr><th>Dish</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr>
-            </thead>
-            <tbody>
-              {% for review in reviews %}
-                <tr>
-                  <td class="adm-dish">{{ review.item_name }}</td>
-                  <td>{{ review.reviewer }}</td>
-                  <td>{{ review.rating }} / 5</td>
-                  <td class="adm-comment">{{ review.comment or "(no comment)" }}</td>
-                  <td class="adm-muted">{{ review.created_at.replace("T", " ")[:16] }}</td>
-                  <td>
-                    <form class="adm-inline-form" method="post" action="/admin/reviews/{{ review.id }}/delete" onsubmit="return confirm('Remove this review?');">
-                      {% include "_csrf.html" %}
-                      <button class="adm-btn danger" type="submit">Remove</button>
-                    </form>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <p class="adm-empty">No reviews yet.</p>
-        {% endif %}
-      </div>
-    </section>
-  </main>
-
-  <script>
-    (function () {
-      var btn = document.getElementById("adminTheme");
-      if (!btn) return;
-      btn.addEventListener("click", function () {
-        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        try { localStorage.setItem("sfo-admin-theme", next); } catch (e) {}
-      });
-    })();
-  </script>
-</body>
-</html>
+<section class="adm-section">
+  <div class="adm-section-title"><h2>Review moderation</h2><span>{{ reviews|length }} reviews</span></div>
+  <div class="adm-card">
+    {% if reviews %}
+    <div class="adm-table-scroll">
+      <table class="adm-table">
+        <thead>
+          <tr><th>Dish</th><th>Customer</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for review in reviews %}
+            <tr>
+              <td class="adm-dish">{{ review.item_name }}</td>
+              <td>{{ review.reviewer }}</td>
+              <td>{{ review.rating }} / 5</td>
+              <td class="adm-comment">{{ review.comment or "(no comment)" }}</td>
+              <td class="adm-muted">{{ review.created_at.replace("T", " ")[:16] }}</td>
+              <td>
+                <form class="adm-inline-form" method="post" action="/admin/reviews/{{ review.id }}/delete" onsubmit="return confirm('Remove this review?');">
+                  {% include "_csrf.html" %}
+                  <button class="adm-btn danger" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="adm-empty">No reviews yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

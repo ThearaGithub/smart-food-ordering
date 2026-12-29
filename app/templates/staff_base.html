@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
+  <script>
+    (function () {
+      var saved = localStorage.getItem("sfo-admin-theme");
+      document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+    })();
+  </script>
+</head>
+<body class="admin-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="adm-topbar">
+    <div class="adm-topbar-inner">
+      <a class="brand" href="/#/home" aria-label="Smart Food home">
+        <img src="{{ url_for('static', path='img/logo.png') }}" alt="" width="30" height="30">
+        <span class="brand-name">Smart <span>Food</span></span>
+      </a>
+      <span class="adm-role">{% block role_label %}Staff{% endblock %}</span>
+      <nav class="adm-nav" aria-label="{% block nav_label %}Staff{% endblock %}">
+        <a href="/#/home">Home</a>
+        {% block nav %}{% endblock %}
+        <button type="button" id="staffTheme" title="Switch dark mode" aria-label="Switch dark mode">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A6.5 6.5 0 0 1 12 3z"/></svg>
+        </button>
+        <form class="nav-form" method="post" action="/logout">
+          {% include "_csrf.html" %}
+          <button type="submit">Log out</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="adm-wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("staffTheme");
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("sfo-admin-theme", next); } catch (e) {}
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

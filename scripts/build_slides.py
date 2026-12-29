@@ -32,11 +32,11 @@ NOTES = {
             "Hand over to Theara for the problem."),
     2: (45, "Theara: three questions a paper menu cannot answer, then the two "
             "features the course fixes. Do not read the bullets."),
-    3: (40, "Theara: eight objectives; 177 tests at 94 percent, the SUS objective "
+    3: (40, "Theara: eight objectives; 178 tests at 95 percent, the SUS objective "
             "is the one that needs people and returns at the end."),
     4: (40, "Theara: 14 stores, 80 dishes and 20 category shortcuts in the "
             "database-backed storefront; light theme default; New tab right of Free "
-            "Delivery; 16-dish backend at /shop; admin dish CRUD and charts; styled "
+            "Delivery; 16-dish backend at /staff/shop; admin dish CRUD and charts; styled "
             "payment screenshot upload."),
     5: (35, "Sivcheng: storefront store page, store details, dish rows with USD, KHR "
             "and kcal, /menu redirects to /#/home, single column below 560 px."),
@@ -47,13 +47,13 @@ NOTES = {
             "target comparison, clamp 500-6000, totals recomputed at checkout."),
     8: (65, "Udomviak: second graded feature, three signals 3/2/1, max not sum, one "
             "reason per suggestion, explicit fallback chain."),
-    9: (45, "Sela: one process, 46 routes including catalogue JSON, login, upload "
+    9: (45, "Sela: one process, 55 routes including public redirects, catalogue JSON, login, upload "
             "and admin CRUD, no build step, X-Response-Time-ms middleware and "
             "category cache."),
     10: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    11: (45, "Udomviak: 177 tests, 94 percent coverage, 1418 statements, 79 missed, "
+    11: (45, "Udomviak: 178 tests, 95 percent coverage, 1447 statements, 79 missed, "
              "gate at 80 percent, new catalogue and admin CRUD tests, smoke 10/10."),
     12: (45, "Sela: server-side p50 1.4 ms and p95 1.6 ms, concurrency 20 p95 65.3 ms, "
              "two real defects fixed, measurement lesson."),
@@ -62,7 +62,7 @@ NOTES = {
     14: (35, "Theara: SUS instrument and protocol ready, eight sessions not run, so "
              "no score is claimed."),
     15: (40, "Theara: limits and ordered next steps; storefront localStorage still "
-             "holds cart and placed orders while /shop orders are in the database."),
+             "holds cart and placed orders while /staff/shop orders are in the database."),
     16: (20, "Theara: thank the room, point at the URL and repository, invite "
              "questions. Stop talking."),
 }
@@ -248,7 +248,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "177 tests, 94%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "178 tests, 95%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "p50 1.4 ms / p95 1.6 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -262,12 +262,12 @@ def main() -> int:
         (16, "Public storefront at /: 14 stores, 80 dishes, 20 category shortcuts, search and calories"),
         (16, "Database-backed catalogue; light theme by default, dark mode saved"),
         (16, "New tab right of Free Delivery shows seeded and admin-added New dishes"),
-        (16, "Backend /shop keeps 16 Cambodian dishes in 5 categories with photos and kcal"),
+        (16, "Backend /staff/shop keeps 16 Cambodian dishes in 5 categories with photos and kcal"),
         (16, "Login by username/email + password, with admin/owner/delivery roles"),
         (16, "Checkout marks required fields with a red * and requires a styled screenshot upload"),
         (16, "Recommendations with a reason on every suggestion, cart and orders"),
         (16, "Admin matches the storefront and adds, edits, hides and deletes dishes plus charts"),
-        (16, "Owner, delivery, promo codes, reviews and order status at /shop"),
+        (16, "Owner, delivery, promo codes, reviews and order status at /staff/shop"),
     ])
     picture(s, SHOTS / "product-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
 
@@ -328,7 +328,7 @@ def main() -> int:
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for tests), signed-cookie session"),
-        (16, "46 routes: storefront /, /menu redirect, backend /shop, admin CRUD, owner, delivery, /health"),
+        (16, "55 routes: storefront /, old public paths redirect, staff backend, admin CRUD, owner, delivery, /health"),
         (16, "JSON APIs: storefront catalogue, login role, payment-screenshot upload"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
@@ -369,14 +369,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("177 tests, 94% line coverage",),
-        (15, "1418 statements, 79 missed"),
+        ("178 tests, 95% line coverage",),
+        (15, "1447 statements, 79 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "new tests cover the catalogue, admin dish CRUD and charts"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "177 tests run in CI on every push"),
+        (15, "178 tests run in CI on every push"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -391,10 +391,10 @@ def main() -> int:
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
         ["Endpoint (server time, ms)", "p50 c=1", "p95 c=1", "p95 c=20"],
-        ["/shop, 16 dishes", "1.4", "1.6", "65.3"],
-        ["/shop?q=spicy", "1.2", "1.7", "37.3"],
-        ["/items/{id} + recommendations", "1.2", "1.5", "44.2"],
-        ["/login", "0.7", "1.0", "12.1"],
+        ["/staff/shop, 16 dishes", "1.4", "1.6", "65.3"],
+        ["/staff/shop?q=spicy", "1.2", "1.7", "37.3"],
+        ["/staff/items/{id} + recommendations", "1.2", "1.5", "44.2"],
+        ["/staff/login", "0.7", "1.0", "12.1"],
     ], Inches(0.9), Inches(1.7), Inches(9.4),
         [Inches(4.6), Inches(1.6), Inches(1.6), Inches(1.6)], size=13)
     text(s, Inches(0.9), Inches(4.2), Inches(11.4), Inches(2.2), [
@@ -452,7 +452,7 @@ def main() -> int:
         (15, "UAT re-seeds on restart unless DATABASE_URL points at Supabase PostgreSQL"),
         (15, "No admin audit trail or second factor"),
         (15, "No metrics, tracing or fired alert yet"),
-        (15, "Storefront orders stay in browser localStorage; backend /shop orders are in the database"),
+        (15, "Storefront orders stay in browser localStorage; backend /staff/shop orders are in the database"),
     ])
     text(s, Inches(7.1), Inches(1.7), Inches(5.3), Inches(4.6), [
         ("NEXT, IN ORDER",),
@@ -471,7 +471,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com/#/home",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 177 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 178 tests",
     ], size=18, color=WARM)
     picture(s, LOGO, Inches(11.55), Inches(2.25), Inches(1.1), Inches(1.1))
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),

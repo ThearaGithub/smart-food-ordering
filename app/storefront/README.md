@@ -86,5 +86,5 @@ No framework, no build step, no npm install. State is one object in
   fixed rate 1 USD = 4075 KHR.
 - **Order status** is simulated from the time since the order was placed
   (0-2 min Preparing, 2-10 min Delivering, then Arrived) because there is no
-  kitchen or rider backend. Server-side orders live in the backend app at `/shop`
+  kitchen or rider backend. Server-side orders live in the backend app at `/staff/shop`
   and appear in `/admin`.

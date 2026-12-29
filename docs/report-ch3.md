@@ -78,7 +78,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 46 application routes, request-scoped cart helpers, storefront catalogue and JSON login and payment-screenshot APIs, admin dish CRUD, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 849 statements |
+| `app/main.py` | 55 application routes, request-scoped cart helpers, storefront catalogue and JSON login and payment-screenshot APIs, admin dish CRUD, public redirects to the storefront, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 878 statements |
 | `app/db.py` | schema, shop and storefront seed data, all SQL, cached category list, admin CRUD and chart queries, additive migrations | 445 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
@@ -87,18 +87,21 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 | `app/static/` | backend stylesheet plus storefront-matched `admin.css`, dish photos, five progressive-enhancement scripts | - |
 | `app/storefront/` | public storefront served at `/` with its own CSS, JS and images; calls `/api/login` and `/api/payment-screenshots` | - |
 
-The route table is the interface: `GET /` serves the public storefront and
-`GET /menu` redirects to it; `GET /api/storefront/catalogue` returns the seeded
+The route table is the interface: `GET /` serves the public storefront; `GET /menu`
+and the old public ordering paths (`/shop`, `/cart`, `/orders`, `/login`, `/reset`,
+`/favorites`, `/payment`, `/items/{item_id}`) redirect to the matching storefront
+page, and the server-rendered ordering flow is kept under `/staff/` for staff
+workflows and tests; `GET /api/storefront/catalogue` returns the seeded
 14-store, 80-dish catalogue; `POST /api/login` returns the account role and
-`POST /api/payment-screenshots` stores the required checkout image; `GET /shop`
-and `GET /items/{item_id}` browse the backend menu and a dish;
-`POST /items/{item_id}/reviews` saves a review; `GET /login`,
-`POST /login`, `GET /reset`, `POST /reset` and `POST /logout`
-handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
-`POST /cart/add`, `GET /cart`, `POST /cart/update`, `POST /cart/remove` and
-`POST /cart/target` manage the cart; `GET /payment`, `POST /payment/promo` and
-`POST /checkout` complete checkout; `GET /orders`, `GET /orders/{order_id}` and
-`POST /orders/{order_id}/reorder` cover history; `GET /admin`,
+`POST /api/payment-screenshots` stores the required checkout image; `GET /staff/shop`
+and `GET /staff/items/{item_id}` browse the backend menu and a dish;
+`POST /staff/items/{item_id}/reviews` saves a review; `GET /staff/login`,
+`POST /staff/login`, `GET /staff/reset`, `POST /staff/reset` and `POST /logout`
+handle accounts; `POST /staff/favorites/toggle` and `GET /staff/favorites` manage favorites;
+`POST /staff/cart/add`, `GET /staff/cart`, `POST /staff/cart/update`, `POST /staff/cart/remove` and
+`POST /staff/cart/target` manage the cart; `GET /staff/payment`, `POST /staff/payment/promo` and
+`POST /staff/checkout` complete checkout; `GET /staff/orders`, `GET /staff/orders/{order_id}` and
+`POST /staff/orders/{order_id}/reorder` cover history; `GET /admin`,
 `POST /admin/orders/{order_id}/status`,
 `POST /admin/items/{item_id}/availability`, `POST /admin/reviews/{review_id}/delete`,
 `GET/POST /admin/items/new`, `GET/POST /admin/items/{item_id}/edit` and
@@ -273,7 +276,8 @@ Three stages share one codebase and differ only in configuration
 - The cart session is a signed cookie (`itsdangerous`), so the client cannot forge
   quantities, and totals are recomputed anyway.
 - The admin screen requires `role = 'admin'`; customers get 403 and guests are
-  redirected to `/login`. Passwords are PBKDF2-HMAC-SHA256 hashes with a per-user
+  redirected to `/login`, which forwards to the storefront profile. Passwords are
+  PBKDF2-HMAC-SHA256 hashes with a per-user
   salt (FR-20, FR-21).
 
 ## 3.8 Verification
@@ -294,8 +298,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 177 tests run in about 20 seconds in the current Linux environment; CI runs them on every push.
-- Coverage of `app/` is **94%** (1418 statements, 79 missed) and CI fails below 80%
+- 178 tests run in about 20 seconds in the current Linux environment; CI runs them on every push.
+- Coverage of `app/` is **95%** (1447 statements, 79 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -366,7 +370,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 177 tests, 94% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 178 tests, 95% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |

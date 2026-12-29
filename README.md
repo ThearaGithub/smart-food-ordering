@@ -41,10 +41,10 @@ against a daily target).
 
 ```
 $ python -m pytest -o addopts=""
-177 passed
+178 passed
 
 $ python -m pytest -o addopts="" --cov=app
-94% line coverage (1418 statements, 79 missed)
+95% line coverage (1447 statements, 79 missed)
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -74,7 +74,7 @@ marks as New. The site uses the light theme by default; a saved dark choice is
 honoured.
 
 The storefront cart, favorites, profile and placed orders are still kept in
-browser `localStorage`; the backend `/shop` ordering flow and the admin dashboard
+browser `localStorage`; the backend `/staff/shop` ordering flow and the admin dashboard
 read orders from the database (`data/food-dev.db` or Supabase PostgreSQL when
 `DATABASE_URL` is set).
 
@@ -106,9 +106,10 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://127.0.0.1:8000/ for the public storefront. The old `/menu` address
-redirects to `/#/home`; the internal backend ordering pages live under `/shop`,
-and the admin dashboard is at `/admin`. The database and demo order history are
+Open http://127.0.0.1:8000/ for the public storefront. The old `/menu`, `/shop`,
+`/cart`, `/orders`, `/login` and related public addresses redirect to the storefront.
+The internal staff ordering workspace lives under `/staff/shop` and is not linked
+from the public site; the admin dashboard is at `/admin`. The database and demo order history are
 created and seeded on first start, in `data/food-dev.db` (ignored by git). Set
 `DATABASE_URL` to the Supabase PostgreSQL connection string to store the data in
 Supabase instead; see `.env.example`.
@@ -116,7 +117,7 @@ Supabase instead; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 177 tests
+python -m pytest                # 178 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -130,11 +131,12 @@ python -m pytest --cov=app      # with coverage
   a Back-to-top button and light CSS motion. Login calls the backend and shows
   admin/owner/delivery panels for staff accounts. The old `/menu` page redirects
   to `/#/home`.
-- **Internal menu at `/shop`** - the backend seed keeps 16 dishes in 5 categories,
-  search by name or tag, a calorie badge on every item, and a photo per dish
-  (openly licensed, credited in `app/static/img/dishes/CREDITS.md`). Sticky
-  navigation shows the live cart count. It is kept for the admin/owner/delivery
-  workflow and tests; it is no longer linked from the public storefront.
+- **Staff ordering workspace at `/staff/shop`** - the backend seed keeps 16 dishes
+  in 5 categories, search by name or tag, a calorie badge on every item, and a
+  photo per dish (openly licensed, credited in `app/static/img/dishes/CREDITS.md`).
+  It is kept for the admin, owner and delivery workflow and for tests, and is not
+  linked from the public storefront. The owner and delivery pages use the same
+  modern staff shell as `/admin`.
 - **Item page** - description, price, calories, tags, and "goes well with"
   suggestions that state why they were picked.
 - **Favorites** - heart on every dish; favorites are saved per account in the
@@ -150,7 +152,7 @@ python -m pytest --cov=app      # with coverage
   address, payment screenshot) with a red `*`. It shows payment methods, a demo
   QR code, and a required payment screenshot upload (JPG/PNG/WEBP, max 5 MB)
   saved on the server and shown on the order detail page; the Pay now video link
-  was removed. The backend `/shop` checkout also takes delivery phone/address and
+  was removed. The backend `/staff/shop` checkout also takes delivery phone/address and
   an optional promo code, then **Continue and place order**; totals are recomputed
   from the database, so a tampered cart cannot change the price or calories.
 - **Orders** - the signed-in account's history, per order detail with lines,
@@ -160,7 +162,7 @@ python -m pytest --cov=app      # with coverage
   optional comment; the dish rating becomes the masked-name review average.
 - **Accounts** - the storefront login and backend login use a username or email
   address and a password, with no verification step; a new identifier creates the
-  account at once, and `/reset` sets or replaces a password. Every POST form
+  account at once, and `/staff/reset` sets or replaces a password. Every POST form
   carries a CSRF token; failed logins are rate limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
   admin; five wrong passwords lock the login for 10 minutes.
@@ -188,7 +190,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
 | Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 177 tests at 94% coverage |
+| Tests | pytest + httpx TestClient, 178 tests at 95% coverage |
 | 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
@@ -201,10 +203,9 @@ test suite use SQLite. Reasoning is in `docs/requirements.md`.
 
 ```text
 app/
-  main.py            routes: / (storefront), /menu redirect, /api/login,
-                     /api/storefront/catalogue, /api/payment-screenshots, /shop,
-                     item, cart, checkout, orders, admin CRUD, owner, delivery,
-                     reset, /health
+  main.py            routes: / (storefront), old public paths redirect, /api/login,
+                     /api/storefront/catalogue, /api/payment-screenshots, staff
+                     ordering under /staff, admin CRUD, owner, delivery, /health
   db.py              schema, seed data (8 shop restaurants + 16 dishes,
                      14 storefront stores + 80 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
@@ -227,7 +228,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               177 tests over routes, storefront catalogue and APIs,
+tests/               178 tests over routes, storefront catalogue and APIs,
                      admin CRUD/charts, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW

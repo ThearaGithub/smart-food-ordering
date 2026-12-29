@@ -79,7 +79,7 @@ def main():
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
-        ["46 routes · storefront / · backend /shop", "totals recomputed at checkout"])
+        ["55 routes · storefront / · backend /staff/shop", "totals recomputed at checkout"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
         ["15 pages + base + style.css", "admin.css + admin dashboard"])
 
@@ -91,7 +91,7 @@ def main():
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["177 tests, 94% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["178 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",
@@ -103,7 +103,7 @@ def main():
         ["auto-deploy from main,", "smoke 10/10 from outside"], fill=(240, 246, 240))
 
     arrow(d, (900, 250), (900, 320))
-    d.text((915, 262), "GET / · POST /cart", font=font(21), fill=MUTED, anchor="lm")
+    d.text((915, 262), "GET / · POST /staff/cart", font=font(21), fill=MUTED, anchor="lm")
     arrow(d, (470, 395), (560, 395))
     d.text((515, 366), "session", font=font(19), fill=MUTED, anchor="ma")
     arrow(d, (1240, 395), (1330, 395))

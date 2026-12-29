@@ -96,7 +96,7 @@ roles are in scope as FR-20, FR-21 and FR-41 to FR-45.
   when it contains one of that restaurant's dishes. The account identifier is a
   username or an email address, stored in lower-case; a phone number can still be
   used as a username. There is no SMS or email verification: a new identifier
-  creates the account at login, and `/reset` sets a new password (FR-30). The
+  creates the account at login, and `/staff/reset` sets a new password (FR-30). The
   signed cookie still carries the cart and a session reference, so browsing stays
   public and checkout stays one page.
 - **Demo promo codes and demo reviews.** The promo codes (`SAVE5`, `SAVE10`)

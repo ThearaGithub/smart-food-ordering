@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var cartLink = document.querySelector('a[href="/cart"]');
+  var cartLink = document.querySelector('a[href="/staff/cart"]');
   var SCROLL_KEY = "sfo_cart_scroll";
 
   function updateBadge(count) {
@@ -29,7 +29,7 @@
 
   document.addEventListener("submit", function (event) {
     var form = event.target;
-    if (!form || form.getAttribute("action") !== "/cart/add") return;
+    if (!form || form.getAttribute("action") !== "/staff/cart/add") return;
 
     event.preventDefault();
     var btn = form.querySelector('button[type="submit"]');
@@ -52,7 +52,7 @@
         updateBadge(result.count);
 
         // The cart page must show new totals. Reload but keep the scroll.
-        if (window.location.pathname === "/cart") {
+        if (window.location.pathname === "/staff/cart") {
           try {
             sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
           } catch (err) {
@@ -78,7 +78,7 @@
 
   // Restore the cart scroll position after the reload above.
   try {
-    if (window.location.pathname === "/cart") {
+    if (window.location.pathname === "/staff/cart") {
       var saved = sessionStorage.getItem(SCROLL_KEY);
       if (saved !== null) {
         sessionStorage.removeItem(SCROLL_KEY);

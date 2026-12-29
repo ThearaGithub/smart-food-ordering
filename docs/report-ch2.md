@@ -157,7 +157,7 @@ string, so orders survive restarts, while SQLite remains the local development a
 test store.
 
 Fielding's REST dissertation ([15]) underpins the resource
-naming used throughout: `/items/{id}`, `/cart`, `/orders/{id}`. Even a
+naming used throughout: `/staff/items/{id}`, `/staff/cart`, `/staff/orders/{id}`. Even a
 server-rendered application benefits from resources that mean something, because
 it makes the acceptance test (`scripts/smoke_uat.py`) readable.
 

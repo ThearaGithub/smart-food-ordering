@@ -8,9 +8,9 @@ Target: **menu page under 200 ms** with the seeded menu, on the demo laptop
 `scripts/bench.py` sends 100–200 requests per endpoint against a local `uvicorn`
 with a freshly seeded database, at concurrency 1, 5 and 20. Every request is a
 full page render - template, queries, session cookie - on the backend seed of 16
-dishes and 12 historical orders. The paths are public endpoints only: `/shop`,
-`/shop?q=spicy`, `/items/3`, `/login` and `/health`. The ordering menu is now
-`/shop`; it was `/menu` when the table below was measured, and the handler is the
+dishes and 12 historical orders. The paths are public endpoints only: `/staff/shop`,
+`/staff/shop?q=spicy`, `/staff/items/3`, `/staff/login` and `/health`. The ordering menu is now
+`/staff/shop`; it was `/menu` when the table below was measured, and the handler is the
 same. The cart requires a signed-in session, so it is not benchmarked here.
 
 Two numbers are reported per endpoint, because they answer different questions:
@@ -33,10 +33,10 @@ Server-side time in ms, 100 requests per endpoint per run, `p50 / p95 / max`:
 
 | Endpoint | concurrency 1 | concurrency 5 | concurrency 20 |
 |---|---|---|---|
-| `/shop` (menu, 16 dishes; measured as `/menu`) | 1.4 / 1.6 / 2.4 | 9.6 / 17.0 / 21.1 | 52.8 / 65.3 / 72.3 |
-| `/shop?q=spicy` (search; measured as `/menu`) | 1.2 / 1.7 / 2.3 | 6.0 / 11.7 / 13.2 | 28.9 / 37.3 / 45.9 |
-| `/items/3` (item + recommendations) | 1.2 / 1.5 / 1.7 | 6.7 / 11.4 / 12.4 | 33.2 / 44.2 / 54.3 |
-| `/login` (login form) | 0.7 / 1.0 / 1.3 | 2.8 / 4.2 / 4.8 | 9.1 / 12.1 / 12.8 |
+| `/staff/shop` (menu, 16 dishes; measured as `/menu`) | 1.4 / 1.6 / 2.4 | 9.6 / 17.0 / 21.1 | 52.8 / 65.3 / 72.3 |
+| `/staff/shop?q=spicy` (search; measured as `/menu`) | 1.2 / 1.7 / 2.3 | 6.0 / 11.7 / 13.2 | 28.9 / 37.3 / 45.9 |
+| `/staff/items/3` (item + recommendations) | 1.2 / 1.5 / 1.7 | 6.7 / 11.4 / 12.4 | 33.2 / 44.2 / 54.3 |
+| `/staff/login` (login form) | 0.7 / 1.0 / 1.3 | 2.8 / 4.2 / 4.8 | 9.1 / 12.1 / 12.8 |
 | `/health` | 0.5 / 0.8 / 1.1 | 2.5 / 3.8 / 5.0 | 11.4 / 14.9 / 16.9 |
 
 Against the requirement: **menu p50 1.4 ms and p95 1.6 ms at rest; p95 65.3 ms at
@@ -73,14 +73,14 @@ concurrency 20.**
 
 ## Reading
 
-- At rest the app is fast: the slowest endpoint is `/shop` at 1.4 ms p50, while
+- At rest the app is fast: the slowest endpoint is `/staff/shop` at 1.4 ms p50, while
   the search, item and login pages render within 0.2 ms of it.
 - At concurrency 20 the p50 rises to 29–53 ms while the handler work does not
   change, so the growth is time waiting for one of anyio's worker threads. The
   sync endpoints run in the thread pool; on a laptop under load the hand-off and
   the per-request SQLite connection cost more than the render itself. That is the
   remaining headroom, not a template problem.
-- The worst single request in the concurrency-20 runs was 72.3 ms (`/shop`). All
+- The worst single request in the concurrency-20 runs was 72.3 ms (`/staff/shop`). All
   1500 measured requests stayed below the 200 ms target.
 - These are local numbers. A free Render instance adds a network hop and sleeps
   when idle, so its cold start is measured separately during UAT and belongs in
@@ -93,4 +93,4 @@ The first version of this benchmark reported only wall-clock time and produced
 `urllib` + threads on one laptop. The `X-Response-Time-ms` header exists so this
 cannot be confused again - `scripts/bench.py` reads it, and the access log prints
 the same value. That first run was on an earlier route layout where `/` served the
-menu. The ordering menu then moved to `/menu` while `/` served the storefront; it is now `/shop`, while `/` is the public storefront and `/menu` redirects to it.
+menu. The ordering menu then moved to `/menu` while `/` served the storefront; it is now `/staff/shop`, while `/` is the public storefront and `/menu` redirects to it.

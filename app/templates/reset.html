@@ -9,7 +9,7 @@
 
     {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
 
-    <form class="auth-form" method="post" action="/reset">
+    <form class="auth-form" method="post" action="/staff/reset">
       {% include "_csrf.html" %}
       <input type="hidden" name="next" value="{{ next }}">
       <label for="reset-username">Username or email</label>
@@ -23,7 +23,7 @@
              minlength="6" autocomplete="new-password" required>
       <button class="primary" type="submit">Save password</button>
     </form>
-    <p class="auth-switch"><a href="/login?next={{ next }}">Back to log in</a></p>
+    <p class="auth-switch"><a href="/staff/login?next={{ next }}">Back to log in</a></p>
   </div>
 </section>
 {% endblock %}

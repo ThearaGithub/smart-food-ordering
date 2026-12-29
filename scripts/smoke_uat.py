@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 from http.cookiejar import CookieJar
 
-ITEM_LINK = re.compile(r'href="/items/(\d+)"')
+ITEM_LINK = re.compile(r'href="/staff/items/(\d+)"')
 HEADING = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S)
 
 
@@ -108,39 +108,39 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
          f"/health reports items={health.get('items')!r}")
 
     # 2. menu ---------------------------------------------------------------
-    status, headers, menu_html = client.request("/shop")
+    status, headers, menu_html = client.request("/staff/shop")
     ids = ITEM_LINK.findall(menu_html)
-    step("shop page renders", status == 200 and bool(ids), f"GET /shop -> {status}, {len(ids)} dish links", headers)
+    step("shop page renders", status == 200 and bool(ids), f"GET /staff/shop -> {status}, {len(ids)} dish links", headers)
     item_id = ids[0]
 
     # 2. account: a fresh username and password creates the account at once.
     # A unique name keeps repeated runs from colliding with earlier demo accounts.
     phone = f"0{int(time.time() * 1000) % 100_000_000:08d}"
     status, headers, body = client.request(
-        "/login",
-        {"username": phone, "password": "smoke-pass-123", "next": "/shop"},
+        "/staff/login",
+        {"username": phone, "password": "smoke-pass-123", "next": "/staff/shop"},
     )
     location = headers.get("location", "")
-    login_ok = status == 303 and location == "/shop"
-    login_detail = f"POST /login -> {status} Location={location!r}"
+    login_ok = status == 303 and location == "/staff/shop"
+    login_detail = f"POST /staff/login -> {status} Location={location!r}"
     step("username and password login creates an account", login_ok, login_detail, headers)
 
     # 3. item and cart ------------------------------------------------------
-    status, headers, item_html = client.request(f"/items/{item_id}")
+    status, headers, item_html = client.request(f"/staff/items/{item_id}")
     heading = HEADING.search(item_html)
     dish = _text(heading.group(1)) if heading else ""
-    step(f"dish page renders ({item_id})", status == 200 and bool(dish), f"GET /items/{item_id} -> {status}", headers)
+    step(f"dish page renders ({item_id})", status == 200 and bool(dish), f"GET /staff/items/{item_id} -> {status}", headers)
 
     quantity = 2
-    status, headers, body = client.request("/cart/add", {"item_id": item_id, "quantity": quantity})
-    step("add to cart redirects", status == 303, f"POST /cart/add -> {status} {body[:120]}", headers)
+    status, headers, body = client.request("/staff/cart/add", {"item_id": item_id, "quantity": quantity})
+    step("add to cart redirects", status == 303, f"POST /staff/cart/add -> {status} {body[:120]}", headers)
 
-    status, headers, cart_html = client.request("/cart")
-    step("cart lists the dish", status == 200 and dish in cart_html, f"GET /cart -> {status}, looking for {dish!r}", headers)
+    status, headers, cart_html = client.request("/staff/cart")
+    step("cart lists the dish", status == 200 and dish in cart_html, f"GET /staff/cart -> {status}, looking for {dish!r}", headers)
 
     # 4. checkout -----------------------------------------------------------
     status, headers, body = client.request(
-        "/checkout",
+        "/staff/checkout",
         {
             "payment_method": "ACLEDA",
             "address": "1 Street 1, Phnom Penh",
@@ -148,8 +148,8 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
         },
     )
     location = headers.get("location", "")
-    step("checkout creates an order", status == 303 and "/orders/" in location,
-         f"POST /checkout -> {status} Location={location!r}", headers)
+    step("checkout creates an order", status == 303 and "/staff/orders/" in location,
+         f"POST /staff/checkout -> {status} Location={location!r}", headers)
 
     status, headers, order_html = client.request(location)
     confirmed = status == 200 and dish in order_html and "Order placed" in order_html

@@ -197,7 +197,7 @@ on JavaScript, WebGL or a CDN.
   Ch. 3 and Ch. 5).
 - Accounts are local to this application and keyed by a username or email
   address, stored in lower-case. There is no verification step: a new identifier
-  creates the account at login, and `/reset` sets a new password (FR-30).
+  creates the account at login, and `/staff/reset` sets a new password (FR-30).
   Recommendation quality still depends on how much history that account has
   (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be

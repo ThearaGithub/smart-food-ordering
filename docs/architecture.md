@@ -11,7 +11,7 @@ The public website at `/` is the no-build storefront in `app/storefront/`
 (HTML, CSS, JavaScript and images mounted by the app). It calls backend JSON APIs
 for username/password login (`POST /api/login`) and required payment-screenshot
 upload (`POST /api/payment-screenshots`). The old `/menu` address redirects to
-`/#/home`; the graded FastAPI ordering app lives under `/shop` (menu, item, cart,
+`/#/home`; the graded FastAPI ordering app lives under `/staff/shop` (menu, item, cart,
 checkout, orders, admin, owner, delivery) and the admin dashboard at `/admin` uses
 the same storefront styling.
 
@@ -21,7 +21,7 @@ the same storefront styling.
 flowchart TD
     B[Browser] -->|GET /| SF[Public storefront<br/>app/storefront/]
     SF -->|POST /api/login<br/>POST /api/payment-screenshots| R
-    B -->|GET /shop, /admin, forms| R[FastAPI app<br/>app/main.py]
+    B -->|GET /staff/shop, /admin, forms| R[FastAPI app<br/>app/main.py]
     R --> S{Signed session cookie<br/>item ids + quantities, user id, CSRF}
     R --> Q[Queries<br/>app/db.py]
     Q --> D[(PostgreSQL / SQLite<br/>9 tables: users, restaurants,<br/>items, orders, order_items,<br/>reviews, favorites,<br/>auth_events, customers)]
@@ -62,7 +62,7 @@ Failure paths, not only the happy path:
 | `app/accounts.py` | username and email clean-up, delivery phone normalization | nothing |
 | `app/recommend.py` | scoring and reasons, pure functions | nothing |
 | `app/config.py` | stage settings from `FOOD_ENV` | environment |
-| `app/storefront/` | public website at `/`; login and screenshot upload call `/api/*`; backend pages at `/shop`, `/admin`, `/owner`, `/delivery` | nothing (no build step) |
+| `app/storefront/` | public website at `/`; login and screenshot upload call `/api/*`; backend pages at `/staff/shop`, `/admin`, `/owner`, `/delivery` | nothing (no build step) |
 
 `recommend.py` has no imports from the web layer and is tested directly, which is
 what makes the two graded algorithms testable without HTTP. A second front end

@@ -21,7 +21,7 @@
 {%- endmacro %}
 
 {% block content %}
-<p class="back"><a href="/cart">&larr; Back to cart</a></p>
+<p class="back"><a href="/staff/cart">&larr; Back to cart</a></p>
 
 <section class="detail">
   <h1>Payment method</h1>
@@ -42,7 +42,7 @@
     <p class="auth-error" role="alert">{{ error }}</p>
   {% endif %}
 
-  <form class="promo-form" method="post" action="/payment/promo">
+  <form class="promo-form" method="post" action="/staff/payment/promo">
     {% include "_csrf.html" %}
     <label for="pay-promo">Promo code</label>
     <input id="pay-promo" type="text" name="code" value="{{ promo }}" maxlength="20"
@@ -50,7 +50,7 @@
     <button type="submit" class="ghost">{{ 'Remove code' if promo else 'Apply code' }}</button>
   </form>
 
-  <form method="post" action="/checkout">
+  <form method="post" action="/staff/checkout">
     {% include "_csrf.html" %}
     <fieldset class="delivery-fields">
       <legend>Delivery details</legend>

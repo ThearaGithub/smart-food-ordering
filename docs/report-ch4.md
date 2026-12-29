@@ -67,7 +67,7 @@ need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | - | 46 application routes: storefront, `/menu` redirect, `/api/storefront/catalogue`, `/api/login`, `/api/payment-screenshots`, backend `/shop` menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin dish CRUD and charts, owner, delivery, `/health` |
+| `app/main.py` | - | 55 application routes: storefront, public redirects for old paths, `/api/storefront/catalogue`, `/api/login`, `/api/payment-screenshots`, staff ordering under `/staff` (menu, items, cart, payment, checkout, orders, login, reset, favorites), admin dish CRUD and charts, owner, delivery, `/health` |
 | `app/db.py` | 445 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), cached category list, admin CRUD and chart queries, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
@@ -102,7 +102,7 @@ code and to a test in `docs/rtm.md`.
 
 Evidence that the requirements hold, not that the pages render:
 
-- **Totals cannot be tampered with** - `POST /checkout` re-reads every price and
+- **Totals cannot be tampered with** - `POST /staff/checkout` re-reads every price and
   calorie value from the database; the session holds only item ids and
   quantities (`test_checkout.py`).
 - **Recommendations explain themselves** - each suggestion carries its reason
@@ -141,7 +141,7 @@ toggle, shows the orders-by-status, seven-day revenue and top-dishes charts, and
 has add, edit, hide, show and delete actions for dishes. Its Home link returns to
 `/#/home` instead of the old site. The add, edit and delete flow is exercised by
 the automated tests, and the add form was captured in the same pass. The backend
-ordering path at `/shop` was also exercised for a database order, where `/admin` lists it and
+ordering path at `/staff/shop` was also exercised for a database order, where `/admin` lists it and
 status controls move it through the order pipeline.
 
 Screenshots from that pass: `docs/screenshots/home-storefront.png`,
@@ -149,8 +149,9 @@ Screenshots from that pass: `docs/screenshots/home-storefront.png`,
 `cart-calories.png`, `checkout-payment.png`, `login.png`, `admin-dashboard.png`,
 `admin-add-dish.png` and `admin-dishes.png`. The refreshed storefront screenshots
 also appear in `app/storefront/docs/`. The storefront also shows the mobile home
-layout (`home-mobile.png`), and the backend screens are refreshed in the same
-folder.
+layout (`home-mobile.png`). The modern staff pages share one shell, and the owner
+and delivery pages were recaptured as `owner.png`, `owner-add-dish.png` and
+`delivery.png` after the old public paths were redirected to the storefront.
 
 Each dish card carries a photo (`items.image`, a 4:3 JPEG under
 `app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons
@@ -173,11 +174,11 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **94 %** of `app/` (1418 statements, 79 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1447 statements, 79 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **177 tests, 177 passed** (`python -m pytest -o addopts=""`), about
+Test suite: **178 tests, 178 passed** (`python -m pytest -o addopts=""`), about
 20 seconds in the current Linux environment. CI runs the same suite, a coverage
 gate at 80 %, then starts the app and curls `/`, on every push and pull request.
 The suite includes `tests/test_storefront_api.py`, which checks the `/menu`
@@ -244,7 +245,7 @@ open.
 ## 4.4 Results Summary and Insights
 
 The functional side is solid: every requirement is implemented, tested, and
-traceable to a test, at 94 % coverage, and the totals are computed where they
+traceable to a test, at 95 % coverage, and the totals are computed where they
 cannot be forged. Response times meet the target at the median.
 
 Three gaps are real and are reported as gaps:

@@ -10,6 +10,25 @@ def test_old_menu_redirects_to_the_storefront(guest):
     assert page.headers["location"] == "/#/home"
 
 
+def test_old_public_paths_redirect_to_the_storefront(guest):
+    redirects = {
+        "/shop": "/#/home",
+        "/items/1": "/#/home",
+        "/cart": "/#/cart",
+        "/favorites": "/#/favorites",
+        "/payment": "/#/checkout",
+        "/orders": "/#/orders",
+        "/orders/1": "/#/orders",
+        "/login": "/#/profile",
+        "/reset": "/#/profile",
+    }
+    for path, target in redirects.items():
+        page = guest.get(path, follow_redirects=False)
+        assert page.status_code == 303, path
+        assert page.headers["location"] == target, path
+        assert "Today&rsquo;s menu" not in page.text
+
+
 def test_storefront_login_returns_the_admin_role_and_session(guest):
     res = guest.post(
         "/api/login",
@@ -22,7 +41,7 @@ def test_storefront_login_returns_the_admin_role_and_session(guest):
     admin_page = guest.get("/admin")
     assert admin_page.status_code == 200
     assert 'href="/#/home"' in admin_page.text
-    assert 'href="/shop"' not in admin_page.text
+    assert 'href="/staff/shop"' not in admin_page.text
 
 
 def test_storefront_login_rejects_a_wrong_password(guest):

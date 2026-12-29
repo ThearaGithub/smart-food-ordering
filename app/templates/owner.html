@@ -1,102 +1,154 @@
-{% extends "base.html" %}
+{% extends "staff_base.html" %}
 {% block title %}{{ restaurant.name }} &middot; Smart Food Ordering{% endblock %}
+{% block role_label %}Restaurant owner{% endblock %}
+{% block nav_label %}Restaurant owner{% endblock %}
+{% block nav %}
+  <a class="active" href="/owner" aria-current="page">Restaurant</a>
+  <a href="/owner/items/new">Add dish</a>
+{% endblock %}
 
 {% block content %}
-<h1>{{ restaurant.name }}</h1>
-<p class="desc">
-  {{ restaurant.cuisine }} &middot; {{ restaurant.delivery_mins }} min &middot;
-  {{ restaurant.distance_m | distance }} &middot; rating {{ restaurant.rating_tenths | rating }}
-</p>
-<p class="warn">Restaurant owner account. You see only the dishes and orders of this restaurant.</p>
+{% set ns = namespace(live=0) %}
+{% for item in items %}{% if item.available %}{% set ns.live = ns.live + 1 %}{% endif %}{% endfor %}
 
-<h2>Restaurant profile</h2>
-{% if profile_error %}<p class="auth-error">{{ profile_error }}</p>{% endif %}
-<form class="owner-form" method="post" action="/owner/profile">
-  {% include "_csrf.html" %}
-  <label>Restaurant name
-    <input name="name" value="{{ profile_values.name }}" required maxlength="80">
-  </label>
-  <label>Cuisine
-    <input name="cuisine" value="{{ profile_values.cuisine }}" required maxlength="40">
-  </label>
-  <label>Profile photo
-    <select name="image">
-      {% for path in images %}
-        <option value="{{ path }}"{% if profile_values.image == path %} selected{% endif %}>{{ path.split('/')[-1] }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>Delivery time (min)
-    <input type="number" name="delivery_mins" min="1" max="240" value="{{ profile_values.delivery_mins }}" required>
-  </label>
-  <label>Distance (km)
-    <input type="number" name="distance_km" min="0" max="100" step="0.1" value="{{ profile_values.distance_km }}" required>
-  </label>
-  <button type="submit" class="primary">Save profile</button>
-</form>
+<section class="adm-hero">
+  <div class="adm-hero-row">
+    <div>
+      <h1>{{ restaurant.name }}</h1>
+      <p>{{ restaurant.cuisine }} &middot; {{ restaurant.delivery_mins }} min &middot; {{ restaurant.distance_m | distance }} &middot; rating {{ restaurant.rating_tenths | rating }}</p>
+    </div>
+    <a class="adm-btn primary" href="/owner/items/new">+ Add a dish</a>
+  </div>
+</section>
 
-<h2>Your dishes</h2>
-<p><a class="btn-link primary" href="/owner/items/new">Add a dish</a></p>
-<table class="table">
-  <thead>
-    <tr><th>Dish</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th><th>Edit</th></tr>
-  </thead>
-  <tbody>
-    {% for item in items %}
-      <tr>
-        <td>{{ item.name }}</td>
-        <td>{{ item.category }}</td>
-        <td>{{ item.calories }} kcal</td>
-        <td>{{ item.price_cents | money }}</td>
-        <td>
-          <form class="inline" method="post" action="/owner/items/{{ item.id }}/availability">
-            {% include "_csrf.html" %}
-            <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
-            <button type="submit" class="ghost {% if not item.available %}danger{% endif %}">
-              {% if item.available %}Hide{% else %}Show{% endif %}
-            </button>
-          </form>
-        </td>
-        <td><a class="btn-link" href="/owner/items/{{ item.id }}/edit">Edit</a></td>
-      </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{% if profile_error %}<p class="adm-alert" role="alert">{{ profile_error }}</p>{% endif %}
 
-<h2>Orders with your dishes</h2>
-{% if orders %}
-  <table class="table">
-    <thead>
-      <tr><th>#</th><th>Customer</th><th>Placed</th><th>Your dishes</th><th>Status</th><th>Set status</th></tr>
-    </thead>
-    <tbody>
-      {% for order, lines in orders %}
-        <tr>
-          <td>#{{ order.id }}</td>
-          <td>{{ order.customer_name }}</td>
-          <td>{{ order.created_at.replace("T", " ")[:16] }}</td>
-          <td>
-            {% for line in lines %}
-              {{ line.name }} &times; {{ line.quantity }}{% if not loop.last %}, {% endif %}
+<section class="adm-stats" aria-label="Restaurant at a glance">
+  <div class="adm-stat"><span>Menu live</span><strong>{{ ns.live }} / {{ items|length }}</strong></div>
+  <div class="adm-stat"><span>Orders</span><strong>{{ orders|length }}</strong></div>
+  <div class="adm-stat"><span>Delivery time</span><strong>{{ restaurant.delivery_mins }} min</strong></div>
+  <div class="adm-stat"><span>Distance</span><strong>{{ restaurant.distance_m | distance }}</strong></div>
+  <div class="adm-stat"><span>Rating</span><strong>{{ restaurant.rating_tenths | rating }} / 5</strong></div>
+</section>
+
+<section class="adm-section">
+  <div class="adm-section-title">
+    <h2>Restaurant profile</h2>
+    <span>Only this restaurant is shown to your owner account</span>
+  </div>
+  <div class="adm-card adm-form-card">
+    <form class="owner-form" method="post" action="/owner/profile">
+      {% include "_csrf.html" %}
+      <div class="adm-form-grid">
+        <label class="adm-field">Restaurant name
+          <input name="name" value="{{ profile_values.name }}" required maxlength="80">
+        </label>
+        <label class="adm-field">Cuisine
+          <input name="cuisine" value="{{ profile_values.cuisine }}" required maxlength="40">
+        </label>
+        <label class="adm-field">Profile photo
+          <select name="image">
+            {% for path in images %}
+              <option value="{{ path }}"{% if profile_values.image == path %} selected{% endif %}>{{ path.split('/')[-1] }}</option>
             {% endfor %}
-          </td>
-          <td><span class="status">{{ order.status | status_label }}</span></td>
-          <td>
-            <form class="inline status-form" method="post" action="/owner/orders/{{ order.id }}/status">
-              {% include "_csrf.html" %}
-              <select name="status" aria-label="Status for order {{ order.id }}">
-                {% for step in owner_statuses %}
-                  <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
-                {% endfor %}
-              </select>
-              <button type="submit" class="ghost">Set</button>
-            </form>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p class="desc">No orders with your dishes yet.</p>
-{% endif %}
+          </select>
+        </label>
+        <label class="adm-field">Delivery time (min)
+          <input type="number" name="delivery_mins" min="1" max="240" value="{{ profile_values.delivery_mins }}" required>
+        </label>
+        <label class="adm-field">Distance (km)
+          <input type="number" name="distance_km" min="0" max="100" step="0.1" value="{{ profile_values.distance_km }}" required>
+        </label>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="adm-btn primary">Save profile</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="adm-section" id="dishes">
+  <div class="adm-section-title">
+    <h2>Your dishes</h2>
+    <span>{{ items|length }} dishes &middot; <a class="adm-link" href="/owner/items/new">Add a dish</a></span>
+  </div>
+  <div class="adm-card">
+    <div class="adm-table-scroll">
+      <table class="adm-table">
+        <thead>
+          <tr><th>Dish</th><th>Category</th><th>Calories</th><th>Price</th><th>Available</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="adm-dish">{{ item.name }}</td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.calories }} kcal</td>
+              <td>{{ item.price_cents | money }}</td>
+              <td><span class="adm-pill {{ 'on' if item.available else 'off' }}">{{ 'Available' if item.available else 'Hidden' }}</span></td>
+              <td>
+                <div class="adm-row-actions">
+                  <form class="adm-inline-form" method="post" action="/owner/items/{{ item.id }}/availability">
+                    {% include "_csrf.html" %}
+                    <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
+                    <button type="submit" class="adm-btn {{ 'danger' if item.available else 'primary' }}">
+                      {{ 'Hide' if item.available else 'Show' }}
+                    </button>
+                  </form>
+                  <a class="adm-btn" href="/owner/items/{{ item.id }}/edit">Edit</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="adm-section" id="orders">
+  <div class="adm-section-title">
+    <h2>Orders with your dishes</h2>
+    <span>{{ orders|length }} orders</span>
+  </div>
+  <div class="adm-card">
+    {% if orders %}
+      <div class="adm-table-scroll">
+        <table class="adm-table">
+          <thead>
+            <tr><th>#</th><th>Customer</th><th>Placed</th><th>Your dishes</th><th>Status</th><th>Set status</th></tr>
+          </thead>
+          <tbody>
+            {% for order, lines in orders %}
+              <tr>
+                <td><a href="/staff/orders/{{ order.id }}">#{{ order.id }}</a></td>
+                <td>{{ order.customer_name }}</td>
+                <td class="adm-muted">{{ order.created_at.replace("T", " ")[:16] }}</td>
+                <td>
+                  {% for line in lines %}
+                    {{ line.name }} &times; {{ line.quantity }}{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                </td>
+                <td><span class="adm-pill {{ order.status }}">{{ order.status | status_label }}</span></td>
+                <td>
+                  <form class="adm-inline-form status-form" method="post" action="/owner/orders/{{ order.id }}/status">
+                    {% include "_csrf.html" %}
+                    <select class="adm-select" name="status" aria-label="Status for order {{ order.id }}">
+                      {% for step in owner_statuses %}
+                        <option value="{{ step }}"{% if order.status == step %} selected{% endif %}>{{ step | status_label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="adm-btn primary">Set</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="adm-empty">No orders with your dishes yet.</p>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

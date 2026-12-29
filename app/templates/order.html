@@ -21,7 +21,7 @@
 {% if user and user.role == "admin" %}
   <form class="inline status-form" method="post" action="/admin/orders/{{ order.id }}/status">
     {% include "_csrf.html" %}
-    <input type="hidden" name="next" value="/orders/{{ order.id }}">
+    <input type="hidden" name="next" value="/staff/orders/{{ order.id }}">
     <label>Change status
       <select name="status">
         {% for step in statuses %}
@@ -57,10 +57,10 @@
   </p>
 {% endif %}
 
-<form class="inline reorder" method="post" action="/orders/{{ order.id }}/reorder">
+<form class="inline reorder" method="post" action="/staff/orders/{{ order.id }}/reorder">
   {% include "_csrf.html" %}
   <button type="submit" class="primary">Order again</button>
 </form>
 
-<p><a href="/orders">All orders</a> &middot; <a href="/shop">Back to menu</a></p>
+<p><a href="/staff/orders">All orders</a> &middot; <a href="/staff/shop">Back to menu</a></p>
 {% endblock %}

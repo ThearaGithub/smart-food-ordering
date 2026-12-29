@@ -59,7 +59,7 @@ codebase for three stages).
 
 ## Appendix B - HTTP surface
 
-46 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+55 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
 and FastAPI's documentation routes.
 
 | Method and path | Purpose |
@@ -69,26 +69,32 @@ and FastAPI's documentation routes.
 | `POST /api/payment-screenshots` | upload the required checkout payment screenshot (JPG/PNG/WEBP, max 5 MB) |
 | `GET /api/storefront/catalogue` | seeded storefront catalogue (14 stores, 80 dishes) for the public home page |
 | `GET /menu` | redirect to `/#/home` (old menu address) |
-| `GET /shop` | backend ordering menu, search, category filter, sort, recommendations |
-| `GET /items/{item_id}` | item detail with reviews and recommendations |
-| `POST /items/{item_id}/reviews` | save the customer's 1 to 5 star review |
-| `POST /cart/add` | add an item |
-| `GET /cart` | cart with totals and recommendations |
-| `POST /cart/update` | change quantity |
-| `POST /cart/remove` | remove a line |
-| `POST /cart/target` | set the calorie target |
-| `GET /payment` | choose a payment method and enter delivery details |
-| `POST /payment/promo` | apply a demo promo code |
-| `POST /checkout` | place the order with method, phone and address |
-| `GET /orders` | orders placed by the signed-in account |
-| `GET /orders/{order_id}` | one order (owner or admin only) |
-| `POST /orders/{order_id}/reorder` | put a past order's lines back in the cart |
-| `GET /favorites` | favorites of the account or session |
-| `POST /favorites/toggle` | add or remove a favorite |
-| `GET /login` | username or email and password login |
-| `POST /login` | sign in or create an account |
-| `GET /reset` | set or reset a password |
-| `POST /reset` | save the new password |
+| `GET /shop`, `GET /items/{item_id}` | old public pages redirect to `/#/home` |
+| `GET /cart` | old public page redirects to `/#/cart` |
+| `GET /favorites` | old public page redirects to `/#/favorites` |
+| `GET /payment` | old public page redirects to `/#/checkout` |
+| `GET /orders`, `GET /orders/{order_id}` | old public pages redirect to `/#/orders` |
+| `GET /login`, `GET /reset` | old public pages redirect to `/#/profile` |
+| `GET /staff/shop` | staff ordering menu, search, category filter, sort, recommendations |
+| `GET /staff/items/{item_id}` | item detail with reviews and recommendations |
+| `POST /staff/items/{item_id}/reviews` | save the customer's 1 to 5 star review |
+| `POST /staff/cart/add` | add an item |
+| `GET /staff/cart` | cart with totals and recommendations |
+| `POST /staff/cart/update` | change quantity |
+| `POST /staff/cart/remove` | remove a line |
+| `POST /staff/cart/target` | set the calorie target |
+| `GET /staff/payment` | choose a payment method and enter delivery details |
+| `POST /staff/payment/promo` | apply a demo promo code |
+| `POST /staff/checkout` | place the order with method, phone and address |
+| `GET /staff/orders` | orders placed by the signed-in account |
+| `GET /staff/orders/{order_id}` | one order (owner or admin only) |
+| `POST /staff/orders/{order_id}/reorder` | put a past order's lines back in the cart |
+| `GET /staff/favorites` | favorites of the account or session |
+| `POST /staff/favorites/toggle` | add or remove a favorite |
+| `GET /staff/login` | username or email and password login |
+| `POST /staff/login` | sign in or create an account |
+| `GET /staff/reset` | set or reset a password |
+| `POST /staff/reset` | save the new password |
 | `POST /logout` | log out |
 | `GET /admin` | KPIs, charts, recent orders, menu management and review moderation |
 | `POST /admin/orders/{order_id}/status` | set an order status |

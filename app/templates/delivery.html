@@ -1,36 +1,63 @@
-{% extends "base.html" %}
+{% extends "staff_base.html" %}
 {% block title %}Delivery &middot; Smart Food Ordering{% endblock %}
+{% block role_label %}Delivery{% endblock %}
+{% block nav_label %}Delivery{% endblock %}
+{% block nav %}
+  <a class="active" href="/delivery" aria-current="page">Delivery</a>
+{% endblock %}
 
 {% block content %}
-<h1>Delivery</h1>
-<p class="warn">Delivery account. Orders marked "Delivering" show here. Mark an order "Arrived" after you hand it to the customer.</p>
+<section class="adm-hero">
+  <div class="adm-hero-row">
+    <div>
+      <h1>Delivery</h1>
+      <p>Orders marked Delivering show here. Mark an order Arrived after you hand it to the customer.</p>
+    </div>
+  </div>
+</section>
 
 {% if orders %}
-  {% for order, lines in orders %}
-    <article class="delivery-order">
-      <h2>Order #{{ order.id }} &middot; {{ order.customer_name }}</h2>
-      <p class="desc">
-        Placed {{ order.created_at.replace("T", " ")[:16] }} &middot;
-        {{ order.total_cents | money }} &middot; payment {{ order.payment_method }}
-      </p>
-      <p class="desc">Deliver to {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
-      <table class="table">
-        <thead>
-          <tr><th>Item</th><th>Qty</th></tr>
-        </thead>
-        <tbody>
-          {% for line in lines %}
-            <tr><td>{{ line.name }}</td><td>{{ line.quantity }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <form class="inline" method="post" action="/delivery/orders/{{ order.id }}/arrived">
-        {% include "_csrf.html" %}
-        <button type="submit" class="primary">Mark arrived</button>
-      </form>
-    </article>
-  {% endfor %}
+  <section class="adm-section">
+    <div class="adm-section-title">
+      <h2>Active deliveries</h2>
+      <span>{{ orders|length }} order{% if orders|length != 1 %}s{% endif %}</span>
+    </div>
+    {% for order, lines in orders %}
+      <article class="adm-card adm-order">
+        <div class="adm-order-head">
+          <div>
+            <h2>Order #{{ order.id }} &middot; {{ order.customer_name }}</h2>
+            <p class="adm-meta">Placed {{ order.created_at.replace("T", " ")[:16] }} &middot; {{ order.total_cents | money }} &middot; payment {{ order.payment_method }}</p>
+          </div>
+          <span class="adm-pill {{ order.status }}">{{ order.status | status_label }}</span>
+        </div>
+        <div class="adm-order-body">
+          <p class="adm-address"><strong>Deliver to</strong> {{ order.delivery_address }} &middot; phone {{ order.delivery_phone }}</p>
+          <div class="adm-table-scroll">
+            <table class="adm-table">
+              <thead>
+                <tr><th>Item</th><th>Qty</th></tr>
+              </thead>
+              <tbody>
+                {% for line in lines %}
+                  <tr><td class="adm-dish">{{ line.name }}</td><td>{{ line.quantity }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="adm-form-actions">
+            <form class="adm-inline-form" method="post" action="/delivery/orders/{{ order.id }}/arrived">
+              {% include "_csrf.html" %}
+              <button type="submit" class="adm-btn primary">Mark arrived</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
 {% else %}
-  <p class="desc">No orders are being delivered right now.</p>
+  <div class="adm-card">
+    <p class="adm-empty">No orders are being delivered right now.</p>
+  </div>
 {% endif %}
 {% endblock %}
