@@ -630,3 +630,11 @@ body { padding-bottom: 40px; }
 /* Breathing room between the promo form and checkout fieldsets. */
 .adm-wrap .delivery-fields,
 .adm-wrap .pay-methods { margin-top: 8px; }
+
+/* Icon-only buttons keep their padding even inside the staff shell. */
+.adm-wrap .fav-btn,
+.adm-wrap .strip-arrow,
+.adm-wrap .hero3d-arrow,
+.adm-wrap .hero3d-dots button { padding: 0; }
+.adm-wrap .fav-btn svg { flex: none; }
+.adm-wrap .reorder + p { margin: 10px 0 0; font-size: 12px; }
