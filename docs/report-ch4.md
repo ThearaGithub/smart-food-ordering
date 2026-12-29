@@ -65,14 +65,14 @@ course sheet requires - **personalised recommendation** and a **food calories
 counter** - plus the surrounding ordering flow, storefront and staff roles they
 need to be meaningful.
 
-| Module | Lines | Responsibility |
+| Module | Statements | Responsibility |
 |---|---|---|
 | `app/main.py` | - | 27 application routes: storefront `/`, `/api/storefront/catalogue`, `/api/storefront/recommendations`, `/api/storefront/orders`, `/api/login`, `/api/payment-screenshots`, admin dish CRUD and charts, owner, delivery, `/logout`, `/health` |
 | `app/db.py` | 475 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), storefront option pricing, cached category list, admin CRUD and chart queries, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
-| `app/config.py` | 44 | Dev / UAT / Prod settings |
+| `app/config.py` | 49 | Dev / UAT / Prod settings |
 | `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
-| `app/templates/` + `admin.css` | - | 9 staff templates extending `staff_base.html` (admin, admin_item, owner, owner_item, delivery, error, _csrf); one storefront-matched `admin.css` stylesheet |
+| `app/templates/` + `admin.css` | - | 8 template files: 6 staff pages extending `staff_base.html` (admin, admin_item, owner, owner_item, delivery, error), plus `staff_base.html` and the `_csrf.html` partial; one storefront-matched `admin.css` stylesheet |
 | `app/storefront/` | - | public storefront served at `/`, loading the database catalogue through `/api/storefront/catalogue`, with its own CSS, JS and images; login, payment-screenshot upload and order save call the backend APIs |
 
 The interface the requirements describe, on the current app:
@@ -172,7 +172,7 @@ were removed together with the old menu page that loaded them.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | home page < 200 ms | home p50 **0.7 ms**, p95 1.8 ms at rest; p95 30.2 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **89 %** of `app/` (1212 statements, 137 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **89 %** of `app/` (1212 statements, 130 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 

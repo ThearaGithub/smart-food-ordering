@@ -40,10 +40,10 @@ Entrypoints:
   lower-case; a phone number is still a valid username) and `normalize_phone` for
   delivery phone numbers. There is no SMS or email verification.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/admin.css`: 9 templates extending
-  `staff_base.html` (`admin`, `admin_item`, `owner`, `owner_item`, `delivery`,
-  `error`) plus the `_csrf.html` partial, one stylesheet shared by the staff
-  dashboards. The public storefront in `app/storefront/` is the only customer
+- `app/templates/`, `app/static/admin.css`: 8 template files: 6 staff pages
+  (`admin`, `admin_item`, `owner`, `owner_item`, `delivery`, `error`) extending
+  `staff_base.html`, plus the base and the `_csrf.html` partial, one stylesheet
+  shared by the staff dashboards. The public storefront in `app/storefront/` is the only customer
   site; the old server-rendered ordering pages (`menu`, `item`, `cart`,
   `payment`, `orders`, `order`, `favorites`, `login`, `reset`) were removed.
   `admin_item.html` is the admin dish add/edit form; `owner.html` is the
@@ -68,7 +68,7 @@ run.bat                              # Windows: create .venv, install, serve, op
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
 python -m pytest                     # 84 tests, must stay green
-python -m pytest --cov=app           # 1212 statements, 137 missed, 89%; CI fails below 80%
+python -m pytest --cov=app           # 1212 statements, 130 missed, 89%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20

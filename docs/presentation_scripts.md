@@ -205,7 +205,7 @@ the live site, open the cart and read one reason aloud from that row.
 time permits.
 
 > "The suite is now 84 tests at 89 percent line coverage: 1,212 statements with
-> 137 missed. That includes API and order tests, algorithm and config tests, and
+> 130 missed. That includes API and order tests, algorithm and config tests, and
 > tests for the storefront catalogue, admin dish CRUD, charts and permissions. CI runs the suite, fails below 80 percent coverage, then starts the
 > app and checks that `/` answers.
 >

@@ -44,7 +44,7 @@ $ python -m pytest -o addopts=""
 84 passed
 
 $ python -m pytest -o addopts="" --cov=app
-89% line coverage (1212 statements, 137 missed)
+89% line coverage (1212 statements, 130 missed)
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
