@@ -16,7 +16,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import accounts, config, db
+from . import accounts, config, db, recommend
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = ROOT / "app" / "static" / "img" / "dishes"
@@ -371,6 +371,63 @@ def api_storefront_catalogue():
     with db.session() as conn:
         stores = db.storefront_catalogue(conn)
     return JSONResponse({"stores": stores})
+
+
+@app.get("/api/storefront/recommendations")
+def api_storefront_recommendations(items: str = "", limit: int = 4):
+    """Recommended storefront dishes for the cart, each with its reason."""
+    cart_ids: list[int] = []
+    for part in items.split(","):
+        try:
+            item_id = int(part)
+        except ValueError:
+            continue
+        if item_id not in cart_ids:
+            cart_ids.append(item_id)
+    limit = max(1, min(6, limit))
+    with db.session() as conn:
+        picks = recommend.recommend(conn, cart_ids=cart_ids, customer_id=None, limit=40)
+        out: list[dict[str, object]] = []
+        seen: set[int] = set()
+
+        def offer(item: db.Row, reason: str) -> None:
+            if item["source"] != "storefront" or int(item["id"]) in seen:
+                return
+            if int(item["id"]) in cart_ids:
+                return
+            store = conn.execute(
+                "SELECT id, slug FROM restaurants WHERE id = ?", (item["restaurant_id"],)
+            ).fetchone()
+            if store is None:
+                return
+            seen.add(int(item["id"]))
+            out.append(
+                {
+                    "dbId": int(item["id"]),
+                    "itemId": item["slug"] or f"db-{item['id']}",
+                    "storeId": store["slug"] or f"store-{store['id']}",
+                    "name": item["name"],
+                    "img": item["image"],
+                    "price": int(item["price_cents"]),
+                    "calories": int(item["calories"]),
+                    "reason": reason,
+                }
+            )
+
+        for item, reason in picks:
+            offer(item, reason)
+            if len(out) >= limit:
+                break
+        if len(out) < limit:
+            rows = conn.execute(
+                "SELECT * FROM items WHERE source = 'storefront' AND available = 1"
+                " ORDER BY sold DESC, id"
+            ).fetchall()
+            for row in rows:
+                offer(row, recommend.POPULAR)
+                if len(out) >= limit:
+                    break
+    return JSONResponse({"items": out})
 
 
 @app.post("/api/storefront/orders")

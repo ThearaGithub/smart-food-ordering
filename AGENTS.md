@@ -8,8 +8,8 @@ separate. Never edit those, and never carry their Docker or Vault rules in here.
 
 Project Practicum I, Group 06: a food ordering system whose two graded features are
 **personalised recommendation** and a **calorie counter**. Stack is decided and
-defended in `docs/requirements.md`: FastAPI + Jinja2, cart in Starlette's signed
-cookie, pytest with httpx `TestClient`. UAT and Prod use Supabase PostgreSQL
+defended in `docs/requirements.md`: FastAPI + Jinja2, storefront cart in browser
+`localStorage`, a signed staff session cookie, pytest with httpx `TestClient`. UAT and Prod use Supabase PostgreSQL
 through `DATABASE_URL` and refuse to start without it; SQLite is used only for
 local development and tests. Do not add a
 frontend build step or an ORM without group agreement; report Chapter 3 has to
@@ -33,6 +33,9 @@ Entrypoints:
   same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
   is empty, so a renamed restaurant is not re-created on restart).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
+  Served to the storefront cart by `GET /api/storefront/recommendations`, which
+  returns storefront dishes only, each with its reason, and tops up from the
+  storefront menu so the row is never empty.
 - `app/accounts.py`: username/email clean-up (`clean_username`, stored in
   lower-case; a phone number is still a valid username) and `normalize_phone` for
   delivery phone numbers. There is no SMS or email verification.
@@ -64,8 +67,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 82 tests, must stay green
-python -m pytest --cov=app           # 1176 statements, 133 missed, 89%; CI fails below 80%
+python -m pytest                     # 83 tests, must stay green
+python -m pytest --cov=app           # 1212 statements, 137 missed, 89%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -208,9 +211,8 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   re-seeds with `db.init_db(force=True)`; tests never touch `data/*.db` or Supabase.
   Monkeypatch these before that import.
 - **`prefers-reduced-motion` is true on this machine.** Headless Chrome and any
-  Windows box with animations off report `reduce`, so the banner does not spin or
-  auto-advance. That is correct: do not hard-code motion on. The carousel advance is
-  deliberately not gated on the media query; only the spin and fades are.
+  Windows box with animations off report `reduce`, so storefront fades and
+  transitions are off there. That is correct: do not hard-code motion on.
 - **Target Python 3.13.** CI and `render.yaml` pin 3.13, and the local `.venv` is
   3.13.15. Run the tests with the venv interpreter (`.venv\Scripts\python.exe`);
   the system `python` has no pytest. Keep the code 3.13-safe.
@@ -410,7 +412,7 @@ DOCX TOC field.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
 plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat` and
-`backend: postgresql`, smoke 11/11). UAT requires `DATABASE_URL` and uses Supabase
+`backend: postgresql`, smoke 10/10). UAT requires `DATABASE_URL` and uses Supabase
 PostgreSQL, so data persists across deploys and restarts even though the free
 instance sleeps. Never promise that demo data is permanent; a manual reset or
 database drop still removes it.

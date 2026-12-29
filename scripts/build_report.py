@@ -39,18 +39,19 @@ ABSTRACT_EN = """\
 Food ordering on a small campus menu demands two things a paper menu cannot give:
 a suggestion worth taking, and the energy cost of the order before it is placed.
 This project designs, builds, tests, measures and deploys a web application that
-provides both inside a single ordering flow. The system is a server-rendered
-FastAPI application over PostgreSQL (Supabase) with SQLite for tests, with the cart held in a signed session cookie,
-prices and calories stored as integers, and totals recomputed from the database at
-checkout so that a client cannot forge them. The recommendation blends three
+provides both inside a single ordering flow. The system is a FastAPI backend over
+PostgreSQL (Supabase), with SQLite for local development and tests, and a plain
+JavaScript storefront that keeps the cart in the browser and posts order lines to
+the server. Prices and calories are stored as integers and totals are recomputed
+from the database at checkout so that a client cannot forge them. The recommendation blends three
 signals - co-occurrence in past orders, tag overlap with the customer's own
 history, and popularity - combined by a maximum over weighted scores so that every
-suggestion carries one readable reason, with explicit fallbacks so the area is
-never empty. The calorie counter reports per-dish kilocalories, the order total and
+suggestion carries one readable reason, shown beside the dish in the cart, with
+explicit fallbacks so the area is never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
 rather than assertion: 45 functional and 10 non-functional requirements
-implemented and traced, 82 automated tests at 89% line coverage with a coverage
-gate in continuous integration, a measured p95 response time of 1.6 ms at rest
+implemented and traced, 83 automated tests at 89% line coverage with a coverage
+gate in continuous integration, a measured p95 response time of 2.8 ms or less on the public endpoints at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single
 unmet objective: the instrument, protocol and scorer are complete, and the eight

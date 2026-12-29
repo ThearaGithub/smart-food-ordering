@@ -870,6 +870,43 @@
       </section>`;
   }
 
+  async function loadRecommendations() {
+    const host = $("#cartRecs");
+    if (!host || !state.cart.length) return;
+    const ids = state.cart
+      .map((line) => {
+        const item = itemById(line.storeId, line.itemId);
+        return item && item.dbId ? item.dbId : null;
+      })
+      .filter(Boolean);
+    try {
+      const res = await fetch(
+        "/api/storefront/recommendations?limit=4&items=" + encodeURIComponent(ids.join(","))
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const picks = (data.items || [])
+        .map((pick) => {
+          const store = storeById(pick.storeId);
+          const item = store && store.items.find((i) => i.id === pick.itemId);
+          return item ? { store, item, reason: pick.reason } : null;
+        })
+        .filter(Boolean);
+      if (!picks.length) return;
+      host.innerHTML = `
+        <div class="section-head"><h2>Recommended for you</h2><span class="chip" style="cursor:default">Why these?</span></div>
+        <div class="suggest">${picks.map(({ store, item, reason }) => `
+          <a href="#/product/${store.id}/${item.id}">
+            <img src="${imgUrl(item.img)}" alt="">
+            <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)} · ${esc(reason)}</small></div>
+            <span class="price">${usd(item.price)}</span>
+          </a>`).join("")}</div>`;
+      host.hidden = false;
+    } catch {
+      /* recommendations are optional */
+    }
+  }
+
   function cartView() {
     if (!state.cart.length) {
       return `
@@ -883,6 +920,7 @@
         </div>`;
     }
     setTimeout(bindCart);
+    setTimeout(loadRecommendations);
     const fee = deliveryFee();
     return `
       <div class="wrap" data-page="cart">
@@ -900,10 +938,11 @@
               <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
               <div class="sum-row" style="padding-top:.1rem"><span class="khr">${khr(cartTotal())}</span><span class="khr">1 USD = ${KHR_RATE} KHR</span></div>
               <a class="btn btn-primary btn-block btn-lg" href="#/checkout">Checkout</a>
-              <p class="mini-note">Totals are recalculated on the server in the original app; here they are recalculated from the catalogue.</p>
+              <p class="mini-note">Totals are checked on the server when you place the order.</p>
             </div>
           </aside>
         </div>
+        <section class="section" id="cartRecs" hidden></section>
       </div>`;
   }
 

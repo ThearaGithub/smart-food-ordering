@@ -41,10 +41,10 @@ against a daily target).
 
 ```
 $ python -m pytest -o addopts=""
-82 passed
+83 passed
 
 $ python -m pytest -o addopts="" --cov=app
-89% line coverage (1176 statements, 133 missed)
+89% line coverage (1212 statements, 137 missed)
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -58,7 +58,7 @@ uploaded through `POST /api/payment-screenshots`; the file is stored under
 `app/static/img/payments/` and its URL is saved with the order. The demo QR code
 is shown, but there is no external payment link or Pay now video button. Required
 checkout fields are marked with a red `*`. Checkout accepts the demo promo codes
-`SAVE5` and `SAVE10`; the admin dashboard tracks backend orders, menu availability
+`SAVE5` and `FREESHIP`; the admin dashboard tracks backend orders, menu availability
 and reviews, and staff move orders through `placed`, `preparing`, `delivering`
 and `arrived`. The seeded staff accounts are `admin` / `admin123`, `owner` /
 `owner123` (Khmer Kitchen) and `delivery` / `delivery123`; set
@@ -121,7 +121,7 @@ connection string; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 82 tests
+python -m pytest                # 83 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -149,9 +149,10 @@ python -m pytest --cov=app      # with coverage
 - **Cart** - change quantity or remove a line; running money total; calorie total
   against a daily target you can change (500–6000 kcal), showing what is left or
   how far over you are.
-- **Recommendations** - `app/recommend.py` keeps the three-signal recommender
-  (co-occurrence, history tags, popularity fallback) with its tests; the current
-  storefront does not show a recommendation row.
+- **Recommendations** - the cart shows a Recommended for you row from
+  `GET /api/storefront/recommendations`; `app/recommend.py` blends co-occurrence,
+  history tags and a popularity fallback, and every dish shows its reason
+  (for example "ordered with your cart").
 - **Checkout** - the storefront checkout marks required fields (name, phone,
   address, payment screenshot) with a red `*`. It shows payment methods, a demo
   QR code, and a required payment screenshot upload (JPG/PNG/WEBP, max 5 MB)
@@ -196,7 +197,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 dashboards, static HTML/CSS/JS storefront |
 | Data | Supabase PostgreSQL through psycopg; SQLite for local development and tests; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (staff login) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 82 tests at 89% coverage |
+| Tests | pytest + httpx TestClient, 83 tests at 89% coverage |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
@@ -211,6 +212,7 @@ suite always uses a temporary SQLite database. Reasoning is in
 ```text
 app/
   main.py            routes: / (storefront), /api/login, /api/storefront/catalogue,
+                     /api/storefront/recommendations, /api/storefront/orders,
                      /api/storefront/orders, /api/payment-screenshots, admin CRUD,
                      owner, delivery, /logout, /health
   db.py              schema, seed data (8 shop restaurants + 16 dishes,
@@ -232,7 +234,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               82 tests over storefront catalogue and APIs, order API,
+tests/               83 tests over storefront catalogue and APIs, order API,
                      admin CRUD/charts, owner/delivery roles, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW

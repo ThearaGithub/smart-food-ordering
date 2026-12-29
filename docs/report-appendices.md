@@ -40,7 +40,7 @@ Functional requirements, all implemented and traced in `docs/rtm.md`:
 | FR-32 | Order again from a past order, skipping unavailable items | Should |
 | FR-33 | Collect and store delivery phone and address at checkout | Should |
 | FR-34 | Order privacy, CSRF tokens, rate limits and password login lockout | Must |
-| FR-35 | Demo promo code on the payment page and discount on the order | Should |
+| FR-35 | Demo promo code (SAVE5, FREESHIP) at checkout and discount on the order | Should |
 | FR-36 | Admin sets an order status and the customer sees the progress steps | Should |
 | FR-37 | Fixed phone cart bar with item count and total | Should |
 | FR-38 | One review per customer and dish, with an average dish rating | Should |
@@ -59,7 +59,7 @@ one codebase for three stages).
 
 ## Appendix B - HTTP surface
 
-26 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+27 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
 and FastAPI's documentation routes. The old server-rendered ordering pages
 (`/menu`, `/shop`, `/items/{id}`, `/cart`, `/favorites`, `/payment`, `/orders`,
 `/login`, `/reset` and the `/staff/*` ordering flow) were removed and return 404.
@@ -68,6 +68,7 @@ and FastAPI's documentation routes. The old server-rendered ordering pages
 |---|---|
 | `GET /` | public storefront served from `app/storefront/` |
 | `GET /api/storefront/catalogue` | seeded storefront catalogue (14 stores, 80 dishes) |
+| `GET /api/storefront/recommendations` | up to six recommended storefront dishes for the cart, each with its reason |
 | `POST /api/storefront/orders` | save a storefront checkout as a database order; prices lines and options from the database |
 | `POST /api/login` | storefront JSON login; returns the account role and starts the session |
 | `POST /api/payment-screenshots` | upload the required checkout payment screenshot (JPG/PNG/WEBP, max 5 MB) |

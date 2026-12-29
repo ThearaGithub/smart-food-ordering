@@ -123,7 +123,7 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-21 | Only the admin role can open the admin screen or change availability | Must |
 | FR-22 | Sort the menu by relevance, fastest delivery, distance or rating | Should |
 | FR-23 | Show rating, delivery estimate and distance on menu cards | Could |
-| FR-24 | Choose a payment method on a payment page before the order is placed; the page shows a demo QR image (no external Pay now video link); Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) saved with the order | Must |
+| FR-24 | Choose a payment method on the checkout page before the order is placed; the page shows a demo QR image (no external Pay now video link); Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) saved with the order | Must |
 | FR-25 | Show a styled error page for 404, 403 and 409 instead of raw JSON | Should |
 | FR-26 | Top bar location menu: use the device location or pick a place on a map, then show the place name | Should |
 | FR-27 | Heart button on each dish: fills when tapped, top bar heart shows the count and opens the favorites page | Should |
@@ -134,7 +134,7 @@ keeps each customer's order history attached to the person instead of a browser.
 | FR-32 | Put the lines of a past order back in the cart; skip unavailable items | Should |
 | FR-33 | Collect a delivery phone and address at checkout, store them with the order and show them | Should |
 | FR-34 | Show an order only to its owner or the admin; require a CSRF token on POST; rate limit failed logins | Must |
-| FR-35 | Apply a demo promo code on the payment page and show the discount on the payment page and the order page | Should |
+| FR-35 | Apply a demo promo code (SAVE5 or FREESHIP) on the checkout page and show the discount in the summary and on the order page | Should |
 | FR-36 | Let the admin set an order status (Order placed, Preparing, Delivering, Arrived) and show the steps to the customer | Should |
 | FR-37 | Show a fixed cart bar with item count and total on phone screens when the cart has items | Should |
 | FR-38 | Let a signed-in customer write one review per dish with 1 to 5 stars and a comment; the dish rating is the review average | Should |
@@ -231,7 +231,7 @@ account would need a real password before it could hold real orders.
 
 | Term | Definition |
 |---|---|
-| Cart | The set of chosen item ids and quantities held in the signed session cookie |
+| Cart | The set of chosen item ids and quantities held in the browser localStorage by the storefront |
 | Order | A persisted record of a cart at checkout, with money and calorie totals |
 | Co-occurrence | Count of past orders that contained both a cart item and a candidate item |
 | Calorie target | The customer's daily energy budget, clamped to 500–6000 kcal |

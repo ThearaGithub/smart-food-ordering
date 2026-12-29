@@ -31,7 +31,7 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-21 | The admin screen and availability changes are limited to the admin role; a customer gets 403. | Must |
 | FR-22 | The menu can be sorted by relevance, fastest delivery, distance or top rating, keeping the current search and category. | Should |
 | FR-23 | Menu cards show the rating, delivery estimate and distance for each dish. | Could |
-| FR-24 | Placing an order opens a payment page where the customer picks a payment method; the order stores it and shows it. The page also shows a demo QR image (no external video link or Pay now button) and Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) stored by the server and attached to the order. | Must |
+| FR-24 | The checkout page lets the customer pick a payment method; the order stores it and shows it. The page also shows a demo QR image (no external video link or Pay now button) and Continue places the order. The public storefront checkout marks required fields with a red `*` and requires a payment screenshot upload (JPG/PNG/WEBP, max 5 MB) stored by the server and attached to the order. | Must |
 | FR-25 | Not-found, access-denied and order-conflict errors show a styled page inside the app layout, not raw JSON. | Should |
 | FR-26 | The top bar location is clickable: "Use your location" reads the device position, "Select your location" opens a map to pick a place, and the chosen place name shows in the top bar. | Should |
 | FR-27 | Each dish has a heart button near Add; a tap fills the heart, saves the dish to favorites, and the top bar heart shows the count and opens the favorites page. | Should |
@@ -42,7 +42,7 @@ drives everything else: **personalised recommendation** (FR-10 … FR-13) and a
 | FR-32 | A customer can put the lines of a past order back into the cart ("Order again"); unavailable items are skipped. | Should |
 | FR-33 | Checkout asks for a delivery phone number and address, stores them with the order and shows them on the order page. | Should |
 | FR-34 | Order pages are visible only to the owning account or the admin; POST forms carry a CSRF token; failed password logins are rate limited. | Must |
-| FR-35 | The payment page has a promo code field. A valid demo code lowers the order total, and the discount shows on the payment page and the order page. | Should |
+| FR-35 | The checkout page has a promo code field. A valid demo code (SAVE5 or FREESHIP) lowers the order total, and the discount shows in the summary and on the order page. | Should |
 | FR-36 | The admin can set an order status: Order placed, Preparing, Delivering or Arrived. The order page shows the progress steps, and the customer sees the status. | Should |
 | FR-37 | When the cart has items, a fixed cart bar on phone screens shows the item count and the total, and opens the cart. | Should |
 | FR-38 | A signed-in customer can give a dish one review with 1 to 5 stars and an optional comment. The dish rating becomes the average of its reviews, and reviewer names are masked. | Should |
@@ -81,7 +81,7 @@ roles are in scope as FR-20, FR-21 and FR-41 to FR-45.
 
 ## Decisions
 
-- **FastAPI + Jinja templates + PostgreSQL (Supabase), with SQLite for tests.**
+- **FastAPI with Jinja staff dashboards and a plain JavaScript storefront, over PostgreSQL (Supabase), with SQLite for local development and tests.**
   One language, one process, no build step for the grader to reproduce. The
   deployed app stores data in Supabase PostgreSQL through the `DATABASE_URL`
   setting; when it is unset (local demo and `pytest`) the same SQL runs on a local

@@ -7,10 +7,10 @@
 | # | Objective | Outcome |
 |---|---|---|
 | O1 | Requirements with priority | **Met.** 45 FR and 10 NFR, MoSCoW-prioritised, traced in `docs/rtm.md` |
-| O2 | Personalised, always-available, explained recommendation | **Partly met.** three signals with explicit fallbacks and tests; no current page shows suggestions |
+| O2 | Personalised, always-available, explained recommendation | **Met.** three signals with explicit fallbacks and tests; every suggestion carries a reason, shown in the cart |
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** the order API recomputes lines and options from the database; discount is clamped; asserted by test |
-| O5 | Automated verification with a gate in CI | **Met.** 82 tests, 89% line coverage, CI fails below 80% |
+| O5 | Automated verification with a gate in CI | **Met.** 83 tests, 89% line coverage, CI fails below 80% |
 | O6 | Measured, not asserted, performance | **Met.** storefront home p50 0.7 ms / p95 1.8 ms at rest; p95 30.2 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke script covers ten checks |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
@@ -65,8 +65,8 @@ administration with eight outside participants. The honest position in this repo
 is that the *design* was informed by usability literature and the *measurement* is
 absent.
 
-**Architecture.** The choice of a server-rendered monolith over a separate API and
-SPA follows the reasoning in §2.3.3 and the discussion of single-node persistence in
+**Architecture.** The choice of one FastAPI process with server-rendered staff
+dashboards and a plain JavaScript storefront, instead of a separate SPA, follows the reasoning in §2.3.3 and the discussion of single-node persistence in
 [14]. It is a smaller solution than the
 literature's default for interactive products, and it is justified by the audience:
 a system that a grader, a supervisor or a teammate can run with one command.
@@ -120,7 +120,6 @@ These are limitations of the delivered system, not of the report's honesty about
 7. **Performance is single-node.** NFR-01 is met on a laptop and on the free
    instance; neither number predicts behaviour with a real catalogue, many
    concurrent users, or a database that is not local.
-8. **The decorative 3D and photography add a runtime dependency for appearance
-   only.** They are built to degrade, but a blocked CDN or missing WebGL changes
-   what the demo looks like, which is a risk worth stating because the demo is
-   graded.
+8. **Photography is served from the application.** Dish photos are local static
+   files under `app/static/img/dishes/`; there is no CDN and no 3D runtime, and a
+   missing photo falls back to the dish placeholder.

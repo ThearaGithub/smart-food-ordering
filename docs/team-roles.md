@@ -19,7 +19,7 @@ Semester 1)
 | Project manager / integrator | Khon Sotheara | scope, schedule, merges, report assembly | merge commits, PR descriptions |
 | Backend and data | Chea Sela | `app/db.py`, `app/config.py`, schema, seed, migrations | commits touching `app/db.py` |
 | Features (recommendation, calories) | Khann Udomviak | `app/recommend.py`, cart and checkout logic | commits touching `recommend.py`, `main.py` |
-| Frontend and design | Theng Sivcheng | templates, `admin.css`, banner, mobile layout | commits touching `app/templates`, `app/static` |
+| Frontend and design | Theng Sivcheng | storefront CSS and JS, staff templates, mobile layout | commits touching `app/templates`, `app/storefront` |
 | QA, testing and CI | Khann Udomviak (tests), Chea Sela (coverage gate) | test suite, coverage gate, smoke and benchmark scripts | commits touching `tests/`, `scripts/`, `.github/` |
 | Deployment and operations | Theng Sivcheng (Render), Khon Sotheara (probe, docs) | environments, probe, runbook | `docs/environments.md`, `render.yaml`, workflow files |
 

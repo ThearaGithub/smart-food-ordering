@@ -60,14 +60,14 @@ corpus size rather than estimated (Chapter 5).
 
 ### 4.2.1 Delivered System
 
-Group 06 delivered a server-rendered web application with the two features the
+Group 06 delivered a web application with the two features the
 course sheet requires - **personalised recommendation** and a **food calories
 counter** - plus the surrounding ordering flow, storefront and staff roles they
 need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | - | 26 application routes: storefront `/`, `/api/storefront/catalogue`, `/api/storefront/orders`, `/api/login`, `/api/payment-screenshots`, admin dish CRUD and charts, owner, delivery, `/logout`, `/health` |
+| `app/main.py` | - | 27 application routes: storefront `/`, `/api/storefront/catalogue`, `/api/storefront/recommendations`, `/api/storefront/orders`, `/api/login`, `/api/payment-screenshots`, admin dish CRUD and charts, owner, delivery, `/logout`, `/health` |
 | `app/db.py` | 475 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), storefront option pricing, cached category list, admin CRUD and chart queries, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
@@ -99,8 +99,9 @@ The interface the requirements describe, on the current app:
 
 The old server-rendered ordering pages were removed because they duplicated the
 storefront; the remaining pages are the storefront and the admin, owner and
-delivery dashboards. The recommender module (`app/recommend.py`) remains with its
-tests, but no current page displays its suggestions.
+delivery dashboards. The recommender (`app/recommend.py`) is called by
+`GET /api/storefront/recommendations`, and the storefront cart shows the returned
+dishes with their reasons.
 
 45 planned functional requirements (FR-01 … FR-45), 45 traced in `docs/rtm.md`
 (with the route or page that now implements each one).
@@ -110,9 +111,11 @@ Evidence that the requirements hold, not that the pages render:
 - **Totals cannot be tampered with** - `POST /api/storefront/orders` ignores
   client prices and re-reads every item and option price from the database; the
   discount is clamped to the subtotal (`test_storefront_api.py`).
-- **Recommendations explain themselves** - each scoring signal and its fallback
-  is asserted in `test_recommend.py`; the module is retained, though the current
-  storefront does not show a recommendation row.
+- **Recommendations explain themselves** - `GET /api/storefront/recommendations`
+  returns storefront dishes only, never a dish already in the cart, each with its
+  reason (co-occurrence, history tag or popularity fallback), and the cart shows
+  that reason beside the dish; `test_recommend.py` covers the signals and
+  `test_storefront_api.py` covers the endpoint.
 - **Calorie counter** - every dish stores kcal and the cart sums quantity × kcal
   against a 500–6000 kcal target; the storefront keeps this calculation in
   `app/storefront/js/app.js`.
@@ -169,11 +172,11 @@ were removed together with the old menu page that loaded them.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | home page < 200 ms | home p50 **0.7 ms**, p95 1.8 ms at rest; p95 30.2 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **89 %** of `app/` (1176 statements, 133 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **89 %** of `app/` (1212 statements, 137 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **82 tests, 82 passed** (`python -m pytest -o addopts=""`), about
+Test suite: **83 tests, 83 passed** (`python -m pytest -o addopts=""`), about
 8 seconds in the current Linux environment. CI runs the same suite, a coverage
 gate at 80 %, then starts the app and curls `/`, on every push and pull request.
 The suite includes `tests/test_storefront_api.py`, which checks that the old

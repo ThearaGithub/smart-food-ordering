@@ -61,7 +61,7 @@ the right.
 **Show:** the eight-row objectives table.
 
 > "We set eight objectives. The first four cover requirements, the recommendation,
-> the calorie counter and trustworthy totals. O5 is automated verification: 82
+> the calorie counter and trustworthy totals. O5 is automated verification: 83
 > tests at 89 percent line coverage, with a gate at 80 percent in CI. O6 is
 > measured performance against the 200 ms target. O7 is a deployed UAT instance
 > accepted from outside. O8 is the SUS usability score, and that is the one
@@ -77,12 +77,12 @@ the right.
 > theme by default with a saved dark option. Right of the Free Delivery tab there
 > is a New tab. It shows the seeded new dishes and any dish an admin adds.
 >
-> The backend keeps the 16-plate seeded menu for the admin, owner and delivery
-> dashboards, login with admin,
-> owner and delivery roles, reviews and promo codes. Checkout marks required
-> fields with a red star and requires a payment screenshot in a proper upload box.
-> The admin dashboard now also supports adding, editing, hiding and deleting
-> dishes, and shows order and revenue charts."
+> The cart shows a Recommended for you row beside the calorie counter, and each
+> suggested dish carries its reason. Checkout accepts the demo codes SAVE5 and
+> FREESHIP and marks required fields with a red star, including a payment
+> screenshot uploaded in a proper box. Staff sign in with admin, owner or
+> delivery roles. The admin dashboard adds, edits, hides and deletes dishes, and
+> shows order and revenue charts."
 
 ---
 
@@ -129,15 +129,16 @@ add it and open Cart.
 > target you are. The dish page shows kcal per serving and for the quantity, and
 > the checkout keeps the target with the order.
 >
-> The important part is where the numbers come from. Totals are recomputed from
-> the database rows at checkout, not trusted from the browser, so a tampered cart
-> cannot change what you pay or what you eat. That is covered by tests at both
-> target bounds and by the checkout tests."
+> The important part is where the numbers come from. The order API recomputes
+> every price from the database rows at checkout, not from the browser, so a
+> tampered cart cannot change what you pay. The checkout tests cover that rule.
+> The calorie arithmetic and the 500 to 6000 target clamp run in the storefront
+> JavaScript and are checked by a manual pass."
 
 ## Slide 8 - Graded feature 2: personalised recommendation (Udomviak, 1:05)
 
-**Show:** the three-signal table; if on the live site, open an item page or cart
-and read one reason badge aloud.
+**Show:** the three-signal table; if on the live site, open the cart and read
+one reason aloud from the Recommended for you row.
 
 > "The recommender uses three signals in order. Co-occurrence counts other orders
 > that contained something in your cart and has weight 3. History tags share tags
@@ -147,9 +148,11 @@ and read one reason badge aloud.
 > from your history, or popular right now.
 >
 > Fallbacks are explicit: an empty cart uses popularity, and no co-occurrence
-> falls back to history tags. There is no model and no training pipeline. Twelve
-> seed orders demonstrate the rule, and 16 backend dishes do not justify machine
-> learning. The reason is graded, so it is part of the feature, not a tooltip."
+> falls back to history tags. The storefront cart calls
+> `/api/storefront/recommendations` and lists each dish with its reason. There is
+> no model and no training pipeline. Twelve seed orders demonstrate the rule, and
+> 16 backend dishes do not justify machine learning. The reason is graded, so it
+> is part of the feature, not a tooltip."
 
 ---
 
@@ -160,8 +163,9 @@ and read one reason badge aloud.
 > "One Python process: FastAPI and Jinja2, with Supabase PostgreSQL when
 > `DATABASE_URL` is set and SQLite for local development and tests. There are 26
 > application routes. They include the storefront at `/`, the order-save API, the
-> `/api/storefront/catalogue` JSON feed, `/api/login`, `/api/payment-screenshots`,
-> admin dish CRUD routes, and the owner and delivery dashboards.
+> `/api/storefront/catalogue` and `/api/storefront/recommendations` JSON feeds,
+> `/api/login`, `/api/payment-screenshots`, admin dish CRUD routes, and the owner
+> and delivery dashboards.
 >
 > There is no build step and no ORM. Middleware stamps `X-Response-Time-ms` on
 > every response, which is the number the benchmark reads. The category list is
@@ -200,8 +204,8 @@ and read one reason badge aloud.
 **Show:** the verification bullets and acceptance panel; switch to terminal if
 time permits.
 
-> "The suite is now 82 tests at 89 percent line coverage: 1,176 statements with
-> 133 missed. That includes API and order tests, algorithm and config tests, and
+> "The suite is now 83 tests at 89 percent line coverage: 1,212 statements with
+> 137 missed. That includes API and order tests, algorithm and config tests, and
 > tests for the storefront catalogue, admin dish CRUD, charts and permissions. CI runs the suite, fails below 80 percent coverage, then starts the
 > app and checks that `/` answers.
 >
@@ -310,7 +314,7 @@ slide 7, slide 8 or slide 12.
 | Symptom | Do this |
 |---|---|
 | UAT asleep or slow on first load | Keep talking about the architecture for 15 s and refresh once |
-| Banner shows only the photo, no 3D | Say "no WebGL on this machine, the photo is the fallback by design" |
+| Recommended row is missing | Wait one second and refresh the cart; the endpoint tops up from the storefront menu with popular dishes |
 | A test fails | Do not debug live; say the suite is green in CI and show the Actions run |
 | Network is down | Run `./run.sh`, demo locally and say the code is identical |
 | Orders look empty | Free-plan disk was rebuilt on deploy; place an order live, which demonstrates more |
@@ -324,9 +328,9 @@ slide 7, slide 8 or slide 12.
   It is explainable, needs no training, and has no cold-start hole. A learned
   ranker is future work and needs an offline evaluation first.
 - **"Why not React?"** One process and no build step, so the whole system is
-  reproducible in one command. The browser storefront is plain JavaScript and the
-  backend is server-rendered; a SPA would double the surface for no requirement
-  it satisfies.
+  reproducible in one command. The storefront is plain HTML, CSS and JavaScript,
+  and only the staff dashboards are server-rendered; a SPA framework would add
+  build tooling for no requirement it satisfies.
 - **"Is it secure?"** Passwords are PBKDF2 hashes, the session cookie is signed,
   totals are recomputed on the server, admin routes check the role, and the
   secret comes from the environment. There is no second factor yet.

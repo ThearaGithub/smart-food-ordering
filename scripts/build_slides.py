@@ -33,7 +33,7 @@ NOTES = {
             "Hand over to Theara for the problem."),
     2: (45, "Theara: three questions a paper menu cannot answer, then the two "
             "features the course fixes. Do not read the bullets."),
-    3: (40, "Theara: eight objectives; 82 tests at 89 percent, the SUS objective "
+    3: (40, "Theara: eight objectives; 83 tests at 89 percent, the SUS objective "
             "is the one that needs people and returns at the end."),
     4: (40, "Theara: 14 stores, 80 dishes and 20 category shortcuts in the "
             "database-backed storefront; light theme default; New tab right of Free "
@@ -47,8 +47,9 @@ NOTES = {
     7: (65, "Udomviak: first graded feature, kcal per dish, order total, two-way "
             "target comparison, clamp 500-6000, totals recomputed at checkout."),
     8: (65, "Udomviak: second graded feature, three signals 3/2/1, max not sum, one "
-            "reason per suggestion, explicit fallback chain."),
-    9: (45, "Sela: one process, 26 routes: storefront, catalogue JSON, orders, login, upload "
+            "reason per suggestion shown in the cart as Recommended for you, "
+            "explicit fallback chain."),
+    9: (45, "Sela: one process, 27 routes: storefront, catalogue JSON, orders, login, upload "
             "and admin CRUD, no build step, X-Response-Time-ms middleware and "
             "category cache."),
     10: (25, "Sela: Python, FastAPI and Jinja on the server; JavaScript in the browser; "
@@ -58,7 +59,7 @@ NOTES = {
     11: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    12: (45, "Udomviak: 82 tests, 89 percent coverage, 1176 statements, 133 missed, "
+    12: (45, "Udomviak: 83 tests, 89 percent coverage, 1212 statements, 137 missed, "
              "gate at 80 percent, catalogue, order API, admin CRUD and role tests, "
              "smoke script ten checks."),
     13: (45, "Sela: server-side p50 0.7 ms and p95 1.8 ms, concurrency 20 p95 30.2 ms, "
@@ -255,7 +256,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "82 tests, 89%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "83 tests, 89%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "home p50 0.7 ms / p95 1.8 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke script"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -272,7 +273,7 @@ def main() -> int:
         (16, "The backend keeps 16 Cambodian dishes for the admin, owner and delivery dashboards"),
         (16, "Login by username/email + password, with admin/owner/delivery roles"),
         (16, "Checkout marks required fields with a red *, uploads the screenshot and saves the order"),
-        (16, "Cart, calorie goal and order history on the storefront, with orders saved to the database"),
+        (16, "Cart: Recommended for you with reasons, calorie goal, order history; orders saved to the database"),
         (16, "Admin matches the storefront and adds, edits, hides and deletes dishes plus charts"),
         (16, "Owner moves orders to preparing or delivering; delivery marks them arrived"),
     ])
@@ -327,7 +328,7 @@ def main() -> int:
         (16, "score(j) = max(3·co-occurrence, 2·history, 1·popularity) - the best signal wins, so each suggestion can name one reason"),
         (16, "Fallbacks are explicit: empty cart → popularity; no co-occurrence → history tags"),
         (16, "No model, no training pipeline: 12 seed orders demonstrate it and 16 dishes do not justify machine learning"),
-        (16, "The reason is graded, so it is part of the feature - not a tooltip"),
+        (16, "Shown in the cart as Recommended for you; the reason is part of the feature, not a tooltip"),
     ])
 
     # 8 - architecture
@@ -335,8 +336,8 @@ def main() -> int:
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for dev and tests), signed-cookie session"),
-        (16, "26 routes: storefront /, JSON APIs, admin CRUD, owner, delivery, /health"),
-        (16, "JSON APIs: catalogue, order save, login role, payment-screenshot upload"),
+        (16, "27 routes: storefront /, JSON APIs, admin CRUD, owner, delivery, /health"),
+        (16, "JSON APIs: catalogue, recommendations, order save, login role, screenshot upload"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
         (16, "Storefront catalogue JSON seeded into restaurants and items on first start"),
@@ -356,7 +357,7 @@ def main() -> int:
     header(s, "The stack, end to end", "TECHNOLOGY")
     picture(s, STACK, Inches(0.9), Inches(1.7), Inches(11.5), Inches(4.2))
     text(s, Inches(0.9), Inches(6.0), Inches(11.5), Inches(0.5),
-         "One language on the server, no build step in the browser. Supabase PostgreSQL in UAT; SQLite only in the test suite.",
+         "One language on the server, no build step in the browser. Supabase PostgreSQL in UAT; SQLite for local development and tests.",
          size=16, color=MUTED, align=PP_ALIGN.CENTER)
 
     # 11 - data
@@ -384,14 +385,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("82 tests, 89% line coverage",),
-        (15, "1176 statements, 133 missed"),
+        ("83 tests, 89% line coverage",),
+        (15, "1212 statements, 137 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "new tests cover the catalogue, admin dish CRUD and charts"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "82 tests run in CI on every push"),
+        (15, "83 tests run in CI on every push"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -433,7 +434,7 @@ def main() -> int:
         (15, "smart-food-ordering-uat.onrender.com"),
         (15, "env: uat · backend: postgresql · items: 16"),
         ("ACCEPTANCE",),
-        (15, "11/11 checks passed"),
+        (15, "10/10 checks passed"),
         (15, "Health, backend, storefront, catalogue, login, order API, dashboard gate"),
     ])
 
@@ -485,7 +486,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com/#/home",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 82 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 83 tests",
     ], size=18, color=WARM)
     picture(s, LOGO, Inches(11.55), Inches(2.25), Inches(1.1), Inches(1.1))
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
