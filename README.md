@@ -15,9 +15,9 @@ All screenshots below are from the current app.
 |---|---|---|
 | <img src="docs/screenshots/home-storefront.png" width="260"> | <img src="docs/screenshots/storefront-store.png" width="260"> | <img src="docs/screenshots/product-detail.png" width="260"> |
 
-| Cart and calorie counter | Checkout and payment | Login |
+| Cart and calorie counter | Checkout and payment | Saved order |
 |---|---|---|
-| <img src="docs/screenshots/cart-calories.png" width="260"> | <img src="docs/screenshots/checkout-payment.png" width="260"> | <img src="docs/screenshots/login.png" width="260"> |
+| <img src="docs/screenshots/cart-calories.png" width="260"> | <img src="docs/screenshots/checkout-payment.png" width="260"> | <img src="docs/screenshots/storefront-order.png" width="260"> |
 
 | Admin dashboard | New dishes tab | Admin add-dish form |
 |---|---|---|
@@ -28,9 +28,9 @@ All screenshots below are from the current app.
 | <img src="docs/screenshots/admin-dishes.png" width="260"> |
 
 The public website is the storefront from `app/storefront/`, served at `/`
-(`http://127.0.0.1:8000/#/home`). The old `/menu` address now redirects there.
-The styled admin dashboard is at `/admin`; owner and delivery dashboards are at
-`/owner` and `/delivery`.
+(`http://127.0.0.1:8000/#/home`). It is the only public site; the old ordering
+pages are removed. The styled admin dashboard is at `/admin`; owner and delivery
+dashboards are at `/owner` and `/delivery`.
 
 ## Status
 
@@ -41,10 +41,10 @@ against a daily target).
 
 ```
 $ python -m pytest -o addopts=""
-178 passed
+82 passed
 
 $ python -m pytest -o addopts="" --cov=app
-95% line coverage (1447 statements, 79 missed)
+89% line coverage (1176 statements, 133 missed)
 ```
 
 **UAT is live: <https://smart-food-ordering-uat.onrender.com>** (Render free plan,
@@ -73,20 +73,25 @@ kept alongside (`source='shop'`). The home feed's **New** tab sits right of
 marks as New. The site uses the light theme by default; a saved dark choice is
 honoured.
 
-The storefront cart, favorites, profile and placed orders are still kept in
-browser `localStorage`; the backend `/staff/shop` ordering flow and the admin dashboard
-read orders from the database (`data/food-dev.db` or Supabase PostgreSQL when
-`DATABASE_URL` is set).
+The storefront cart, favorites and profile stay in browser `localStorage`.
+Checkout uploads the payment screenshot and saves the order to the database
+through `POST /api/storefront/orders`; the server prices every line and its
+chosen options from the database. The admin, owner and delivery dashboards read
+those orders (Supabase PostgreSQL when `DATABASE_URL` is set; local development
+without it uses `data/food-dev.db`).
 
 ## Stages
 
-One codebase, three stages, chosen with `FOOD_ENV` - separate database file each,
-`SECRET_KEY` required in `prod`, Secure cookies in `prod`. See
-`docs/environments.md`.
+One codebase, three stages, chosen with `FOOD_ENV`. UAT and Prod require
+`DATABASE_URL` (Supabase PostgreSQL) and refuse to start without it; local
+development may use a local SQLite file, and the test suite always uses a
+temporary SQLite database. `SECRET_KEY` is required in `prod`, and Secure cookies
+are on in `prod`. See `docs/environments.md`.
 
 ```bash
 ./run.sh                                             # dev, port 8000
-FOOD_ENV=uat SECRET_KEY=local-uat-key python -m uvicorn app.main:app --port 8001
+FOOD_ENV=uat SECRET_KEY=local-uat-key DATABASE_URL=postgresql://... \
+  python -m uvicorn app.main:app --port 8001
 ```
 
 `GET /health` reports the stage and database state; `scripts/monitor.py` probes it
@@ -106,18 +111,17 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://127.0.0.1:8000/ for the public storefront. The old `/menu`, `/shop`,
-`/cart`, `/orders`, `/login` and related public addresses redirect to the storefront.
-The internal staff ordering workspace lives under `/staff/shop` and is not linked
-from the public site; the admin dashboard is at `/admin`. The database and demo order history are
-created and seeded on first start, in `data/food-dev.db` (ignored by git). Set
-`DATABASE_URL` to the Supabase PostgreSQL connection string to store the data in
-Supabase instead; see `.env.example`.
+Open http://127.0.0.1:8000/ for the public storefront. Old ordering addresses
+such as `/menu`, `/shop`, `/cart`, `/login` and `/staff/shop` are removed and
+return 404. The admin dashboard is at `/admin` and needs a staff login. The
+database and demo order history are created and seeded on first start, in
+`data/food-dev.db` (ignored by git) for local development. UAT and Prod require `DATABASE_URL`, the Supabase PostgreSQL
+connection string; see `.env.example`.
 
 Tests:
 
 ```bash
-python -m pytest                # 178 tests
+python -m pytest                # 82 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -129,41 +133,42 @@ python -m pytest --cov=app      # with coverage
   light theme is the default. It has a calorie counter (per dish, per dish page,
   in the cart with a daily goal and meal tip), a dark mode switch, a Home button,
   a Back-to-top button and light CSS motion. Login calls the backend and shows
-  admin/owner/delivery panels for staff accounts. The old `/menu` page redirects
-  to `/#/home`.
-- **Staff ordering workspace at `/staff/shop`** - the backend seed keeps 16 dishes
-  in 5 categories, search by name or tag, a calorie badge on every item, and a
+  admin/owner/delivery panels for staff accounts.
+- **Calorie values** - each kcal figure is a manually estimated typical-portion
+  value stored in the seed data or entered by an admin or owner. It is not a
+  laboratory measurement and is not fetched from a nutrition service. The
+  counter sums those stored integers.
+- **Staff dashboards** - the backend seed keeps 16 dishes in 5 categories with a
   photo per dish (openly licensed, credited in `app/static/img/dishes/CREDITS.md`).
-  It is kept for the admin, owner and delivery workflow and for tests, and is not
-  linked from the public storefront. The owner and delivery pages use the same
-  modern staff shell as `/admin`.
-- **Item page** - description, price, calories, tags, and "goes well with"
-  suggestions that state why they were picked.
-- **Favorites** - heart on every dish; favorites are saved per account in the
-  database and follow the account across browsers. Guest favorites move to the
-  account on login.
+  Admin, owner and delivery use one staff shell; these dashboards and the
+  storefront are the only pages, because the old ordering pages were duplicates.
+- **Item page** - description, price, calories, tags, photo and options such as
+  size or extras.
+- **Favorites** - heart on every dish; favorites stay on the device in browser
+  `localStorage`.
 - **Cart** - change quantity or remove a line; running money total; calorie total
   against a daily target you can change (500–6000 kcal), showing what is left or
   how far over you are.
-- **Recommendations** - three signals, in order: items other customers ordered in
-  the same order as your cart, items sharing tags with your past orders, and
-  popularity as a cold-start fallback. Every suggestion carries its reason.
+- **Recommendations** - `app/recommend.py` keeps the three-signal recommender
+  (co-occurrence, history tags, popularity fallback) with its tests; the current
+  storefront does not show a recommendation row.
 - **Checkout** - the storefront checkout marks required fields (name, phone,
   address, payment screenshot) with a red `*`. It shows payment methods, a demo
   QR code, and a required payment screenshot upload (JPG/PNG/WEBP, max 5 MB)
   saved on the server and shown on the order detail page; the Pay now video link
-  was removed. The backend `/staff/shop` checkout also takes delivery phone/address and
-  an optional promo code, then **Continue and place order**; totals are recomputed
-  from the database, so a tampered cart cannot change the price or calories.
-- **Orders** - the signed-in account's history, per order detail with lines,
-  totals, progress steps, promo and delivery details, and an "Order again" button
-  that refills the cart. An order is visible only to its owner and the admin.
-- **Reviews** - a signed-in customer gives a dish one 1-5 star review and an
-  optional comment; the dish rating becomes the masked-name review average.
+  was removed. **Continue and place order** saves the order to the database
+  through `POST /api/storefront/orders`; the server recomputes every line price,
+  option price and the discount from the database, so a tampered cart cannot
+  change the price or calories.
+- **Orders** - per order detail with lines, totals, progress steps, promo and
+  delivery details. Orders save to the database and show in the admin, owner and
+  delivery dashboards.
+- **Reviews** - the admin dashboard moderates the reviews table (masked names,
+  average rating); the old customer review form was removed with the old item page.
 - **Accounts** - the storefront login and backend login use a username or email
   address and a password, with no verification step; a new identifier creates the
-  account at once, and `/staff/reset` sets or replaces a password. Every POST form
-  carries a CSRF token; failed logins are rate limited.
+  account at once. Every POST form carries a CSRF token; failed logins are rate
+  limited.
 - **Privacy and hardening** - an order page is visible only to its owner and the
   admin; five wrong passwords lock the login for 10 minutes.
 - **Admin** - a storefront-styled dashboard (light by default, dark mode toggle,
@@ -178,49 +183,44 @@ python -m pytest --cov=app      # with coverage
 - **Owner and delivery** - an owner edits its restaurant profile and dishes, hides
   its own dishes and moves their orders to `preparing` or `delivering`; a delivery
   account lists `delivering` orders and marks them `arrived`.
-- **3D hero banner** (extra, not a course requirement) - the menu opens with a real
-  dish photo beside a 3D version of the same dish, built from primitives: drag to spin,
-  or let it auto-advance through five dishes. Three.js loads from a pinned CDN **on the
-  menu page only**, and the photo does not depend on it at all.
 
 ## Stack
 
 | | | | | | |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | <img src="docs/logos/python.png" width="64" alt="Python"><br>Python | <img src="docs/logos/fastapi.png" width="64" alt="FastAPI"><br>FastAPI | <img src="docs/logos/jinja.png" width="64" alt="Jinja2"><br>Jinja2 | <img src="docs/logos/javascript.png" width="64" alt="JavaScript"><br>JavaScript | <img src="docs/logos/postgresql.png" width="64" alt="PostgreSQL"><br>PostgreSQL | <img src="docs/logos/supabase.png" width="64" alt="Supabase"><br>Supabase |
-| <img src="docs/logos/sqlite.png" width="64" alt="SQLite"><br>SQLite | <img src="docs/logos/threedotjs.png" width="64" alt="Three.js"><br>Three.js | <img src="docs/logos/pytest.png" width="64" alt="pytest"><br>pytest | <img src="docs/logos/githubactions.png" width="64" alt="GitHub Actions"><br>GitHub Actions | <img src="docs/logos/render.png" width="64" alt="Render"><br>Render | <img src="docs/logos/git.png" width="64" alt="Git"><br>Git |
+| <img src="docs/logos/sqlite.png" width="64" alt="SQLite"><br>SQLite | <img src="docs/logos/pytest.png" width="64" alt="pytest"><br>pytest | <img src="docs/logos/githubactions.png" width="64" alt="GitHub Actions"><br>GitHub Actions | <img src="docs/logos/render.png" width="64" alt="Render"><br>Render | <img src="docs/logos/git.png" width="64" alt="Git"><br>Git | |
 
 | | |
 |---|---|
-| Web | FastAPI 0.165, Jinja2 templates, one server-rendered app |
-| Data | PostgreSQL on Supabase when `DATABASE_URL` is set, SQLite otherwise; no ORM, integer cents and kcal |
-| Session | Starlette signed-cookie session (cart) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 178 tests at 95% coverage |
-| 3D | Three.js 0.169 (ES module, CDN, pinned) in the menu banner, no build step |
+| Web | FastAPI 0.165, Jinja2 dashboards, static HTML/CSS/JS storefront |
+| Data | Supabase PostgreSQL through psycopg; SQLite for local development and tests; no ORM, integer cents and kcal |
+| Session | Starlette signed-cookie session (staff login) plus a `users` table with PBKDF2 passwords |
+| Tests | pytest + httpx TestClient, 82 tests at 89% coverage |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
 Chosen for one language end to end, no build step for the grader to reproduce,
-and no ORM. UAT stores data in Supabase PostgreSQL; local development and the
-test suite use SQLite. Reasoning is in `docs/requirements.md`.
+and no ORM. UAT and Prod store data in Supabase PostgreSQL and refuse to start
+without `DATABASE_URL`; local development may use a SQLite file, and the test
+suite always uses a temporary SQLite database. Reasoning is in
+`docs/requirements.md`.
 
 ## Layout
 
 ```text
 app/
-  main.py            routes: / (storefront), old public paths redirect, /api/login,
-                     /api/storefront/catalogue, /api/payment-screenshots, staff
-                     ordering under /staff, admin CRUD, owner, delivery, /health
+  main.py            routes: / (storefront), /api/login, /api/storefront/catalogue,
+                     /api/storefront/orders, /api/payment-screenshots, admin CRUD,
+                     owner, delivery, /logout, /health
   db.py              schema, seed data (8 shop restaurants + 16 dishes,
                      14 storefront stores + 80 dishes, 12 historical orders), queries
   recommend.py       co-occurrence, history tags, popularity
   accounts.py        username/email clean-up, delivery phone normalisation
   config.py          dev / uat / prod settings
-  templates/         staff_base, menu, item, cart, login, reset, payment, order,
-                     orders, favorites, admin, admin_item, owner, owner_item,
-                     delivery, error, _csrf, _shop_nav, _staff_tools
-  static/admin.css   storefront-matched stylesheet for every staff and ordering page
-  static/js/         banner3d.js, reveal.js, cart.js, favorites.js, location.js
+  templates/         staff_base, admin, admin_item, owner, owner_item, delivery,
+                     error, _csrf
+  static/admin.css   storefront-matched stylesheet for the staff dashboards
   static/img/dishes/ 16 shop photos, credits in CREDITS.md
   storefront_catalogue.json  committed storefront seed: 14 stores, 80 dishes, 3 new
   static/img/payments/ uploaded payment screenshots (runtime, ignored)
@@ -232,8 +232,8 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               178 tests over routes, storefront catalogue and APIs,
-                     admin CRUD/charts, config and the scripts
+tests/               82 tests over storefront catalogue and APIs, order API,
+                     admin CRUD/charts, owner/delivery roles, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW
   rtm.md             traceability: requirement → code → test → status
@@ -258,7 +258,7 @@ docs/
   submission-checklist.md  mid-term compliance check against the course files
   requirements-fr.md / requirements-nfr.md  the course templates, filled in
   presentation_scripts.md  slide-by-slide script for all four speakers
-  screenshots/       storefront, menu, item, cart, checkout, admin, owner, delivery and UAT images
+  screenshots/       storefront, cart, checkout, admin, owner, delivery and UAT images
   logos/             technology logo tiles used by README, report and slides
   slides/            generated deck (Group06_Smart_Food_Ordering.pptx, 17 slides)
 .github/workflows/   ci.yml, monitor.yml, uat-smoke.yml

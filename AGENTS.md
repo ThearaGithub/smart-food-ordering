@@ -9,8 +9,9 @@ separate. Never edit those, and never carry their Docker or Vault rules in here.
 Project Practicum I, Group 06: a food ordering system whose two graded features are
 **personalised recommendation** and a **calorie counter**. Stack is decided and
 defended in `docs/requirements.md`: FastAPI + Jinja2, cart in Starlette's signed
-cookie, pytest with httpx `TestClient`. The database is Supabase PostgreSQL when
-`DATABASE_URL` is set, and SQLite otherwise (local dev and tests). Do not add a
+cookie, pytest with httpx `TestClient`. UAT and Prod use Supabase PostgreSQL
+through `DATABASE_URL` and refuse to start without it; SQLite is used only for
+local development and tests. Do not add a
 frontend build step or an ORM without group agreement; report Chapter 3 has to
 justify the choice.
 
@@ -27,51 +28,34 @@ Entrypoints:
   rows alongside the `source='shop'` seed (8 restaurants, 16 dishes); the shop
   menu queries filter to `source='shop'`. `add_item_admin`, `update_item_admin`,
   `delete_item`, `admin_restaurants`, `admin_revenue_days` back the admin CRUD
-  and charts. `connect()` returns SQLite by default, or a `PgConnection`
-  wrapper around psycopg when `DATABASE_URL` is set; both run the same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
+  and charts. `connect()` returns a `PgConnection` wrapper around psycopg when
+  `DATABASE_URL` is set, or a local SQLite connection otherwise; both run the
+  same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
   is empty, so a renamed restaurant is not re-created on restart).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
 - `app/accounts.py`: username/email clean-up (`clean_username`, stored in
   lower-case; a phone number is still a valid username) and `normalize_phone` for
   delivery phone numbers. There is no SMS or email verification.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/admin.css`: 15 page templates extending
-  `staff_base.html`, plus `_shop_nav.html`, `_staff_tools.html` and `_csrf.html`
-  partials, one stylesheet shared by all staff and ordering pages. `admin_item.html` is the admin dish
-  add/edit form; `owner.html` is the restaurant owner page, `owner_item.html` the
-  owner dish add/edit form (FR-43 to FR-45), and `delivery.html` the delivery
-  page (FR-42). `login.html` is one form:
-  username or email and password (a new identifier creates the account at once).
-  `reset.html` sets or replaces a password with no code. `_csrf.html` is the
-  hidden token included in every POST form. `payment.html` is the payment and
-  delivery page with the demo QR (`static/img/pay-qr.png`); the public storefront
-  checkout has the styled payment-screenshot upload box and no Pay now video
-  link. `error.html` is the styled 400/403/404/409 page, `favorites.html` the
-  favorites list.
+- `app/templates/`, `app/static/admin.css`: 9 templates extending
+  `staff_base.html` (`admin`, `admin_item`, `owner`, `owner_item`, `delivery`,
+  `error`) plus the `_csrf.html` partial, one stylesheet shared by the staff
+  dashboards. The public storefront in `app/storefront/` is the only customer
+  site; the old server-rendered ordering pages (`menu`, `item`, `cart`,
+  `payment`, `orders`, `order`, `favorites`, `login`, `reset`) were removed.
+  `admin_item.html` is the admin dish add/edit form; `owner.html` is the
+  restaurant owner page, `owner_item.html` the owner dish add/edit form (FR-43
+  to FR-45), and `delivery.html` the delivery page (FR-42). `_csrf.html` is the
+  hidden token included in every dashboard POST form. `error.html` is the
+  styled 400/403/404/409 page.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
   in `CREDITS.md` beside them. Real photos only, no generated images.
-- `app/static/img/All_Dishes/`: 9 category photos for the menu category tiles;
-  `main.PHOTO_CATEGORIES` maps each tile to a `category` or `q` filter.
-- `app/static/img/icons/`: payment logos (`ACLEDA.png`, `ABA.png`, `Wing.png`,
-  `Bakong.png`, `VISA_Mastercard.png`) shown by the `pay_icon` macro in
-  `payment.html`. `app/static/img/logo.png` is the header logo and favicon.
-- `app/static/js/banner3d.js`: 3D hero banner on the menu page only. Geometry is
-  built from Three.js primitives at runtime (no `.glb`), Three.js is a pinned CDN
-  ES-module import declared in `menu.html`'s import map.
-- `app/static/js/reveal.js`: scroll reveal, progressive enhancement, returns early
-  under `prefers-reduced-motion`.
-- `app/static/js/location.js`: top bar location menu and Leaflet/OpenStreetMap
-  picker. Stores the picked place in `localStorage` under `sfo_location`.
-- `app/static/js/favorites.js` and `app/static/js/cart.js`: progressive enhancement
-  for the heart and Add-to-cart forms. They POST with fetch so the page stays
-  still (no jump to top), then update the top bar badges in place. Without
-  JavaScript the forms still submit and redirect.
-- Demo-only UI data lives in `app/main.py`: the `sold` Jinja filter (rounds down
-  to tens, adds `+`, FR-28). The menu restaurant strip (FR-29) reads the
-  `restaurants` table through `db.all_restaurants()`, so an owner profile edit
-  shows there too.
+  `app/static/img/logo.png` is the header logo and favicon.
+- Demo-only UI data lives in `app/main.py`: Jinja filters such as `sold` (rounds
+  down to tens, adds `+`, FR-28), `money`, `rating`, `distance` and
+  `status_label`. The `restaurants` table backs the admin and owner dashboards.
 
 ## Commands
 
@@ -80,8 +64,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 178 tests, must stay green
-python -m pytest --cov=app           # 1447 statements, 79 missed, 95%; CI fails below 80%
+python -m pytest                     # 82 tests, must stay green
+python -m pytest --cov=app           # 1176 statements, 133 missed, 89%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -101,19 +85,22 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 
 - `pytest.ini` sets `addopts = -q`, which hides the "N passed" line. Use
   `python -m pytest -o addopts=""` for counts, and
-  `python -m pytest -o addopts="" tests/test_cart.py::test_remove_item` for one test.
+  `python -m pytest -o addopts="" tests/test_roles.py::test_owner_edits_an_own_dish` for one test.
 - Nothing loads `.env` (no `python-dotenv`). Export real variables; `.env.example` is
   documentation only.
 - Two storage backends, one SQL API. With `DATABASE_URL` set (Supabase
-  PostgreSQL) `connect()` uses psycopg; unset means SQLite. `DATABASE_URL` is a
-  secret: keep it in the host's environment, never in git or chat. It must be the
-  Postgres connection string from Supabase (Connect -> Connection string, Session
-  pooler or Direct); the publishable key only opens the REST API and cannot run SQL.
-  `init_db()` creates the tables on the first start against an empty database. SQLite is still
-  the local fallback: one file per stage, `data/food-dev.db`, `food-uat.db`,
-  `food-prod.db`, gitignored. `init_db()` runs on every start: it seeds only when
-  `items` is empty, keeps existing data and applies `_migrate()`. Never commit a
-  database, `DATABASE_URL`, `SECRET_KEY` or `.env`.
+  PostgreSQL) `connect()` uses psycopg; unset means SQLite and is allowed only for
+  local development and the test suite. UAT and Prod call
+  `config.require_database_url()` in `lifespan` and refuse to start without
+  `DATABASE_URL`, so a deployed stage never falls back to an ephemeral SQLite file.
+  `DATABASE_URL` is a secret: keep it in the host's environment, never in git or
+  chat. It must be the Postgres connection string from Supabase (Connect ->
+  Connection string, Session pooler or Direct); the publishable key only opens the
+  REST API and cannot run SQL. `init_db()` creates the tables on the first start
+  against an empty database. Local SQLite uses `data/food-dev.db`, gitignored.
+  `init_db()` runs on every start: it seeds only when `items` is empty, keeps
+  existing data and applies `_migrate()`. Never commit a database, `DATABASE_URL`,
+  `SECRET_KEY` or `.env`.
 - The agent shell is **Git Bash on Windows** (`C:\Program Files\Git\bin\bash.exe`),
   so use POSIX syntax and forward slashes. Export env vars with `FOOD_ENV=uat
   SECRET_KEY=x python ...` in bash; PowerShell uses `$env:FOOD_ENV="uat"`. Kill a
@@ -229,17 +216,15 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   the system `python` has no pytest. Keep the code 3.13-safe.
 - `FOOD_ENV=prod` without `SECRET_KEY` raises at import, by design. Do not add a
   fallback.
-- Browsing is public, but `/staff/cart`, `/staff/checkout`, `/staff/payment`, `/staff/orders`, `/admin`,
-  `/owner` and `/delivery`
-  require an account. Guests on `/staff/*` go to `/staff/login?next=...`; guests on
-  `/admin`, `/owner` or `/delivery` go to `/login`, which now redirects to the storefront
-  profile at `/#/profile`. The middleware reads `PROTECTED_PREFIXES` in `app/main.py`;
-  add any new private prefix there. The old public ordering paths (`/shop`, `/cart`,
-  `/orders`, `/login`, `/reset`, `/favorites`, `/payment`, `/checkout` POST, `/items/{id}`)
-  redirect to the storefront; the server-rendered ordering flow lives under `/staff/`.
-  `/staff/favorites` and the favorite hearts are
-  public; for a signed-in account favorites live in the `favorites` table, and for
-  a guest in the session cookie under `favorites` (merged into the table on login).
+- Browsing is public, but `/admin`, `/owner` and `/delivery` require an account.
+  Guests on `/admin`, `/owner` or `/delivery` go to the storefront profile at
+  `/#/profile`. The middleware reads `PROTECTED_PREFIXES` in `app/main.py`; add
+  any new private prefix there. The old public ordering paths (`/menu`, `/shop`,
+  `/cart`, `/orders`, `/login`, `/reset`, `/favorites`, `/payment`,
+  `/items/{id}`, `/staff/shop`, `/staff/login`, `/staff/cart` and related
+  `/staff/*` routes) were deleted and return 404. Favorites and the cart stay in
+  the storefront's browser `localStorage`; the `favorites` table and its helpers
+  remain in `db.py` but no route writes them now.
   The gate middleware (`require_login`) is registered **before** `SessionMiddleware`
   so the session is populated; adding it after would read an empty session. The admin screen is limited to `role = 'admin'`; the account is seeded from
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
@@ -269,83 +254,88 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   both become integer cents and metres. A new dish starts at `rating_tenths = 0`
   and `available = 1`, add and edit call `invalidate_menu_cache()`, and another
   restaurant's dish gets 404.
-- **Promo codes and order statuses are whitelists.** `PROMO_CODES` in
-  `app/main.py` holds the demo codes only (`SAVE5` = $0.50 off, `SAVE10` = 10% off;
-  the discount never exceeds the subtotal). `db.ORDER_STATUSES` is `placed`,
+- **Discounts and order statuses are whitelists.** The storefront applies its
+  demo code (`SAVE5`) in the browser and sends `discount_cents` with the order;
+  `db.create_storefront_order` clamps it between 0 and the subtotal.
+  `db.ORDER_STATUSES` is `placed`,
   `preparing`, `delivering`, `arrived`; `db.OWNER_STATUSES` is `preparing`,
   `delivering` only. Admin can set any order status. Stored values are shown as
   Order placed, Preparing, Delivering and Arrived through `db.STATUS_LABELS` and
   the `status_label` Jinja filter; `db._migrate()` maps the old values
   `on the way` and `delivered` to `delivering` and `arrived`.
-- **One review per account per dish.** `db.save_review` upserts on
-  `(user_id, item_id)`; the rating must be 1-5 stars, comments are trimmed to 300
-  characters and public names are masked with the `mask` filter.
-  `db.refresh_item_rating` rewrites `items.rating_tenths` to the review average,
-  so seeded ratings change once reviews exist.
+- **Reviews are moderation-only.** The storefront no longer has a review form.
+  `db.save_review` and `db.refresh_item_rating` remain for the admin dashboard,
+  which lists reviews and deletes them (`POST /admin/reviews/{id}/delete`).
 - **Every POST route calls `check_csrf`** and every POST form includes
   `_csrf.html`; tests send the token as the `X-CSRF-Token` header (the middleware
   echoes the session token on every response, and `tests/conftest.py` sets the
   header). Logout is a POST form, not a GET link. A missing or wrong token is a
   400 error page.
-- **Order pages are private.** `owned_order` checks `orders.customer_id` against
-  the session `customer_id` (admins may view any order); a mismatch is a 404.
-  Use it for any new route that reads one order.
+- **Storefront orders save to the database.** `POST /api/storefront/orders`
+  takes `{name, phone, address, payment, lines:[{dbId, qty, choices}],
+  discount_cents, promo_code}` and calls `db.create_storefront_order`, which
+  prices each line and its chosen options from `items.options_json` (never from
+  the client). The response is `{id}` with status 201. Orders are then visible in
+  the admin, owner and delivery dashboards. The storefront keeps its own copy of
+  the placed orders in `localStorage` for the `#/order` and `#/orders` views.
 - **Login is username or email plus password, with no verification.** A new
   valid identifier creates the account at once; an existing one must match its
   password. Five wrong passwords lock the identifier for 10 minutes through
-  `auth_events` (`login:<identifier>`). `/staff/reset` sets or replaces a password
-  without a code.
-- **Fetch endpoints return JSON when the request has `X-Requested-With: fetch`.**
-  `POST /staff/favorites/toggle` returns `{"active", "count"}` and `POST /staff/cart/add`
-  returns `{"count", "item_id"}`; normal form posts still redirect (303). Keep
-  both paths working when you change these routes.
-- **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
-  whitelist (ACLEDA, ABA KHQR, Wing, Bakong, Visa/Mastercard); an unknown method
-  is rejected. The payment page also shows a demo QR (`pay-qr.png`); only the
-  Continue button posts the order. The public storefront checkout requires a
-  payment screenshot and has no Pay now video link. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
-  `ALTER TABLE` plus backfill in `db._migrate()`. Checkout also requires a
-  delivery address and a valid phone (`orders.delivery_address`, `delivery_phone`,
-  both additive in `_migrate()`).
+  `auth_events` (`login:<identifier>`). The login is `POST /api/login`; there is
+  no reset page. Logout is `POST /logout` (form CSRF) and returns to `/#/profile`.
+- **The storefront APIs return JSON.** `POST /api/login`, `POST /api/storefront/orders`,
+  `POST /api/payment-screenshots` and `GET /api/storefront/catalogue` live in
+  `app/main.py`; keep their response shapes when you change them.
+- **No real payment is taken.** The storefront checkout shows a demo QR and
+  requires a payment screenshot (JPG/PNG/WEBP, max 5 MB) uploaded through
+  `POST /api/payment-screenshots`; there is no Pay now video link. The order API
+  stores the client's payment label (trimmed to 40 characters) in
+  `orders.payment_method` (default `'ACLEDA'`), and requires a delivery address
+  and a valid phone (`orders.delivery_address`, `delivery_phone`, additive in
+  `_migrate()`). The screenshot URL and note stay on the storefront's local
+  order only.
 - **Error pages are HTML.** `main.py`'s `http_error` handler renders `error.html`
   for 400, 403, 404 and 409; do not let these fall back to FastAPI's JSON response.
 - Accounts are keyed by `users.username`, which stores the lower-case username or
   email address (a phone number still works as a username); the seeded admin keeps
-  username `admin`. A new identifier creates the account at login or at `/staff/reset`.
+  username `admin`. A new identifier creates the account at `POST /api/login`.
   Accounts are matched to order history by the `customers` row with the same
   username, not a foreign key; both rows are created together. There are 9 tables
   (no `sms_codes`).
 - Test fixtures live in `tests/conftest.py`: `client` is signed in as a fresh
-  customer, `admin_client` as the seeded admin, `guest` is signed out, `conn` is a
-  raw DB connection, and `ids("Dish name")` looks up a seeded item id. Each fixture
-  calls `db.init_db(force=True)`. `tests/test_roles.py::login_as` opens a staff client
-  without re-seeding; do not call `db.init_db(force=True)` after placing an order in
-  that test.
+  customer through `POST /api/login`, `admin_client` as the seeded admin, `guest`
+  is signed out, `conn` is a raw DB connection, and `ids("Dish name")` looks up
+  a seeded item id. Each fixture calls `db.init_db(force=True)`. `arm_csrf` takes
+  the token from a 404 error page (it renders through `page()`), and login sends
+  the JSON API. `tests/test_roles.py::login_as` opens a staff client without
+  re-seeding; do not call `db.init_db(force=True)` after placing an order in that
+  test.
 
 ## `app/storefront/` (the public home page)
 
 A standalone, no-build static storefront (`index.html` + `css/styles.css` +
 `js/data.js` + `js/app.js`, hash routing). It is the main site: `GET /` returns
 its `index.html`, and `/assets`, `/css`, `/js` are mounted from
-`app/storefront/`. The old `/menu` route and the old public `/shop` paths redirect to the storefront.
-The graded FastAPI ordering flow (menu, cart, recommendation, calorie counter,
-accounts, orders) lives under `/staff/shop`, while `/admin`, `/owner` and
-`/delivery` are the modern staff pages.
+`app/storefront/`. It is the only public site: the old ordering pages were
+deleted (404). `/admin`, `/owner` and `/delivery` are the remaining
+server-rendered staff dashboards. The storefront checkout saves orders to the
+database through `POST /api/storefront/orders`.
 
 - No npm and no build step. Open http://127.0.0.1:8000/ after starting the app.
-- Tests: `test_menu.py` checks that `/` serves the storefront; backend menu
-  assertions use `/staff/shop`; `test_roles.py` checks the `/menu` redirect;
+- Tests: `tests/test_storefront_api.py` checks that old ordering paths return
+  404, plus the catalogue, login, logout, order API and screenshot upload;
   `tests/test_admin_catalogue.py` covers the storefront catalogue, the New tab,
-  admin dish CRUD, light default and charts. Any new backend menu link uses
-  `/staff/shop`, not `/`.
+  admin dish CRUD, light default and charts; `tests/test_roles.py` covers owner
+  and delivery dashboards against orders saved through the order API.
 - The brand in the UI is Smart Food only. Do not add the reference app name or
   links to the storefront.
 - Header and footer use the Smart Food logo `assets/img/logo.png`; no
   reference-app branding remains. The storefront checkout shows
   `assets/img/pay-qr.png`, a styled payment-screenshot upload box (preview, file
   name, hidden file input) and the real "Continue and place order" button; there
-  is no Pay now video link. Order ids start with `SF` and statuses are Preparing,
-  Delivering and Arrived.
+  is no Pay now video link. Local order ids start with `SF` and the storefront
+  shows Preparing, Delivering and Arrived from the order time; the database row
+  starts as `placed` and admins move it through the four stored statuses.
 - Catalogue: `app/storefront_catalogue.json` holds 14 stores and 80 dishes plus
   banners, 20 category shortcuts, brands, the "Lunch Must-Haves" rail, reviews,
   payments, promos and regions. `db.ensure_storefront_catalogue()` seeds it into
@@ -419,10 +409,11 @@ and `build_requirements_docs.py` after changing a count or figure, then update t
 DOCX TOC field.
 
 UAT is deployed and verified: <https://smart-food-ordering-uat.onrender.com> (free
-plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat`, smoke 10/10).
-The free plan re-seeds the database on every deploy or restart, so never promise a
-demo order survives. Storage can use Supabase PostgreSQL through `DATABASE_URL`
-(psycopg); without that variable the app uses the SQLite files above.
+plan, Singapore, auto-deploy from `main`, `/health` reports `env: uat` and
+`backend: postgresql`, smoke 11/11). UAT requires `DATABASE_URL` and uses Supabase
+PostgreSQL, so data persists across deploys and restarts even though the free
+instance sleeps. Never promise that demo data is permanent; a manual reset or
+database drop still removes it.
 
 Missing, and each one is scored. Never state that these exist:
 

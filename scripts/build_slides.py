@@ -33,14 +33,14 @@ NOTES = {
             "Hand over to Theara for the problem."),
     2: (45, "Theara: three questions a paper menu cannot answer, then the two "
             "features the course fixes. Do not read the bullets."),
-    3: (40, "Theara: eight objectives; 178 tests at 95 percent, the SUS objective "
+    3: (40, "Theara: eight objectives; 82 tests at 89 percent, the SUS objective "
             "is the one that needs people and returns at the end."),
     4: (40, "Theara: 14 stores, 80 dishes and 20 category shortcuts in the "
             "database-backed storefront; light theme default; New tab right of Free "
-            "Delivery; 16-dish backend at /staff/shop; admin dish CRUD and charts; styled "
+            "Delivery; admin, owner and delivery dashboards; admin dish CRUD and charts; styled "
             "payment screenshot upload."),
     5: (35, "Sivcheng: storefront store page, store details, dish rows with USD, KHR "
-            "and kcal, /menu redirects to /#/home, single column below 560 px."),
+            "and kcal, single column below 560 px."),
     6: (50, "Sivcheng: checkout red stars and styled upload box; admin matches the "
             "storefront and is light by default; three charts; add, edit, hide and "
             "delete dishes; a New dish reaches the storefront New tab."),
@@ -48,25 +48,28 @@ NOTES = {
             "target comparison, clamp 500-6000, totals recomputed at checkout."),
     8: (65, "Udomviak: second graded feature, three signals 3/2/1, max not sum, one "
             "reason per suggestion, explicit fallback chain."),
-    9: (45, "Sela: one process, 55 routes including public redirects, catalogue JSON, login, upload "
+    9: (45, "Sela: one process, 26 routes: storefront, catalogue JSON, orders, login, upload "
             "and admin CRUD, no build step, X-Response-Time-ms middleware and "
             "category cache."),
-    10: (25, "Sela: Python, FastAPI and Jinja on the server; JavaScript and Three.js "
-             "in the browser; Supabase PostgreSQL and SQLite for data; pytest, GitHub "
-             "Actions and Render for verification and delivery; Git for version control."),
+    10: (25, "Sela: Python, FastAPI and Jinja on the server; JavaScript in the browser; "
+             "Supabase PostgreSQL for data, with SQLite only for local development "
+             "and tests; pytest, GitHub Actions and Render for verification and "
+             "delivery; Git for version control."),
     11: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    12: (45, "Udomviak: 178 tests, 95 percent coverage, 1447 statements, 79 missed, "
-             "gate at 80 percent, new catalogue and admin CRUD tests, smoke 10/10."),
-    13: (45, "Sela: server-side p50 1.4 ms and p95 1.6 ms, concurrency 20 p95 65.3 ms, "
+    12: (45, "Udomviak: 82 tests, 89 percent coverage, 1176 statements, 133 missed, "
+             "gate at 80 percent, catalogue, order API, admin CRUD and role tests, "
+             "smoke script ten checks."),
+    13: (45, "Sela: server-side p50 0.7 ms and p95 1.8 ms, concurrency 20 p95 30.2 ms, "
              "two real defects fixed, measurement lesson."),
-    14: (45, "Sivcheng: Render deployment, /health and scheduled probe, smoke test "
-             "places a real order from outside, free-tier ephemeral disk limit."),
+    14: (45, "Sivcheng: Render deployment, /health reports backend postgresql, the "
+             "scheduled probe, and the smoke test placing a real order from outside. "
+             "Supabase PostgreSQL keeps data across restarts."),
     15: (35, "Theara: SUS instrument and protocol ready, eight sessions not run, so "
              "no score is claimed."),
-    16: (40, "Theara: limits and ordered next steps; storefront localStorage still "
-             "holds cart and placed orders while /staff/shop orders are in the database."),
+    16: (40, "Theara: limits and ordered next steps; storefront localStorage holds "
+             "cart and favorites while placed orders go to the database via the order API."),
     17: (20, "Theara: thank the room, point at the URL and repository, invite "
              "questions. Stop talking."),
 }
@@ -252,9 +255,9 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "178 tests, 95%, CI gate 80%"],
-        ["O6", "Measured performance, not asserted", "p50 1.4 ms / p95 1.6 ms"],
-        ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
+        ["O5", "Automated verification with a gate", "82 tests, 89%, CI gate 80%"],
+        ["O6", "Measured performance, not asserted", "home p50 0.7 ms / p95 1.8 ms"],
+        ["O7", "Deployed and accepted from outside", "UAT + smoke script"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(0.7), Inches(6.0), Inches(4.8)], size=13)
@@ -266,12 +269,12 @@ def main() -> int:
         (16, "Public storefront at /: 14 stores, 80 dishes, 20 category shortcuts, search and calories"),
         (16, "Database-backed catalogue; light theme by default, dark mode saved"),
         (16, "New tab right of Free Delivery shows seeded and admin-added New dishes"),
-        (16, "Backend /staff/shop keeps 16 Cambodian dishes in 5 categories with photos and kcal"),
+        (16, "The backend keeps 16 Cambodian dishes for the admin, owner and delivery dashboards"),
         (16, "Login by username/email + password, with admin/owner/delivery roles"),
-        (16, "Checkout marks required fields with a red * and requires a styled screenshot upload"),
-        (16, "Recommendations with a reason on every suggestion, cart and orders"),
+        (16, "Checkout marks required fields with a red *, uploads the screenshot and saves the order"),
+        (16, "Cart, calorie goal and order history on the storefront, with orders saved to the database"),
         (16, "Admin matches the storefront and adds, edits, hides and deletes dishes plus charts"),
-        (16, "Owner, delivery, promo codes, reviews and order status at /staff/shop"),
+        (16, "Owner moves orders to preparing or delivering; delivery marks them arrived"),
     ])
     picture(s, SHOTS / "product-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
 
@@ -283,7 +286,7 @@ def main() -> int:
         (16, "Public site served at / with the Smart Food branding"),
         (16, "Stores carry rating, distance, delivery time, coupons and categories"),
         (16, "Dish rows show price in USD and KHR, kcal and reviews"),
-        (16, "Old /menu address redirects to the storefront home"),
+        (16, "Old ordering pages are removed; the storefront is the only public site"),
     ])
 
     # 5b - checkout and admin
@@ -301,11 +304,11 @@ def main() -> int:
     header(s, "Graded feature 1 - the calorie counter", "FEATURES")
     text(s, Inches(0.9), Inches(1.8), Inches(6.0), Inches(4.6), [
         (18, "Calories are a by-product of ordering, not a form to fill in"),
-        (16, "every dish stores kcal; shown on menu, item page and cart line"),
+        (16, "every dish stores kcal; shown on the dish page and cart line"),
         (16, "the cart sums quantity × kcal for the whole order"),
         (16, "the target is clamped to 500–6000 kcal and stated both ways:"),
         (15, "“450 kcal in this order · 1050 kcal left of your 1500 kcal target”"),
-        (16, "totals are recomputed from the database at checkout"),
+        (16, "the order API prices every line from the database at checkout"),
         (16, "the checkout requires a payment screenshot (JPG/PNG/WEBP, max 5 MB)"),
     ])
     picture(s, SHOTS / "cart-calories.png", Inches(7.2), Inches(1.9), Inches(5.2), Inches(4.4))
@@ -331,9 +334,9 @@ def main() -> int:
     s = slide(prs)
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
-        (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for tests), signed-cookie session"),
-        (16, "55 routes: storefront /, old public paths redirect, staff backend, admin CRUD, owner, delivery, /health"),
-        (16, "JSON APIs: storefront catalogue, login role, payment-screenshot upload"),
+        (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for dev and tests), signed-cookie session"),
+        (16, "26 routes: storefront /, JSON APIs, admin CRUD, owner, delivery, /health"),
+        (16, "JSON APIs: catalogue, order save, login role, payment-screenshot upload"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
         (16, "Storefront catalogue JSON seeded into restaurants and items on first start"),
@@ -353,7 +356,7 @@ def main() -> int:
     header(s, "The stack, end to end", "TECHNOLOGY")
     picture(s, STACK, Inches(0.9), Inches(1.7), Inches(11.5), Inches(4.2))
     text(s, Inches(0.9), Inches(6.0), Inches(11.5), Inches(0.5),
-         "One language on the server, no build step in the browser, PostgreSQL in UAT and SQLite for local tests.",
+         "One language on the server, no build step in the browser. Supabase PostgreSQL in UAT; SQLite only in the test suite.",
          size=16, color=MUTED, align=PP_ALIGN.CENTER)
 
     # 11 - data
@@ -381,19 +384,19 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("178 tests, 95% line coverage",),
-        (15, "1447 statements, 79 missed"),
+        ("82 tests, 89% line coverage",),
+        (15, "1176 statements, 133 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "new tests cover the catalogue, admin dish CRUD and charts"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "178 tests run in CI on every push"),
+        (15, "82 tests run in CI on every push"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
-        (16, "scripts/smoke_uat.py walks health → menu → dish → cart → checkout → order"),
-        (16, "10/10 checks against the deployed UAT"),
+        (16, "scripts/smoke_uat.py walks health → storefront → catalogue → login → order API"),
+        (16, "10 checks against the deployed UAT"),
         (16, "because “Live” in a dashboard only means the process started"),
         (14, "The screenshot proves the page renders; the smoke test proves an order completes."),
     ])
@@ -403,17 +406,16 @@ def main() -> int:
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
         ["Endpoint (server time, ms)", "p50 c=1", "p95 c=1", "p95 c=20"],
-        ["/staff/shop, 16 dishes", "1.4", "1.6", "65.3"],
-        ["/staff/shop?q=spicy", "1.2", "1.7", "37.3"],
-        ["/staff/items/{id} + recommendations", "1.2", "1.5", "44.2"],
-        ["/staff/login", "0.7", "1.0", "12.1"],
+        ["/, storefront home", "0.7", "1.8", "30.2"],
+        ["/api/storefront/catalogue", "1.6", "2.8", "166.1"],
+        ["/health", "0.6", "1.8", "16.9"],
     ], Inches(0.9), Inches(1.7), Inches(9.4),
         [Inches(4.6), Inches(1.6), Inches(1.6), Inches(1.6)], size=13)
     text(s, Inches(0.9), Inches(4.2), Inches(11.4), Inches(2.2), [
-        (16, "Target: menu page under 200 ms - met at every concurrency tested"),
+        (16, "Target: storefront home under 200 ms - met at every concurrency tested"),
         (16, "Numbers come from the app's own X-Response-Time-ms header, not the client clock"),
         (15, "The first benchmark reported 182 ms p95 and measured the harness; two real defects hid behind it - a leaked connection and a per-render category query"),
-        (15, "Deployed: menu p50 1.7 ms server-side, ~140 ms round trip Phnom Penh → Singapore - network, not app"),
+        (15, "Deployed network round trip Phnom Penh → Singapore was ~140 ms - network, not app"),
     ])
 
     # 14 - deploy and monitor
@@ -421,18 +423,18 @@ def main() -> int:
     header(s, "Deployed, then accepted", "OPERATIONS")
     text(s, Inches(0.9), Inches(1.7), Inches(6.0), Inches(4.6), [
         (17, "Render free plan, Singapore, auto-deploy from main"),
-        (16, "GET /health → {status, env, database, items}; 503 when the database fails"),
+        (16, "GET /health → {status, env, database, backend, items}; 503 when the database fails"),
         (16, "GitHub probe every 30 min with retries - a sleeping free instance is not an outage"),
         (16, "scripts/smoke_uat.py places a real order from outside"),
-        (15, "Known limit: free disk is ephemeral, so demo orders vanish on restart"),
+        (15, "UAT requires DATABASE_URL; Supabase PostgreSQL keeps data across restarts"),
     ])
     text(s, Inches(7.2), Inches(1.7), Inches(5.2), Inches(4.6), [
         ("LIVE",),
         (15, "smart-food-ordering-uat.onrender.com"),
-        (15, "env: uat · database: ok · items: 16"),
+        (15, "env: uat · backend: postgresql · items: 16"),
         ("ACCEPTANCE",),
-        (15, "10/10 checks passed"),
-        (15, "Health, menu, dish, cart, checkout, order page"),
+        (15, "11/11 checks passed"),
+        (15, "Health, backend, storefront, catalogue, login, order API, dashboard gate"),
     ])
 
     # 15 - usability
@@ -464,7 +466,7 @@ def main() -> int:
         (15, "UAT re-seeds on restart unless DATABASE_URL points at Supabase PostgreSQL"),
         (15, "No admin audit trail or second factor"),
         (15, "No metrics, tracing or fired alert yet"),
-        (15, "Storefront orders stay in browser localStorage; backend /staff/shop orders are in the database"),
+        (15, "Storefront checkout saves orders to the database via /api/storefront/orders; cart and favorites stay in localStorage"),
     ])
     text(s, Inches(7.1), Inches(1.7), Inches(5.3), Inches(4.6), [
         ("NEXT, IN ORDER",),
@@ -483,7 +485,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com/#/home",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 178 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 82 tests",
     ], size=18, color=WARM)
     picture(s, LOGO, Inches(11.55), Inches(2.25), Inches(1.1), Inches(1.1))
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),

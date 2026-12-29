@@ -57,13 +57,15 @@ Three conventions were applied throughout:
 
 ### 3.3.1 Shape
 
-The system is a single Python process serving server-rendered HTML:
+The system is a single Python process: it serves a static storefront and
+server-rendered staff dashboards.
 
 ```
 browser ──HTTP──► uvicorn ──► FastAPI app
                                 ├── routes (app/main.py)
-                                ├── templates (Jinja2) ──► HTML
-                                ├── recommendation (app/recommend.py)
+                                ├── static storefront (app/storefront/) ──► HTML/CSS/JS
+                                ├── JSON APIs: catalogue, login, orders, screenshots
+                                ├── staff dashboards (Jinja2) ──► HTML
                                 ├── PostgreSQL via psycopg / SQLite (app/db.py)
                                 └── config from environment (app/config.py)
 ```
@@ -78,76 +80,63 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 55 application routes, request-scoped cart helpers, storefront catalogue and JSON login and payment-screenshot APIs, admin dish CRUD, public redirects to the storefront, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 878 statements |
-| `app/db.py` | schema, shop and storefront seed data, all SQL, cached category list, admin CRUD and chart queries, additive migrations | 445 statements |
+| `app/main.py` | 26 application routes: storefront `/`, JSON APIs (catalogue, login, order save, payment screenshots), admin dish CRUD and charts, owner, delivery, logout, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 572 statements |
+| `app/db.py` | schema, shop and storefront seed data, all SQL, order pricing from item options, cached category list, admin CRUD and chart queries, additive migrations | 475 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
-| `app/config.py` | stage selection, database path, secret key, cookie policy | 44 statements |
-| `app/templates/` | 15 page templates, one shared base, CSRF partial | - |
-| `app/static/` | backend stylesheet plus storefront-matched `admin.css`, dish photos, five progressive-enhancement scripts | - |
-| `app/storefront/` | public storefront served at `/` with its own CSS, JS and images; calls `/api/login` and `/api/payment-screenshots` | - |
+| `app/config.py` | stage selection, database path, secret key, cookie policy | 49 statements |
+| `app/templates/` | 9 staff dashboard templates, one shared base, CSRF partial | - |
+| `app/static/` | storefront-matched `admin.css`, dish photos, logo | - |
+| `app/storefront/` | public storefront served at `/` with its own CSS, JS and images; calls `/api/login`, `/api/payment-screenshots` and `/api/storefront/orders` | - |
 
-The route table is the interface: `GET /` serves the public storefront; `GET /menu`
-and the old public ordering paths (`/shop`, `/cart`, `/orders`, `/login`, `/reset`,
-`/favorites`, `/payment`, `/items/{item_id}`) redirect to the matching storefront
-page, and the server-rendered ordering flow is kept under `/staff/` for staff
-workflows and tests; `GET /api/storefront/catalogue` returns the seeded
-14-store, 80-dish catalogue; `POST /api/login` returns the account role and
-`POST /api/payment-screenshots` stores the required checkout image; `GET /staff/shop`
-and `GET /staff/items/{item_id}` browse the backend menu and a dish;
-`POST /staff/items/{item_id}/reviews` saves a review; `GET /staff/login`,
-`POST /staff/login`, `GET /staff/reset`, `POST /staff/reset` and `POST /logout`
-handle accounts; `POST /staff/favorites/toggle` and `GET /staff/favorites` manage favorites;
-`POST /staff/cart/add`, `GET /staff/cart`, `POST /staff/cart/update`, `POST /staff/cart/remove` and
-`POST /staff/cart/target` manage the cart; `GET /staff/payment`, `POST /staff/payment/promo` and
-`POST /staff/checkout` complete checkout; `GET /staff/orders`, `GET /staff/orders/{order_id}` and
-`POST /staff/orders/{order_id}/reorder` cover history; `GET /admin`,
-`POST /admin/orders/{order_id}/status`,
+The route table is the interface. `GET /` serves the storefront `index.html`;
+`GET /api/storefront/catalogue` returns the seeded 14-store, 80-dish catalogue;
+`POST /api/login` returns the account role; `POST /api/storefront/orders` saves a
+checkout as a database order; `POST /api/payment-screenshots` stores the required
+checkout image; and `POST /logout` clears the session. The staff dashboards are
+`GET /admin`, `POST /admin/orders/{order_id}/status`,
 `POST /admin/items/{item_id}/availability`, `POST /admin/reviews/{review_id}/delete`,
 `GET/POST /admin/items/new`, `GET/POST /admin/items/{item_id}/edit` and
-`POST /admin/items/{item_id}/delete` cover admin; `GET /owner`,
+`POST /admin/items/{item_id}/delete` for admin; `GET /owner`,
 `POST /owner/profile`, `GET /owner/items/new`, `POST /owner/items/new`,
 `GET /owner/items/{item_id}/edit`, `POST /owner/items/{item_id}/edit`,
 `POST /owner/items/{item_id}/availability` and
-`POST /owner/orders/{order_id}/status` cover the owner tools; `GET /delivery`
-and `POST /delivery/orders/{order_id}/arrived` cover delivery; and `GET /health`
-reports status. Four static mounts serve `/static`, `/assets`, `/css` and `/js`;
-FastAPI also exposes its documentation routes.
+`POST /owner/orders/{order_id}/status` for the owner; `GET /delivery` and
+`POST /delivery/orders/{order_id}/arrived` for delivery; and `GET /health` reports
+status. Four static mounts serve `/static`, `/assets`, `/css` and `/js`; FastAPI
+also exposes its documentation routes. The old server-rendered ordering pages
+(`/menu`, `/shop`, `/items/{id}`, `/cart`, `/favorites`, `/payment`, `/orders`,
+`/login`, `/reset` and the `/staff/*` ordering flow) duplicated the storefront and
+were deleted, so those paths return 404.
 
-### 3.3.3 Request flow for the menu page
+### 3.3.3 Request flow for the storefront and an order
 
-1. The route asks `db.list_items()` for the filtered menu inside a
-   `db.session()` context manager, which commits and closes the connection.
-2. `db.categories()` supplies the category navigation from an in-process cache.
-3. `main.page()` renders `menu.html` through `TemplateResponse`, injecting the cart
-   count from the session.
-4. The middleware records handler time into `X-Response-Time-ms`, which is what
+1. `GET /` returns `app/storefront/index.html` as a static file. The browser loads
+   `/js/app.js` and fetches `GET /api/storefront/catalogue`, which reads the
+   `restaurants` and `items` rows through `db.storefront_catalogue()` inside a
+   `db.session()` context manager.
+2. Checkout sends `POST /api/storefront/orders` with the customer name, phone,
+   address, payment label and lines of `{dbId, qty, choices}`. The route validates
+   the fields, then `db.create_storefront_order()` re-reads every item and its
+   `options_json` choices, computes each unit price and the discount, and inserts
+   the order and its lines. Client-side prices are never trusted.
+3. The middleware records handler time into `X-Response-Time-ms`, which is what
    the benchmark reads (§3.9).
+4. Staff dashboards render through `main.page()` and `TemplateResponse`. The
+   category list comes from an in-process cache (`db.categories()`), invalidated
+   when items change. The cache exists because the first measurement found a
+   connection leak and a per-render `SELECT DISTINCT` (§4.4).
 
-The category cache exists because the first measurement found a connection leak and
-a per-render `SELECT DISTINCT` (§4.4). Invalidation is explicit: writes to `items`
-call `db.invalidate_menu_cache()`, and a test covers the resulting stale-navigation
-bug.
+### 3.3.4 JavaScript in the storefront
 
-### 3.3.4 JavaScript as progressive enhancement
-
-Five small scripts exist: a hero banner that renders a 3D dish with Three.js, a
-scroll reveal for the menu cards, a location picker, and cart and favorite
-enhancements that POST with `fetch` so the page stays still and the badges update
-in place. None carries an ordering responsibility, and each fails safely:
-
-- the 3D geometry is generated from primitives at runtime, so no model file is
-  fetched; Three.js is a pinned CDN import declared in `menu.html` alone;
-- if WebGL, the CDN or JavaScript itself is unavailable, the real dish photo in the
-  banner remains, because it is plain HTML;
-- the reveal returns early under `prefers-reduced-motion` and is not required for
-  content to be visible;
-- without JavaScript, the favorite and cart forms still submit normally and
-  redirect, and the location picker simply does not open.
-
-This keeps the graded flows free of client-side dependencies, which matters for
-NFR-04 (usable without training) and for demonstrability: the system works on a
-machine that has never seen the CDN.
+The storefront is plain HTML, CSS and JavaScript (`app/storefront/js/app.js` and
+`js/data.js`) with hash routing and no build step. Cart, favorites, profile and the
+local order view live in `localStorage` under one key; the payment screenshot
+upload, login and order save call the backend JSON APIs. The old Three.js hero
+banner and the other server-rendered ordering page scripts were deleted together
+with the pages that used them, so the app has no CDN dependency and no 3D code.
+This keeps the system demonstrable on a machine with no network besides the app
+itself, which matters for NFR-04.
 
 ## 3.4 Data model
 
@@ -276,7 +265,7 @@ Three stages share one codebase and differ only in configuration
 - The cart session is a signed cookie (`itsdangerous`), so the client cannot forge
   quantities, and totals are recomputed anyway.
 - The admin screen requires `role = 'admin'`; customers get 403 and guests are
-  redirected to `/login`, which forwards to the storefront profile. Passwords are
+  redirected to the storefront profile at `/#/profile`. Passwords are
   PBKDF2-HMAC-SHA256 hashes with a per-user
   salt (FR-20, FR-21).
 
@@ -286,7 +275,7 @@ Testing is layered, and each layer answers a different question:
 
 | Layer | Question | Where |
 |---|---|---|
-| Route tests | does each requirement hold end to end? | `tests/test_menu.py`, `test_cart.py`, `test_checkout.py`, `test_roles.py` |
+| API and route tests | does each requirement hold end to end? | `tests/test_storefront_api.py`, `test_roles.py`, `test_admin_catalogue.py`, `test_reviews.py` |
 | Algorithm tests | does each signal fire, and in the right order? | `tests/test_recommend.py` |
 | Configuration tests | do the three stages differ correctly? | `tests/test_environment.py` |
 | Script tests | do the probe and the acceptance test behave? | `tests/test_scripts.py` |
@@ -298,17 +287,17 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 178 tests run in about 20 seconds in the current Linux environment; CI runs them on every push.
-- Coverage of `app/` is **95%** (1447 statements, 79 missed) and CI fails below 80%
+- 82 tests run in about 8 seconds in the current Linux environment; CI runs them on every push.
+- Coverage of `app/` is **89%** (1176 statements, 133 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
 
 ## 3.9 Performance measurement
 
-NFR-01 ("menu page under 200 ms") is measured with `scripts/bench.py`, which sends
-100–200 requests per endpoint at concurrency 1, 5 and 20 against a freshly seeded
-local server.
+NFR-01 ("storefront home page under 200 ms") is measured with `scripts/bench.py`,
+which sends 60–100 requests per public endpoint (`/`, `/api/storefront/catalogue`,
+`/health`) at concurrency 1, 5 and 20 against a freshly seeded local server.
 
 The important methodological point is **what is measured**:
 
@@ -333,9 +322,9 @@ deployed instance, where round-trip time (~140 ms) is network, not application.
   every 30 minutes with `--timeout 90 --retries 2 --retry-delay 20`, because a free
   instance sleeps; a single failed attempt is never treated as an outage.
 - **Acceptance.** `scripts/smoke_uat.py` walks a real order from the outside:
-  health → menu → login → dish → cart → checkout → order page, ten checks,
-  non-zero exit on the first failure. It is also available as a manual GitHub
-  workflow.
+  health → storefront → catalogue → removed old page → login → order API →
+  dashboard gate, ten checks, non-zero exit on the first failure. It is also
+  available as a manual GitHub workflow.
 - **Known constraint.** Without `DATABASE_URL`, the free plan's disk is ephemeral:
   every deploy or restart rebuilds and re-seeds the database. The app supports
   Supabase PostgreSQL when that variable is set; the SQLite fallback is acceptable
@@ -370,7 +359,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 178 tests, 95% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 82 tests, 89% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |
@@ -384,10 +373,9 @@ Stated here so Chapter 5 does not have to introduce them as surprises:
 1. **One database, two backends.** Supabase PostgreSQL serves the deployed app;
    SQLite serves local development and tests. The SQL stays in the common subset,
    so database-specific tuning is not used.
-2. **Local accounts with no verification.** Password reset and login lockout
-   are built (FR-30, FR-34), using username or email and password only; there is
-   no email channel and no second factor, so recovery depends on access to the
-   phone.
+2. **Local accounts with no verification.** Login lockout is built (FR-34), using
+   username or email and password only; there is no email channel, no password
+   reset page and no second factor, so recovery depends on the account holder.
 3. **Small seed corpus.** Twelve historical orders make co-occurrence
    demonstrable, not statistically meaningful; the algorithm's behaviour on a large
    catalogue is argued, not observed.

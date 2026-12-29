@@ -24,7 +24,7 @@ who reads and a note-taker who writes.
 > comfortable. It takes about ten minutes. Nothing you do is recorded against your
 > name except a participant number, and you can stop at any point."
 
-Then open the ordering app at `<UAT_URL>/menu` and start the timer.
+Then open the storefront at `<UAT_URL>/` and start the timer.
 
 ## The three tasks
 

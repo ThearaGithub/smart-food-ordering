@@ -16,7 +16,7 @@ the template's group ID in front.
 | 2026-11-24 | 0.1 | Initial NFR set | Group 06 |
 | 2026-12-07 | 1.0 | Targets fixed after the first measurement; verification methods named | Group 06 |
 | 2026-12-22 | 1.1 | Updated metrics; aligned section structure with the template | Group 06 |
-| 2026-12-29 | 1.2 | Re-measured suite: 178 tests, 95% coverage; noted the storefront catalogue in the NFR-01 and NFR-02 scenarios | Group 06 |
+| 2026-12-29 | 1.3 | Removed the old server-rendered ordering pages and Three.js banner; re-measured suite: 82 tests, 89% coverage; NFR-01 now measures the storefront home and catalogue API | Group 06 |
 
 ## 1. Introduction
 
@@ -48,15 +48,15 @@ Each non-functional requirement in this document consists of five fields:
 
 ### 4.1 Performance
 
-#### NF-PU-01 (NFR-01) - Menu page response time
+#### NF-PU-01 (NFR-01) - Storefront home response time
 
 | Field | Content |
 |---|---|
-| **Scenario** | A customer opens the menu on the demo laptop with the seeded backend menu (16 dishes, 12 historical orders); the storefront catalogue has 14 stores and 80 dishes in the same database. The application is in normal operation, one process, local SQLite, and the browser is the only client. Load is applied at concurrency 1, 5 and 20. |
-| **Requirement** | The menu page shall respond in under 200 ms, measured as time inside the application, for at least 95% of requests at concurrency up to 20. |
+| **Scenario** | A customer opens the storefront home at `/` on the demo laptop; the catalogue has 14 stores and 80 dishes in the database. The application is in normal operation, one process, local SQLite, and the browser is the only client. Load is applied at concurrency 1, 5 and 20. |
+| **Requirement** | The storefront home page shall respond in under 200 ms, measured as time inside the application, for at least 95% of requests at concurrency up to 20. |
 | **Constraints** | Network time and browser rendering are outside the measurement; the figure reported is the application's own `X-Response-Time-ms` header. A free cloud instance adds a network hop and is reported separately, not counted against this requirement. |
 | **Verification Method** | `python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 1|5|20`, which reads the response-time header and prints p50/p95/max per endpoint. Results recorded in `docs/performance.md`. |
-| **Notes** | Measured p50 1.4 ms / p95 1.6 ms at rest; p95 65.3 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target - see the note in `docs/performance.md`. |
+| **Notes** | Measured p50 0.7 ms / p95 1.8 ms at rest; p95 30.2 ms at concurrency 20. The first attempt measured client wall-clock and appeared to breach the target - see the note in `docs/performance.md`. |
 
 ---
 
@@ -79,7 +79,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Scenario** | A customer adds items, changes quantities and checks out; totals are displayed and stored. |
 | **Requirement** | Money shall be stored and computed in integer cents and calories in integer kcal; no floating-point value shall be used for either. |
 | **Constraints** | Values are formatted for display only (`money` filter); the database columns are `INTEGER` with `CHECK` constraints. |
-| **Verification Method** | Schema review (`app/db.py`); `tests/test_cart.py` and `tests/test_checkout.py` assert exact integer totals at boundary quantities. |
+| **Verification Method** | Schema review (`app/db.py`); `tests/test_storefront_api.py` asserts exact integer totals with options and a discount. |
 | **Notes** | Eliminates rounding disagreement between page and database. |
 
 ---
@@ -92,8 +92,8 @@ Each non-functional requirement in this document consists of five fields:
 |---|---|
 | **Scenario** | A customer opens the deployed UAT URL on a 390×844 viewport in Chrome, and on a desktop viewport. |
 | **Requirement** | The layout shall remain usable below 560 px: single column, navigation intact without a hamburger, calorie badge on the item line, no horizontal scrolling. |
-| **Constraints** | Verified in an emulated viewport, not on physical phones. Decorative content (3D banner) may be reduced or absent; ordering must be unaffected. |
-| **Verification Method** | Screenshots at 1280×900 and 390×844 (`docs/screenshots/menu-desktop.png`, `menu-mobile.png`); manual pass recorded in report Ch. 4. |
+| **Constraints** | Verified in an emulated viewport, not on physical phones. Ordering must be unaffected by decorative content. |
+| **Verification Method** | Screenshots at 1280×900 and 390×844 (`docs/screenshots/home-storefront.png`, `home-mobile.png`); manual pass recorded in report Ch. 4. |
 | **Notes** | Accessibility (contrast, focus order) has not been audited; stated as a limitation. |
 
 #### NF-CB-02 (NFR-10) - Same code, three stages
@@ -118,7 +118,7 @@ Each non-functional requirement in this document consists of five fields:
 | **Requirement** | The pipeline shall run the full test suite on every push and pull request, and shall fail when line coverage of `app/` falls below 80%. |
 | **Constraints** | CI runs Python 3.13 (container) while developers may run 3.14 locally; code must stay 3.13-compatible. Tests must not depend on `data/*.db`. |
 | **Verification Method** | `.github/workflows/ci.yml` (`pytest --cov=app --cov-fail-under=80`) then a smoke start that requests `/`; run history on the pull requests. |
-| **Notes** | Current state: 178 tests, 95% coverage (1447 statements, 79 missed), suite about 20 seconds in the current Linux environment. |
+| **Notes** | Current state: 82 tests, 89% coverage (1176 statements, 133 missed), suite about 8 seconds in the current Linux environment. |
 
 #### NF-MT-02 (NFR-05) - Normalised data
 

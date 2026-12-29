@@ -20,9 +20,9 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-# Public endpoints only: the cart requires a signed-in session, so the ordering
-# pages are measured without it. "/" is the storefront; the ordering menu is /staff/shop.
-PATHS = ["/staff/shop", "/staff/shop?q=spicy", "/staff/items/3", "/staff/login", "/health"]
+# Public endpoints only: "/" is the storefront, the catalogue is the data the
+# storefront reads, and /health is the probe.
+PATHS = ["/", "/api/storefront/catalogue", "/health"]
 
 
 def timed(url: str, timeout: float) -> tuple[float, float] | None:

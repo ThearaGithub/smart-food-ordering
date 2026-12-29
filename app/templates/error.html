@@ -1,18 +1,15 @@
 {% extends "staff_base.html" %}
 {% block title %}{{ code }} {{ title }} &middot; Smart Food Ordering{% endblock %}
-{% block role_label %}Staff workspace{% endblock %}
-{% block nav_label %}Staff workspace{% endblock %}
-{% block nav %}{% include "_shop_nav.html" %}{% endblock %}
-{% block topbar_tools %}{% include "_staff_tools.html" %}{% endblock %}
+{% block role_label %}Smart Food{% endblock %}
+{% block nav_label %}Smart Food{% endblock %}
 
 {% block content %}
-<section class="detail error-page">
-  <p class="error-code">{{ code }}</p>
-  <h1>{{ title }}</h1>
-  <p class="desc">{{ message }}</p>
-  <div class="error-actions">
-    <a class="btn-link primary" href="/staff/shop">Back to menu</a>
-    <a class="btn-link" href="/staff/cart">Go to cart</a>
-  </div>
-</section>
+<article class="adm-card error-card">
+  <h1>{{ code }} &middot; {{ title }}</h1>
+  <p>{{ message }}</p>
+  <p>
+    <a class="btn-link primary" href="/#/home">Back to the storefront</a>
+    <a class="btn-link" href="/#/orders">Go to orders</a>
+  </p>
+</article>
 {% endblock %}

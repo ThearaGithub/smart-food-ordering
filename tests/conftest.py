@@ -17,12 +17,22 @@ from app.main import app  # noqa: E402
 
 
 def arm_csrf(test_client):
-    """Give the client its session CSRF token, sent as a header on every POST."""
-    page = test_client.get("/staff/shop")
+    """Give the client its session CSRF token, sent as a header on every POST.
+
+    The error page renders through page(), so the session issues its token there.
+    """
+    page = test_client.get("/__csrf__")
     token = page.headers.get("X-CSRF-Token")
     assert token, "the session did not issue a CSRF token"
     test_client.headers["X-CSRF-Token"] = token
     return token
+
+
+def api_login(test_client, username, password):
+    res = test_client.post(
+        "/api/login", json={"username": username, "password": password}
+    )
+    assert res.status_code == 200, res.text
 
 
 @pytest.fixture()
@@ -33,10 +43,7 @@ def client():
         db.create_user(conn, "012345678", "secret123")
     with TestClient(app) as test_client:
         arm_csrf(test_client)
-        test_client.post(
-            "/staff/login",
-            data={"username": "012345678", "password": "secret123"},
-        )
+        api_login(test_client, "012345678", "secret123")
         yield test_client
 
 
@@ -46,10 +53,7 @@ def admin_client():
     db.init_db(force=True)
     with TestClient(app) as test_client:
         arm_csrf(test_client)
-        test_client.post(
-            "/staff/login",
-            data={"username": config.admin_username(), "password": config.admin_password()},
-        )
+        api_login(test_client, config.admin_username(), config.admin_password())
         yield test_client
 
 

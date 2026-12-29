@@ -157,9 +157,10 @@ string, so orders survive restarts, while SQLite remains the local development a
 test store.
 
 Fielding's REST dissertation ([15]) underpins the resource
-naming used throughout: `/staff/items/{id}`, `/staff/cart`, `/staff/orders/{id}`. Even a
-server-rendered application benefits from resources that mean something, because
-it makes the acceptance test (`scripts/smoke_uat.py`) readable.
+naming used throughout: `/api/storefront/catalogue`, `/api/storefront/orders`,
+`/api/login`, `/api/payment-screenshots`. Even a single-process application
+benefits from resources that mean something, because it makes the acceptance
+test (`scripts/smoke_uat.py`) readable.
 
 ### 2.3.4 Process, quality and delivery
 

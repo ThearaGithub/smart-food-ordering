@@ -185,10 +185,11 @@ profile and its own dishes; another restaurant's dish gets 404.
 
 ### 3.5 Interface requirements
 
-Server-rendered pages, one stylesheet, one navigation bar, cart count in the
-navigation. Mobile layout is a single column below 560 px (NFR-03). The dish
-photos and the 3D banner are decorative: no requirement in this document depends
-on JavaScript, WebGL or a CDN.
+The public site is the storefront (`app/storefront/`, hash routes, localStorage
+cart); the staff dashboards are server-rendered Jinja pages with one stylesheet.
+Mobile layout is a single column below 560 px (NFR-03). Dish photos are
+decorative, and the app has no CDN dependency; only the storefront needs
+JavaScript.
 
 ### 3.6 Assumptions and constraints
 
@@ -197,7 +198,7 @@ on JavaScript, WebGL or a CDN.
   Ch. 3 and Ch. 5).
 - Accounts are local to this application and keyed by a username or email
   address, stored in lower-case. There is no verification step: a new identifier
-  creates the account at login, and `/staff/reset` sets a new password (FR-30).
+  creates the account at `POST /api/login`.
   Recommendation quality still depends on how much history that account has
   (FR-11).
 - Recommendation reasons are constrained to three fixed strings so they can be

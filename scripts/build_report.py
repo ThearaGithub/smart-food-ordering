@@ -49,7 +49,7 @@ suggestion carries one readable reason, with explicit fallbacks so the area is
 never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
 rather than assertion: 45 functional and 10 non-functional requirements
-implemented and traced, 178 automated tests at 95% line coverage with a coverage
+implemented and traced, 82 automated tests at 89% line coverage with a coverage
 gate in continuous integration, a measured p95 response time of 1.6 ms at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single
@@ -432,7 +432,7 @@ def preliminary_pages(doc, figures, tables):
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(12)
     set_font(p.add_run("Keywords: "), size=12, bold=True)
-    set_font(p.add_run("recommender system; calorie counter; FastAPI; PostgreSQL; SQLite; "
+    set_font(p.add_run("recommender system; calorie counter; FastAPI; PostgreSQL; Supabase; "
                        "continuous integration; System Usability Scale"), size=12)
 
     add_page_break(doc)

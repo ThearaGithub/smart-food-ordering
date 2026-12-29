@@ -1088,6 +1088,76 @@ def create_order(
     return int(order_id)
 
 
+def storefront_unit_cents(item: Row, choices: dict[str, str] | None) -> int:
+    """Unit price in cents for one storefront line, including its chosen options."""
+    try:
+        groups = json.loads(item["options_json"] or "[]")
+    except (TypeError, ValueError):
+        groups = []
+    unit_cents = int(item["price_cents"])
+    for group in groups:
+        picked = str((choices or {}).get(str(group.get("id"))) or "")
+        for choice in group.get("choices", []):
+            if str(choice.get("id")) == picked:
+                unit_cents += max(0, int(choice.get("price") or 0))
+    return unit_cents
+
+
+def create_storefront_order(
+    conn: Connection,
+    customer_id: int,
+    lines: list[tuple[int, int, dict[str, str]]],
+    payment_method: str = "Cash",
+    delivery_address: str = "",
+    delivery_phone: str = "",
+    discount_cents: int = 0,
+    promo_code: str = "",
+) -> int:
+    """Insert an order from storefront lines [(item_id, quantity, choices)]."""
+    priced: list[tuple[Row, int, int]] = []
+    subtotal_cents = 0
+    total_calories = 0
+    for item_id, quantity, choices in lines:
+        item = get_item(conn, item_id)
+        if item is None or not item["available"]:
+            raise ValueError(f"item {item_id} is not available")
+        quantity = max(1, min(20, int(quantity)))
+        unit_cents = storefront_unit_cents(item, choices)
+        priced.append((item, quantity, unit_cents))
+        subtotal_cents += unit_cents * quantity
+        total_calories += int(item["calories"]) * quantity
+
+    discount_cents = max(0, min(subtotal_cents, int(discount_cents)))
+    total_cents = subtotal_cents - discount_cents
+
+    order_id = conn.execute(
+        "INSERT INTO orders (customer_id, created_at, total_cents, total_calories, status,"
+        " payment_method, delivery_address, delivery_phone, discount_cents, promo_code)"
+        " VALUES (?, ?, ?, ?, 'placed', ?, ?, ?, ?, ?)"
+        " RETURNING id",
+        (
+            customer_id,
+            datetime.now().isoformat(timespec="seconds"),
+            total_cents,
+            total_calories,
+            payment_method,
+            delivery_address,
+            delivery_phone,
+            discount_cents,
+            promo_code,
+        ),
+    ).fetchone()["id"]
+    conn.executemany(
+        "INSERT INTO order_items (order_id, item_id, quantity, unit_price_cents, unit_calories)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [
+            (order_id, item["id"], quantity, unit_cents, item["calories"])
+            for item, quantity, unit_cents in priced
+        ],
+    )
+    return int(order_id)
+
+
 def order_with_lines(conn: Connection, order_id: int) -> tuple[Row, list[Row]]:
     order = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
     if order is None:

@@ -1051,6 +1051,29 @@
     const payment = ($$('input[name="pay"]').find((i) => i.checked) || {}).value || "cash";
     const note = $("#coNote").value.trim();
     const when = $("#coTime").value;
+    const lines = state.cart
+      .map((line) => {
+        const item = itemById(line.storeId, line.itemId);
+        return item && item.dbId ? { dbId: item.dbId, qty: line.qty, choices: line.choices || {} } : null;
+      })
+      .filter(Boolean);
+    let dbOrderId = null;
+    if (lines.length) {
+      try {
+        const res = await fetch("/api/storefront/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name, phone, address, payment, lines,
+            discount_cents: discount(),
+            promo_code: state.voucher || "",
+          }),
+        });
+        if (res.ok) dbOrderId = (await res.json()).id;
+      } catch {
+        /* the order still shows on this device */
+      }
+    }
     const totalCalories = cartCalories();
     const calorieGoal = state.calorieGoal;
     const items = state.cart.map((line) => {
@@ -1074,6 +1097,7 @@
       totalCalories, calorieGoal,
       name, phone, address, payment, note, when,
       paymentScreenshot: screenshotUrl,
+      dbId: dbOrderId,
       status: "preparing",
     };
     state.orders.unshift(order);

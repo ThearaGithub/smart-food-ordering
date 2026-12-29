@@ -1,6 +1,0 @@
-<a href="/staff/shop">Menu</a>
-<a href="/staff/cart">Cart{% if cart_count %}<span class="pill">{{ cart_count }}</span>{% endif %}</a>
-<a href="/staff/orders">Orders</a>
-{% if user and user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
-{% if user and user.role == "owner" %}<a href="/owner">Restaurant</a>{% endif %}
-{% if user and user.role == "delivery" %}<a href="/delivery">Delivery</a>{% endif %}
