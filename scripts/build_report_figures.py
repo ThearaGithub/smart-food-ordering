@@ -96,7 +96,7 @@ def main():
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
-        ["26 routes · storefront / · JSON APIs", "admin, owner and delivery dashboards"])
+        ["27 routes · storefront / · JSON APIs", "admin, owner and delivery dashboards"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
         ["9 pages + staff_base.html", "admin.css + storefront css"])
 
@@ -108,7 +108,7 @@ def main():
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["82 tests, 89% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["83 tests, 89% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",
@@ -117,7 +117,7 @@ def main():
         ["9 tables · users, items, orders, restaurants",
          "integer cents and calories"])
     box(d, (1330, 800, 1730, 950), "Render UAT",
-        ["auto-deploy from main,", "smoke 11/11 from outside"], fill=(240, 246, 240))
+        ["auto-deploy from main,", "smoke 10/10 from outside"], fill=(240, 246, 240))
 
     arrow(d, (900, 275), (900, 320))
     d.text((915, 297), "GET / · POST /api/*", font=font(19), fill=MUTED, anchor="lm")

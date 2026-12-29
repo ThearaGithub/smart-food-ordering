@@ -17,16 +17,16 @@ check the automated part.
 | FR-07 | Calories shown per item | `app/storefront/js/app.js`; `app/storefront_catalogue.json` | manual pass | Done in storefront |
 | FR-08 | Order calorie total | `app/storefront/js/app.js`; `app/db.py::create_storefront_order` | `test_storefront_api.py::test_storefront_order_is_saved_with_a_discount` | Done |
 | FR-09 | Daily calorie target | `app/storefront/js/app.js` (500-6000 goal) | manual pass | Done in storefront |
-| FR-10 | Suggest items ordered with the cart | `app/recommend.py::co_occurrence_scores` | `test_recommend.py::test_co_occurrence_scores_from_seed_history` | Module kept; no page shows it |
-| FR-11 | Suggest from the customer's history | `app/recommend.py::history_scores` | `test_recommend.py::test_history_signal_uses_customer_orders`, `::test_customer_history_beats_popularity` | Module kept; no page shows it |
-| FR-12 | Recommendations on the item page | removed with the old item page | - | Not shown now |
-| FR-13 | Popular fallback | `app/recommend.py::popularity_scores` | `test_recommend.py::test_cold_start_falls_back_to_popularity` | Module kept |
+| FR-10 | Suggest items ordered with the cart | `app/recommend.py::co_occurrence_scores`, `app/main.py::api_storefront_recommendations` | `test_recommend.py::test_co_occurrence_scores_from_seed_history`, `test_storefront_api.py::test_storefront_recommendations_return_storefront_dishes_with_reasons` | Done in storefront cart |
+| FR-11 | Suggest from the customer's history | `app/recommend.py::history_scores` | `test_recommend.py::test_history_signal_uses_customer_orders`, `::test_customer_history_beats_popularity` | Done (signal tested; storefront cart calls it without a customer id) |
+| FR-12 | Show recommendations beside the dish | moved from the old item page to the cart: `app/main.py::api_storefront_recommendations`, `app/storefront/js/app.js` (`#cartRecs`) | `test_storefront_api.py::test_storefront_recommendations_return_storefront_dishes_with_reasons` | Done in the cart |
+| FR-13 | Popular fallback | `app/recommend.py::popularity_scores`, `app/main.py::api_storefront_recommendations` | `test_recommend.py::test_cold_start_falls_back_to_popularity`, `test_storefront_api.py::test_storefront_recommendations_return_storefront_dishes_with_reasons` | Done in storefront cart |
 | FR-14 | Place order, confirmation | `app/main.py::api_storefront_order`, `app/db.py::create_storefront_order`, `app/storefront/js/app.js` (`#/order`) | `test_storefront_api.py::test_storefront_order_is_saved_with_a_discount`, `test_roles.py::place_order` | Done |
 | FR-15 | Order history for the account | `app/storefront/js/app.js` (`#/orders`, localStorage) | manual pass | Done in storefront |
 | FR-16 | Totals recomputed server-side | `app/db.py::create_storefront_order`, `::storefront_unit_cents` | `test_storefront_api.py::test_storefront_order_prices_the_chosen_option` | Done |
 | FR-17 | Unavailable items are blocked | `app/db.py::create_storefront_order` raises `ValueError` | `test_storefront_api.py::test_storefront_order_rejects_bad_input_and_unavailable_items` | Done |
 | FR-18 | Admin: orders and availability | `app/main.py::admin`, `::admin_availability`, `::admin_delete_review`, `app/db.py::admin_summary`, `templates/admin.html` | `test_admin_catalogue.py::test_admin_dashboard_has_charts_and_crud_controls`, `test_reviews.py::test_admin_dashboard_lists_stats_and_removes_a_review` | Done |
-| FR-19 | Recommendations show a reason | `app/recommend.py::recommend` | `test_recommend.py::test_recommendations_are_explained` | Module kept |
+| FR-19 | Recommendations show a reason | `app/recommend.py::recommend`, `app/main.py::api_storefront_recommendations`, `app/storefront/js/app.js` (`#cartRecs`) | `test_recommend.py::test_recommendations_are_explained`, `test_storefront_api.py::test_storefront_recommendations_return_storefront_dishes_with_reasons` | Done in storefront cart |
 | FR-20 | Login by username or email and password; log out; gate protected pages | `app/main.py::api_login`, `::logout`, `::require_login`, `app/accounts.py::clean_username` | `test_storefront_api.py::test_storefront_login_returns_the_admin_role_and_session`, `::test_storefront_login_rejects_a_wrong_password`, `::test_storefront_login_creates_an_unknown_customer_account`, `::test_logout_clears_the_dashboard_session`, `test_roles.py::test_customer_and_guest_cannot_open_staff_pages` | Done |
 | FR-21 | Admin-only admin screen | `app/main.py::require_admin`, `::admin_availability` | `test_roles.py::test_owner_and_delivery_cannot_open_each_other_pages`, `test_admin_catalogue.py::test_admin_item_pages_require_admin_and_validate_input` | Done |
 | FR-22 | Menu sorting by delivery, distance and rating | `app/storefront/js/app.js` sorting controls | manual pass | Done in storefront |
@@ -42,7 +42,7 @@ check the automated part.
 | FR-32 | Order again from a past order | `app/storefront/js/app.js` (order view) | manual pass | Done in storefront |
 | FR-33 | Delivery phone and address at checkout | `app/main.py::api_storefront_order`, `app/db.py::create_storefront_order`, `app/storefront/js/app.js` | `test_storefront_api.py::test_storefront_order_rejects_bad_input_and_unavailable_items`, `test_roles.py::test_delivery_lists_and_delivers_delivering_orders` | Done |
 | FR-34 | Order privacy, CSRF tokens, rate limits | `app/main.py::check_csrf`, login throttle; orders are read only on role-checked dashboards | `test_roles.py::test_customer_and_guest_cannot_open_staff_pages`, `test_storefront_api.py::test_login_locks_after_five_wrong_tries` | Done |
-| FR-35 | Promo code at checkout | `app/storefront/js/app.js` (`SAVE5`), clamped in `app/db.py::create_storefront_order` | `test_storefront_api.py::test_storefront_order_is_saved_with_a_discount` | Done |
+| FR-35 | Promo code at checkout | `app/storefront/js/app.js` (`SAVE5`, `FREESHIP`), clamped in `app/db.py::create_storefront_order` | `test_storefront_api.py::test_storefront_order_is_saved_with_a_discount` | Done |
 | FR-36 | Order status set by the admin (placed, preparing, delivering, arrived) | `app/main.py::admin_order_status`, `app/db.py::ORDER_STATUSES`, `::set_order_status`, `templates/admin.html` | `test_roles.py::test_owner_changes_status_of_an_order_with_own_dish`, `test_admin_catalogue.py::test_admin_dashboard_has_charts_and_crud_controls` | Done |
 | FR-37 | Sticky phone cart bar | removed with the old cart page; the storefront cart is a hash route | - | Removed |
 | FR-38 | Dish reviews and average rating | admin moderation: `app/main.py::admin_delete_review`, `app/db.py::save_review`, `::refresh_item_rating`, `templates/admin.html`; the customer review form was removed | `test_reviews.py::test_admin_dashboard_lists_stats_and_removes_a_review` | Moderation only |
@@ -57,7 +57,7 @@ check the automated part.
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|
 | NFR-01 | Fast pages | measured: storefront home p50 0.7 ms, p95 1.8 ms at rest, p95 30.2 ms at concurrency 20 (`docs/performance.md`) | Done |
-| NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`); current suite 82 tests, 89% | Done |
+| NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`); current suite 83 tests, 89% | Done |
 | NFR-03 | Responsive | storefront CSS and `static/admin.css`, single column below 560 px; checked at 390×844 in Chrome | Done, not on a physical phone |
 | NFR-04 | Usable without training | three-step path store → dish → cart → checkout | Done, no user test yet |
 | NFR-05 | 3NF | `docs/erd.md` | Done |

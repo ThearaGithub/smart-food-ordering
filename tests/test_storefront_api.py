@@ -178,6 +178,28 @@ def test_storefront_order_prices_the_chosen_option(client, conn):
     assert line["unit_price_cents"] == item["price_cents"] + extra
 
 
+def test_storefront_recommendations_return_storefront_dishes_with_reasons(client, conn):
+    items = conn.execute(
+        "SELECT id FROM items WHERE source = 'storefront' AND available = 1 ORDER BY id LIMIT 2"
+    ).fetchall()
+    in_cart = [int(row["id"]) for row in items]
+    res = client.get(
+        "/api/storefront/recommendations",
+        params={"limit": 4, "items": ",".join(str(i) for i in in_cart)},
+    )
+    assert res.status_code == 200
+    picks = res.json()["items"]
+    assert len(picks) == 4
+    assert all(pick["reason"] for pick in picks)
+    detail = conn.execute(
+        "SELECT i.source, i.available FROM items i WHERE i.id = ?", (picks[0]["dbId"],)
+    ).fetchone()
+    assert detail["source"] == "storefront"
+    assert detail["available"] == 1
+    assert picks[0]["dbId"] not in in_cart
+    assert picks[0]["storeId"] and picks[0]["itemId"]
+
+
 def test_storefront_order_rejects_bad_input_and_unavailable_items(client, conn):
     item = first_storefront_item(conn)
     line = [{"dbId": item["id"], "qty": 1, "choices": {}}]

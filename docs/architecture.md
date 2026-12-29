@@ -20,14 +20,14 @@ are hash routes inside `app/storefront/`.
 flowchart TD
     B[Browser] -->|GET /| SF[Public storefront<br/>app/storefront/]
     SF -->|POST /api/login<br/>POST /api/payment-screenshots<br/>POST /api/storefront/orders| R
-    SF -->|GET /api/storefront/catalogue| R
+    SF -->|GET /api/storefront/catalogue<br/>GET /api/storefront/recommendations| R
     B -->|GET /admin, /owner, /delivery<br/>and their forms| R[FastAPI app<br/>app/main.py]
     R --> S{Signed session cookie<br/>user id, role, CSRF}
     R --> Q[Queries<br/>app/db.py]
     Q --> D[(PostgreSQL / SQLite<br/>9 tables: users, restaurants,<br/>items, orders, order_items,<br/>reviews, favorites,<br/>auth_events, customers)]
     R --> C[Pricing and totals<br/>computed from DB rows and options]
     C --> D
-    R --> T[Jinja templates<br/>9 pages + base + _csrf]
+    R --> T[Jinja templates<br/>staff dashboards: admin, owner, delivery]
     T --> B
     R --> H["/health<br/>status, env, database, items"]
     P[Scheduled probe<br/>.github/workflows/monitor.yml] -->|GET every 30 min| H
@@ -35,7 +35,9 @@ flowchart TD
     CI[CI: pytest + coverage gate] -->|push / PR| R
 ```
 
-The recommender in `app/recommend.py` remains a pure module with its own tests.
+The recommender in `app/recommend.py` is a pure module with its own tests. The
+cart calls it through `GET /api/storefront/recommendations` and shows each dish
+with its reason.
 No current page calls it; it is kept for reuse by the storefront or an API.
 
 Failure paths, not only the happy path:

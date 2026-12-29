@@ -80,7 +80,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 26 application routes: storefront `/`, JSON APIs (catalogue, login, order save, payment screenshots), admin dish CRUD and charts, owner, delivery, logout, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 572 statements |
+| `app/main.py` | 27 application routes: storefront `/`, JSON APIs (catalogue, recommendations, login, order save, payment screenshots), admin dish CRUD and charts, owner, delivery, logout, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 608 statements |
 | `app/db.py` | schema, shop and storefront seed data, all SQL, order pricing from item options, cached category list, admin CRUD and chart queries, additive migrations | 475 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
@@ -220,8 +220,9 @@ The three "nothing to go on" cases are handled explicitly:
    result is shorter, never empty-looking with filler.
 
 Items unavailable (`available = 0`) and items already in the cart are excluded from
-every signal. The function returns `[(item_row, reason)]`, and the templates render
-the reason as a badge under each suggestion.
+every signal. The function returns `[(item_row, reason)]`. `GET
+/api/storefront/recommendations` filters the result to storefront dishes for the
+cart, and the cart renders the reason beside each suggestion.
 
 ### 3.5.3 Cost
 
@@ -287,8 +288,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 82 tests run in about 8 seconds in the current Linux environment; CI runs them on every push.
-- Coverage of `app/` is **89%** (1176 statements, 133 missed) and CI fails below 80%
+- 83 tests run in about 8 seconds in the current Linux environment; CI runs them on every push.
+- Coverage of `app/` is **89%** (1212 statements, 137 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -359,7 +360,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 82 tests, 89% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 83 tests, 89% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |
