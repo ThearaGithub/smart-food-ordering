@@ -137,8 +137,8 @@ add it and open Cart.
 
 ## Slide 8 - Graded feature 2: personalised recommendation (Udomviak, 1:05)
 
-**Show:** the three-signal table; if on the live site, open the cart and read
-one reason aloud from the Recommended for you row.
+**Show:** the three-signal table and the Recommended for you screenshot; if on
+the live site, open the cart and read one reason aloud from that row.
 
 > "The recommender uses three signals in order. Co-occurrence counts other orders
 > that contained something in your cart and has weight 3. History tags share tags
