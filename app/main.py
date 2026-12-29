@@ -771,7 +771,6 @@ def admin_order_status(
     request: Request,
     order_id: int,
     status: str = Form(""),
-    next: str = Form("/admin"),
     csrf: str = Form("", alias="_csrf"),
 ):
     check_csrf(request, csrf)
@@ -781,7 +780,7 @@ def admin_order_status(
     with db.session() as conn:
         if not db.set_order_status(conn, order_id, status):
             raise HTTPException(status_code=404, detail="Order not found")
-    return RedirectResponse(safe_next(next), status_code=303)
+    return RedirectResponse("/admin", status_code=303)
 
 
 @app.post("/admin/items/{item_id}/availability")
