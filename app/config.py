@@ -42,6 +42,11 @@ def database_url() -> str:
     return os.environ.get("DATABASE_URL", "").strip()
 
 
+def database_backend() -> str:
+    """Name of the active storage backend, reported by /health."""
+    return "postgresql" if database_url() else "sqlite"
+
+
 def secret_key() -> str:
     key = os.environ.get("SECRET_KEY", "").strip()
     if key:

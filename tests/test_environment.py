@@ -105,6 +105,7 @@ def test_health_reports_the_environment_and_seeded_menu(client):
         "status": "ok",
         "env": "dev",
         "database": "ok",
+        "backend": "sqlite",
         "items": 16,
     }
 
@@ -128,3 +129,9 @@ def test_health_returns_503_when_the_database_fails(client, monkeypatch):
     response = client.get("/health")
     assert response.status_code == 503
     assert response.json()["status"] == "degraded"
+    assert response.json()["backend"] == "sqlite"
+
+
+def test_health_reports_postgresql_when_database_url_is_set(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@host:5432/postgres")
+    assert config.database_backend() == "postgresql"

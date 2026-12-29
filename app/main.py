@@ -281,13 +281,19 @@ def health():
     except db.DB_ERRORS as exc:
         logger.error("health check failed: %s", exc)
         return JSONResponse(
-            {"status": "degraded", "env": config.environment(), "database": "error"},
+            {
+                "status": "degraded",
+                "env": config.environment(),
+                "database": "error",
+                "backend": config.database_backend(),
+            },
             status_code=503,
         )
     return {
         "status": "ok",
         "env": config.environment(),
         "database": "ok",
+        "backend": config.database_backend(),
         "items": items,
     }
 
