@@ -70,11 +70,11 @@ the whole order, with evidence that it works.
 |---|---|---|
 | O1 | Capture requirements for the two graded features and the ordering flow around them, with priorities | 45 functional and 10 non-functional requirements, MoSCoW prioritised (`docs/requirements.md`) |
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
-| O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`tests/test_cart.py`) |
-| O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_checkout.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 178 tests, 95% line coverage, GitHub Actions gate at 80% |
-| O6 | Measure the non-functional targets rather than assert them | benchmark of the menu page against the 200 ms target (`docs/performance.md`) |
-| O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` 10/10 |
+| O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`app/storefront/js/app.js`; manual pass in Ch. 4) |
+| O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_storefront_api.py`) |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 82 tests, 89% line coverage, GitHub Actions gate at 80% |
+| O6 | Measure the non-functional targets rather than assert them | benchmark of the storefront home against the 200 ms target (`docs/performance.md`) |
+| O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` ten checks |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
 
 ## 1.4 Rationale of the Study
@@ -90,23 +90,23 @@ the whole order, with evidence that it works.
 
 ## 1.5 Limitation and Scope
 
-**In scope.** A server-rendered web application with: a public storefront served
-at `/` (the old `/menu` address redirects there) with a database-backed catalogue
-of 14 stores and 80 dishes, 20 category shortcuts, dish pages, search, a New tab
-right of Free Delivery that shows seeded and admin-added new dishes, a light
-theme by default with a saved dark option, a cart with money and calorie totals
-and an editable daily calorie target, checkout with red required-field markers and
-a required payment screenshot upload box, username/email and password login
-through the backend API, and role-aware profile links for admin, owner and
-delivery accounts. The backend ordering app at `/staff/shop` carries sixteen Cambodian
-dishes, photos, category filtering and a sort rail, personalised recommendations
-with stated reasons, delivery details and demo promo codes, account-based order
-history and reviews. The admin dashboard uses the storefront look, is limited to
-the admin role, and covers orders, status controls, dish availability, order and
-revenue charts, and add/edit/delete controls for shop and storefront dishes; owner
-and delivery roles have their own pages, and owners can edit dishes. Dev, UAT and
-production configurations come from one codebase, with a health endpoint, a
-scheduled probe, and an automated acceptance test against the deployed instance.
+**In scope.** An application with a public storefront served at `/` and a
+database-backed catalogue of 14 stores and 80 dishes, 20 category shortcuts, dish
+pages, search, a New tab right of Free Delivery that shows seeded and admin-added
+new dishes, a light theme by default with a saved dark option, a cart with money
+and calorie totals and an editable daily calorie target, checkout with red
+required-field markers and a required payment screenshot upload box, order saving
+to the database through `POST /api/storefront/orders`, username/email and password
+login through the backend API, and role-aware profile links for admin, owner and
+delivery accounts. The staff dashboards (admin, owner and delivery) keep the
+sixteen-dish backend seed with photos: the admin dashboard covers orders, status
+controls, dish availability, order and revenue charts, review moderation and
+add/edit/delete controls for shop and storefront dishes; owners edit their
+restaurant, dishes and order status; delivery marks delivering orders arrived.
+The old server-rendered ordering pages were removed because they duplicated the
+storefront. Dev, UAT and production configurations come from one codebase, with a
+health endpoint, a scheduled probe, and an automated acceptance test against the
+deployed instance.
 
 **Out of scope.** Online payment processing, live delivery tracking, a live
 kitchen status board, multi-language content, password reset by email or SMS,
@@ -114,15 +114,10 @@ backups and any learned machine learning model. The admin, owner and delivery sc
 their respective roles; the seeded demo accounts are documented in the README and
 must be changed in a real deployment.
 
-**Beyond the course sheet.** The menu carries a photographic hero banner with an
-interactive 3D model of the same dish, and dish photos throughout. These are
-presentation work, not graded features, and are built so that the application
-still works completely without them: the photo is plain HTML, and the 3D viewer
-fails back to it.
-
 **Limitations.** The evaluation is single-node: performance is measured on one
 laptop and on a free Render instance, not under production load. The
-recommendation quality cannot be measured with twelve historical orders, and
+recommender module is kept with its tests but no current page shows its
+suggestions; its quality cannot be measured with twelve historical orders, and
 usability is not yet measured with real participants. UAT storage is ephemeral
 unless `DATABASE_URL` points at Supabase PostgreSQL, and there is no backup or
 recovery procedure yet.

@@ -47,6 +47,20 @@ def database_backend() -> str:
     return "postgresql" if database_url() else "sqlite"
 
 
+def require_database_url() -> None:
+    """UAT and Prod must use Supabase PostgreSQL, never a local SQLite file.
+
+    SQLite stays available for local development and the automated tests. A
+    deployed stage without DATABASE_URL would silently lose data on restart, so
+    fail at startup instead.
+    """
+    if environment() in ("uat", "prod") and not database_url():
+        raise RuntimeError(
+            "DATABASE_URL must be set when FOOD_ENV is uat or prod "
+            "(Supabase PostgreSQL connection string)"
+        )
+
+
 def secret_key() -> str:
     key = os.environ.get("SECRET_KEY", "").strip()
     if key:

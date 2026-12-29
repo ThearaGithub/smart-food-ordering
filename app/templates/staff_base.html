@@ -7,7 +7,6 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script>
     (function () {
       var saved = localStorage.getItem("sfo-admin-theme");
@@ -38,7 +37,7 @@
             <button type="submit">Log out</button>
           </form>
         {% else %}
-          <a href="/staff/login">Log in</a>
+          <a href="/#/profile">Log in</a>
         {% endif %}
       </nav>
     </div>
@@ -49,35 +48,6 @@
     {% block content %}{% endblock %}
   </main>
 
-  {% if cart_count %}
-    <a class="cart-bar" href="/staff/cart" aria-label="View cart">
-      <span class="cart-bar-count">{{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span>
-      <span class="cart-bar-total">{{ cart_total_cents | money }}</span>
-      <span class="cart-bar-btn">View cart</span>
-    </a>
-  {% endif %}
-
-  <div class="loc-modal" data-loc-modal hidden>
-    <div class="loc-dialog" role="dialog" aria-modal="true" aria-labelledby="loc-title">
-      <div class="loc-head">
-        <h2 id="loc-title">Select your location</h2>
-        <button type="button" class="loc-close" data-loc-close aria-label="Close">&times;</button>
-      </div>
-      <div class="loc-map" data-loc-map></div>
-      <p class="loc-hint" data-loc-hint>Click on the map to choose your place.</p>
-      <div class="loc-foot">
-        <a class="loc-gmaps" data-loc-gmaps href="#" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
-        <span class="loc-spacer"></span>
-        <button type="button" class="adm-btn" data-loc-cancel>Cancel</button>
-        <button type="button" class="adm-btn primary" data-loc-save disabled>Use this place</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="{{ url_for('static', path='js/location.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/favorites.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/cart.js') }}" defer></script>
   <script>
     (function () {
       var btn = document.getElementById("staffTheme");

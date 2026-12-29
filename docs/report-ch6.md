@@ -13,8 +13,8 @@ design that follows from that - a server-rendered FastAPI application over Postg
 with a signed-cookie cart, integer money and calories, three explicit recommendation
 signals combined by a maximum over weighted scores, and a three-stage deployment
 pipeline; Chapter 4 reported what that produced: 45 functional and 10 non-functional
-requirements implemented and traced, 178 automated tests at 95% line coverage with a
-coverage gate in CI, a measured p95 response time of 1.6 ms at rest against a 200 ms
+requirements implemented and traced, 82 automated tests at 89% line coverage with a
+coverage gate in CI, a measured p95 response time of 1.8 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 
 The work was carried out in twenty weeks across five stages, with the shop closed at
@@ -72,8 +72,7 @@ Ordered by value per unit of effort, not by ambition.
 5. **An admin audit trail and second factor**, the remaining prerequisites before
    the admin screen can be used on real data.
 6. **An accessibility pass against WCAG 2.2 AA**: the late colour system improves
-   hierarchy but has not been contrast-audited, and the decorative 3D banner must
-   remain `aria-hidden`.
+   hierarchy but has not been contrast-audited.
 7. **Khmer localisation**, a content and typography task rather than a framework one,
    which would materially affect the intended users.
 8. **Operational depth**: structured logs, request metrics, alert routing to a real

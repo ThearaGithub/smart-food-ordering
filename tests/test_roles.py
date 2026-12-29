@@ -26,12 +26,18 @@ DISH = {
 
 
 def place_order(client, item_id, quantity=1):
-    client.post("/staff/cart/add", data={"item_id": item_id, "quantity": quantity})
-    return client.post(
-        "/staff/checkout",
-        data={"payment_method": "ACLEDA", **DELIVERY},
-        follow_redirects=True,
+    res = client.post(
+        "/api/storefront/orders",
+        json={
+            "name": "Test Customer",
+            "phone": DELIVERY["phone"],
+            "address": DELIVERY["address"],
+            "payment": "ACLEDA",
+            "lines": [{"dbId": item_id, "qty": quantity, "choices": {}}],
+        },
     )
+    assert res.status_code == 201, res.text
+    return res
 
 
 def latest_order_id():
@@ -44,9 +50,10 @@ def login_as(username, password):
     """A TestClient already logged in with the given demo staff account."""
     staff = TestClient(app)
     staff.__enter__()
-    page = staff.get("/staff/shop")
-    staff.headers["X-CSRF-Token"] = page.headers["X-CSRF-Token"]
-    staff.post("/staff/login", data={"username": username, "password": password})
+    token = staff.get("/__csrf__").headers["X-CSRF-Token"]
+    staff.headers["X-CSRF-Token"] = token
+    res = staff.post("/api/login", json={"username": username, "password": password})
+    assert res.status_code == 200, res.text
     return staff
 
 
@@ -111,18 +118,17 @@ def test_owner_page_shows_only_its_restaurant(owner_client, ids):
     assert "Fish Amok" in page.text
     assert "Papaya Salad" in page.text
     assert "Lok Lak Beef" not in page.text
-    menu_nav = owner_client.get("/staff/shop").text
-    assert 'href="/owner"' in menu_nav
-    assert 'href="/admin"' not in menu_nav
 
 
 def test_owner_hides_and_shows_an_own_dish(owner_client, ids):
     fish = ids("Fish Amok")
     beef = ids("Lok Lak Beef")
     owner_client.post(f"/owner/items/{fish}/availability", data={"available": 0})
-    assert "Fish Amok" not in owner_client.get("/staff/shop").text
+    with db.session() as conn:
+        assert db.get_item(conn, fish)["available"] == 0
     owner_client.post(f"/owner/items/{fish}/availability", data={"available": 1})
-    assert "Fish Amok" in owner_client.get("/staff/shop").text
+    with db.session() as conn:
+        assert db.get_item(conn, fish)["available"] == 1
     assert owner_client.post(
         f"/owner/items/{beef}/availability", data={"available": 0}
     ).status_code == 404
@@ -141,7 +147,8 @@ def test_owner_changes_status_of_an_order_with_own_dish(client, owner_client, id
     )
     assert done.status_code == 200
     assert "Preparing" in done.text
-    assert "Preparing" in client.get(f"/staff/orders/{order_id}").text
+    with db.session() as conn:
+        assert db.order_status(conn, order_id) == "preparing"
     forbidden = owner_client.post(
         f"/owner/orders/{order_id}/status",
         data={"status": "arrived"},
@@ -177,15 +184,10 @@ def test_customer_and_guest_cannot_open_staff_pages(client):
     assert client.get("/owner/items/new").status_code == 403
     assert client.post("/owner/profile", data=PROFILE).status_code == 403
     assert client.post("/owner/items/new", data=DISH).status_code == 403
-    assert 'href="/owner"' not in client.get("/staff/shop").text
-    assert 'href="/delivery"' not in client.get("/staff/shop").text
     with TestClient(app) as guest:
         page = guest.get("/owner", follow_redirects=False)
         assert page.status_code == 303
-        assert page.headers["location"] == "/login"
-        landing = guest.get("/login", follow_redirects=False)
-        assert landing.status_code == 303
-        assert landing.headers["location"] == "/#/profile"
+        assert page.headers["location"] == "/#/profile"
 
 
 def test_owner_and_delivery_cannot_open_each_other_pages(owner_client):
@@ -195,8 +197,6 @@ def test_owner_and_delivery_cannot_open_each_other_pages(owner_client):
         assert delivery.get("/owner").status_code == 403
         assert delivery.get("/owner/items/new").status_code == 403
         assert delivery.get("/admin").status_code == 403
-        assert 'href="/delivery"' in delivery.get("/staff/shop").text
-        assert 'href="/owner"' in owner_client.get("/staff/shop").text
     finally:
         delivery.__exit__(None, None, None)
 
@@ -219,9 +219,8 @@ def test_delivery_lists_and_delivers_delivering_orders(client, delivery_client, 
     )
     assert done.status_code == 200
     assert "No orders are being delivered right now." in done.text
-    assert "status <span class=\"status\">Arrived</span>" in client.get(
-        f"/staff/orders/{order_id}"
-    ).text
+    with db.session() as conn:
+        assert db.order_status(conn, order_id) == "arrived"
     again = delivery_client.post(
         f"/delivery/orders/{order_id}/arrived", follow_redirects=True
     )
@@ -242,10 +241,6 @@ def test_owner_edits_restaurant_profile(owner_client):
     assert "<h1>Khmer Garden</h1>" in done.text
     assert "Khmer fusion" in done.text
     assert "1.5 km" in done.text
-    menu = owner_client.get("/staff/shop").text
-    assert "Khmer Garden" in menu
-    assert "Khmer Kitchen" not in menu
-    assert "Khmer fusion" in menu
     db.init_db()
     with db.session() as conn:
         names = [
@@ -290,9 +285,6 @@ def test_owner_adds_a_dish_for_sale(owner_client):
     done = owner_client.post("/owner/items/new", data=DISH, follow_redirects=True)
     assert done.status_code == 200
     assert "Fish Soup" in done.text
-    menu = owner_client.get("/staff/shop").text
-    assert "Fish Soup" in menu
-    assert "Specials" in menu
     with db.session() as conn:
         row = conn.execute(
             "SELECT * FROM items WHERE name = ?", ("Fish Soup",)
@@ -305,7 +297,6 @@ def test_owner_adds_a_dish_for_sale(owner_client):
     assert row["tags"] == "soup,fish"
     assert row["available"] == 1
     assert row["restaurant_id"] == kitchen["id"]
-    assert owner_client.get(f"/staff/items/{row['id']}").status_code == 200
 
 
 def test_owner_rejects_bad_dish_input(owner_client):
@@ -351,7 +342,6 @@ def test_owner_edits_an_own_dish(owner_client, ids):
     )
     assert done.status_code == 200
     assert "Fish Amok Special" in done.text
-    assert "Fish Amok Special" in owner_client.get("/staff/shop").text
     with db.session() as conn:
         row = conn.execute("SELECT * FROM items WHERE id = ?", (fish,)).fetchone()
     assert row["name"] == "Fish Amok Special"

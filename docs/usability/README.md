@@ -12,7 +12,7 @@ classmates from other groups are fine, group members are not.
 
 ## Protocol (10–12 minutes per person, one at a time)
 
-1. Open the ordering app at `<UAT_URL>/menu` on the participant's own phone or the demo laptop (the `/` page is the static storefront, not the app under test).
+1. Open the storefront at `<UAT_URL>/` on the participant's own phone or the demo laptop (the storefront is the app under test).
 2. Read the task sheet aloud - no explanation of the UI, no pointing.
 3. Say nothing while they work. Note where they hesitate, in the table.
 4. Print one set of `forms/Group06_SUS_forms.docx` per participant (briefing,

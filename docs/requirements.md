@@ -96,13 +96,13 @@ roles are in scope as FR-20, FR-21 and FR-41 to FR-45.
   when it contains one of that restaurant's dishes. The account identifier is a
   username or an email address, stored in lower-case; a phone number can still be
   used as a username. There is no SMS or email verification: a new identifier
-  creates the account at login, and `/staff/reset` sets a new password (FR-30). The
-  signed cookie still carries the cart and a session reference, so browsing stays
-  public and checkout stays one page.
-- **Demo promo codes and demo reviews.** The promo codes (`SAVE5`, `SAVE10`)
-  are fixed values in `app/main.py`; the discount is stored with the order. A
-  review replaces the customer's earlier review of the same dish, and the dish
-  rating is recalculated from the reviews as an integer tenth.
+  creates the account at `POST /api/login`. There is no password reset page any
+  more. The signed cookie carries the staff session; storefront cart, favorites
+  and profile stay in the browser.
+- **Demo discount and demo reviews.** The storefront applies its demo code
+  (`SAVE5`); the server clamps the discount to the subtotal and stores it with the
+  order. The old customer review form was removed; the admin dashboard still
+  moderates stored reviews and the dish rating is an integer tenth.
 - **Recommendation without a model.** Co-occurrence over the order history plus
   tag overlap is explainable, needs no training data and can be demonstrated
   live; a learned ranker is future work.

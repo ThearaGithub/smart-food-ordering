@@ -121,7 +121,7 @@
           <tbody>
             {% for order, lines in orders %}
               <tr>
-                <td><a href="/staff/orders/{{ order.id }}">#{{ order.id }}</a></td>
+                <td>#{{ order.id }}</td>
                 <td>{{ order.customer_name }}</td>
                 <td class="adm-muted">{{ order.created_at.replace("T", " ")[:16] }}</td>
                 <td>

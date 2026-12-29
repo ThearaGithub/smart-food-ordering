@@ -8,7 +8,6 @@ import time
 from contextlib import asynccontextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -17,25 +16,11 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import accounts, config, db, recommend
+from . import accounts, config, db
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = ROOT / "app" / "static" / "img" / "dishes"
 DEFAULT_TARGET = 2000
-
-# Photo categories on the menu page. key, label, file in static/img/All_Dishes,
-# category filter, search filter. Long labels wrap on the tile.
-PHOTO_CATEGORIES = (
-    ("all", "All dishes", "food_poster.jpeg", "", ""),
-    ("burger", "Burger", "Burger.jpeg", "Mains", ""),
-    ("pizza", "Pizza", "pizza.jpeg", "Mains", ""),
-    ("chinese", "Chinese food", "Chiness_food.jpeg", "", "noodle"),
-    ("japan", "Japan food", "Japan_food.jpeg", "", "soup"),
-    ("korean", "Korean food", "Korean_food.jpeg", "", "spicy"),
-    ("coffee", "Coffee", "coffee.jpeg", "", "coffee"),
-    ("milktea", "Milk tea", "milk_tea.jpeg", "", "tea"),
-    ("snack", "Snack", "snack.jpeg", "Snacks", ""),
-)
 
 logger = logging.getLogger("smartfood")
 if not logging.getLogger().handlers:
@@ -44,54 +29,19 @@ if not logging.getLogger().handlers:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    config.require_database_url()
     db.init_db()
     yield
 
 
 app = FastAPI(title="Smart Food Ordering System", lifespan=lifespan)
 
-#: Browsing is public; these prefixes need an account.
+#: Browsing is public; the staff dashboards need an account.
 PROTECTED_PREFIXES = (
-    "/staff/cart",
-    "/staff/checkout",
-    "/staff/payment",
-    "/staff/orders",
     "/admin",
     "/owner",
     "/delivery",
 )
-
-#: Payment methods offered on the payment page (FR-24). No real payment is taken.
-PAYMENT_METHODS = (
-    "ACLEDA",
-    "ABA KHQR",
-    "Wing",
-    "Bakong",
-    "Visa / Mastercard",
-)
-
-PAYMENT_ERRORS = {
-    "method": "Choose a payment method.",
-    "address": "Enter a delivery address.",
-    "phone": "Enter a valid phone number.",
-    "promo": "That promo code is not valid.",
-}
-
-#: Demo promo codes (FR-35). No real payment is taken.
-PROMO_CODES = {
-    "SAVE5": {"cents": 50, "label": "$0.50 off"},
-    "SAVE10": {"percent": 10, "label": "10% off"},
-}
-
-
-def discount_for(code: str, subtotal_cents: int) -> int:
-    """Discount in cents for a promo code; 0 when unknown or cart is empty."""
-    promo = PROMO_CODES.get((code or "").strip().upper())
-    if not promo or subtotal_cents <= 0:
-        return 0
-    if "cents" in promo:
-        return min(subtotal_cents, int(promo["cents"]))
-    return min(subtotal_cents, subtotal_cents * int(promo["percent"]) // 100)
 
 #: Password login: 5 wrong tries per identifier per 10 minutes.
 LOGIN_MAX_FAILURES = 5
@@ -107,11 +57,7 @@ async def require_login(request: Request, call_next):
         for prefix in PROTECTED_PREFIXES
     )
     if needs_login and not request.session.get("user_id"):
-        if path.startswith("/staff/"):
-            return RedirectResponse(
-                "/staff/login?next=" + quote(path, safe="/"), status_code=303
-            )
-        return RedirectResponse("/login", status_code=303)
+        return RedirectResponse("/#/profile", status_code=303)
     return await call_next(request)
 
 
@@ -217,11 +163,6 @@ def require_role(request: Request, role: str) -> None:
         raise HTTPException(status_code=403, detail=f"{role.title()} access required")
 
 
-def safe_next(target: str) -> str:
-    """Only follow local paths, never an absolute URL."""
-    return target if target.startswith("/") and not target.startswith("//") else "/staff/shop"
-
-
 def get_csrf_token(request: Request) -> str:
     """One random token per session, stored in the signed session cookie."""
     token = request.session.get("csrf")
@@ -298,66 +239,8 @@ def health():
     }
 
 
-# --- cart helpers ----------------------------------------------------------
-
-
-def get_cart(request: Request) -> dict[int, int]:
-    raw = request.session.get("cart", {})
-    return {int(item_id): int(qty) for item_id, qty in raw.items() if int(qty) > 0}
-
-
-def save_cart(request: Request, cart: dict[int, int]) -> None:
-    request.session["cart"] = {str(k): v for k, v in cart.items() if v > 0}
-
-
-def get_favorites(request: Request) -> list[int]:
-    """Signed-in accounts keep favorites in the database; guests use the session."""
-    user_id = request.session.get("user_id")
-    if user_id:
-        with db.session() as conn:
-            return db.favorite_ids(conn, int(user_id))
-    raw = request.session.get("favorites", [])
-    if not isinstance(raw, list):
-        return []
-    return [int(item_id) for item_id in raw]
-
-
-def cart_lines(conn, cart: dict[int, int]) -> list[dict]:
-    lines = []
-    for item_id, qty in cart.items():
-        item = db.get_item(conn, item_id)
-        if item is None:
-            continue
-        lines.append(
-            {
-                "item": item,
-                "quantity": qty,
-                "line_cents": item["price_cents"] * qty,
-                "line_calories": item["calories"] * qty,
-            }
-        )
-    return lines
-
-
-def totals(lines: list[dict]) -> tuple[int, int, int]:
-    return (
-        sum(line["line_cents"] for line in lines),
-        sum(line["line_calories"] for line in lines),
-        sum(line["quantity"] for line in lines),
-    )
-
-
 def page(request: Request, template: str, **extra):
-    cart = get_cart(request)
-    cart_total_cents = 0
-    if cart:
-        with db.session() as conn:
-            total_cents, _, _ = totals(cart_lines(conn, cart))
-        cart_total_cents = total_cents
     context = {
-        "cart_count": sum(cart.values()),
-        "cart_total_cents": cart_total_cents,
-        "favorites": get_favorites(request),
         "categories": db.categories(),
         "user": current_user(request),
         "csrf_token": get_csrf_token(request),
@@ -399,179 +282,6 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     )
     response.status_code = exc.status_code
     return response
-
-
-# --- old public pages now live in the storefront -----------------------------
-# The legacy server-rendered ordering flow is kept for the staff workspace under
-# /staff. Public bookmarks for its old paths land on the storefront instead.
-
-
-@app.get("/shop")
-def public_shop_redirect():
-    return RedirectResponse("/#/home", status_code=303)
-
-
-@app.get("/items/{item_id}")
-def public_item_redirect(item_id: int):
-    return RedirectResponse("/#/home", status_code=303)
-
-
-@app.get("/cart")
-def public_cart_redirect():
-    return RedirectResponse("/#/cart", status_code=303)
-
-
-@app.get("/favorites")
-def public_favorites_redirect():
-    return RedirectResponse("/#/favorites", status_code=303)
-
-
-@app.get("/payment")
-def public_payment_redirect():
-    return RedirectResponse("/#/checkout", status_code=303)
-
-
-@app.get("/orders")
-def public_orders_redirect():
-    return RedirectResponse("/#/orders", status_code=303)
-
-
-@app.get("/orders/{order_id}")
-def public_order_redirect(order_id: int):
-    return RedirectResponse("/#/orders", status_code=303)
-
-
-@app.get("/login")
-def public_login_redirect():
-    return RedirectResponse("/#/profile", status_code=303)
-
-
-@app.get("/reset")
-def public_reset_redirect():
-    return RedirectResponse("/#/profile", status_code=303)
-
-
-# --- login: username or email and password ---------------------------------
-
-
-@app.get("/staff/login")
-def login_page(request: Request, next: str = "/staff/shop"):
-    return page(request, "login.html", next=safe_next(next))
-
-
-@app.post("/staff/login")
-def login_submit(
-    request: Request,
-    username: str = Form(""),
-    password: str = Form(""),
-    next: str = Form("/staff/shop"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    """Log in with a username or email and a password.
-
-    No verification step: an unknown username or email creates the account at
-    once, and an existing one must match its password (FR-20).
-    """
-    check_csrf(request, csrf)
-    identifier = accounts.clean_username(username)
-    if not identifier:
-        return page(
-            request,
-            "login.html",
-            next=safe_next(next),
-            username=username,
-            error=accounts.INVALID_USERNAME,
-        )
-    if len(password) < 6:
-        return page(
-            request,
-            "login.html",
-            next=safe_next(next),
-            username=identifier,
-            error="Password must be at least 6 characters.",
-        )
-    failure_key = f"login:{identifier}"
-    with db.session() as conn:
-        failures = db.auth_event_times(conn, failure_key, LOGIN_WINDOW_SECONDS)
-        if len(failures) >= LOGIN_MAX_FAILURES:
-            return page(
-                request,
-                "login.html",
-                next=safe_next(next),
-                username=identifier,
-                error="Too many attempts. Wait a few minutes and try again.",
-            )
-        user = db.get_user_by_username(conn, identifier)
-        if user is None:
-            user_id = db.create_user(conn, identifier, password)
-            user = db.get_user(conn, user_id)
-        elif not db.verify_password(password, user["password_hash"]):
-            db.add_auth_event(conn, failure_key)
-            return page(
-                request,
-                "login.html",
-                next=safe_next(next),
-                username=identifier,
-                error="Wrong username or password.",
-            )
-        db.clear_auth_events(conn, failure_key)
-        customer_id = db.get_or_create_customer(conn, user["username"])
-    start_session(request, user, customer_id)
-    return RedirectResponse(safe_next(next), status_code=303)
-
-
-# --- set a password (new account or forgot password, no verification) ------
-
-
-@app.get("/staff/reset")
-def reset_page(request: Request, next: str = "/staff/shop"):
-    return page(request, "reset.html", next=safe_next(next))
-
-
-@app.post("/staff/reset")
-def reset_submit(
-    request: Request,
-    username: str = Form(""),
-    password: str = Form(""),
-    confirm: str = Form(""),
-    next: str = Form("/staff/shop"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    """Create an account or replace a password without a verification code (FR-30)."""
-    check_csrf(request, csrf)
-    identifier = accounts.clean_username(username)
-
-    def failed(message: str):
-        return page(
-            request,
-            "reset.html",
-            next=safe_next(next),
-            username=username,
-            error=message,
-        )
-
-    if not identifier:
-        return failed(accounts.INVALID_USERNAME)
-    if len(password) < 6:
-        return failed("Password must be at least 6 characters.")
-    if password != confirm:
-        return failed("The two passwords do not match.")
-    with db.session() as conn:
-        user = db.get_user_by_username(conn, identifier)
-        if user is None:
-            db.create_user(conn, identifier, password)
-            message = "Account created. Log in with your new password."
-        else:
-            db.update_password(conn, int(user["id"]), password)
-            message = "Password saved. Log in with your new password."
-        db.clear_auth_events(conn, f"login:{identifier}")
-    return page(
-        request,
-        "login.html",
-        next=safe_next(next),
-        username=identifier,
-        message=message,
-    )
 
 
 @app.post("/logout")
@@ -629,12 +339,6 @@ async def api_login(request: Request):
     })
 
 
-@app.get("/menu")
-def old_menu_redirect():
-    """The public site is the storefront; the old menu app is no longer linked."""
-    return RedirectResponse("/#/home", status_code=303)
-
-
 UPLOADS_DIR = ROOT / "app" / "static" / "img" / "payments"
 SCREENSHOT_TYPES = {
     "image/jpeg": ".jpg",
@@ -669,444 +373,62 @@ def api_storefront_catalogue():
     return JSONResponse({"stores": stores})
 
 
-@app.get("/staff/shop")
-def menu(request: Request, q: str = "", category: str = "", sort: str = "relevance"):
-    if sort not in db.SORTS:
-        sort = "relevance"
-    recommendations: list[tuple[db.Row, str]] = []
-    with db.session() as conn:
-        items = db.list_items(conn, search=q.strip(), category=category, sort=sort)
-        restaurants = db.all_restaurants(conn)
-        if not q.strip() and not category and request.session.get("customer_id"):
-            recommendations = recommend.recommend(
-                conn,
-                cart_ids=list(get_cart(request)),
-                customer_id=request.session.get("customer_id"),
-                limit=3,
-            )
-    active_tile = request.query_params.get("tile", "")
-    photo_categories = []
-    for key, label, filename, tile_category, tile_q in PHOTO_CATEGORIES:
-        params: dict[str, str] = {}
-        if tile_category:
-            params["category"] = tile_category
-        if tile_q:
-            params["q"] = tile_q
-        if sort != "relevance":
-            params["sort"] = sort
-        params["tile"] = key
-        photo_categories.append(
-            {
-                "label": label,
-                "image": f"/static/img/All_Dishes/{filename}",
-                "href": "/staff/shop?" + urlencode(params),
-                "active": active_tile == key,
-            }
-        )
-    return page(
-        request,
-        "menu.html",
-        items=items,
-        q=q,
-        active_category=category,
-        sort=sort,
-        restaurants=restaurants,
-        recommendations=recommendations,
-        photo_categories=photo_categories,
-    )
-
-
-def render_item(
-    request: Request,
-    item_id: int,
-    review_error: str = "",
-    review_comment: str = "",
-):
-    with db.session() as conn:
-        item = db.get_item(conn, item_id)
-        if item is None:
-            raise HTTPException(status_code=404, detail="Item not found")
-        suggestions = recommend.recommend(
-            conn,
-            cart_ids=[item_id],
-            customer_id=request.session.get("customer_id"),
-            limit=3,
-        )
-        reviews = db.item_reviews(conn, item_id)
-        user_id = request.session.get("user_id")
-        my_review = (
-            db.user_review(conn, item_id, int(user_id)) if user_id else None
-        )
-    return page(
-        request,
-        "item.html",
-        item=item,
-        suggestions=suggestions,
-        reviews=reviews,
-        my_review=my_review,
-        review_count=len(reviews),
-        review_error=review_error,
-        review_comment=review_comment,
-    )
-
-
-@app.get("/staff/items/{item_id}")
-def item_detail(request: Request, item_id: int):
-    return render_item(request, item_id)
-
-
-@app.post("/staff/items/{item_id}/reviews")
-def item_review_add(
-    request: Request,
-    item_id: int,
-    rating: str = Form(""),
-    comment: str = Form(""),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    user_id = request.session.get("user_id")
-    if not user_id:
-        return RedirectResponse(f"/staff/login?next=/staff/items/{item_id}", status_code=303)
-    comment_clean = " ".join(comment.split())[:300]
+@app.post("/api/storefront/orders")
+async def api_storefront_order(request: Request):
+    """Save a storefront checkout as a database order (no payment is taken)."""
     try:
-        stars = int(rating)
-    except ValueError:
-        stars = 0
-    if stars < 1 or stars > 5:
-        return render_item(
-            request,
-            item_id,
-            review_error="Choose a star rating from 1 to 5.",
-            review_comment=comment_clean,
-        )
-    with db.session() as conn:
-        if db.get_item(conn, item_id) is None:
-            raise HTTPException(status_code=404, detail="Item not found")
-        db.save_review(conn, item_id, int(user_id), stars, comment_clean)
-    return RedirectResponse(f"/staff/items/{item_id}#reviews", status_code=303)
-
-
-# --- favorites -------------------------------------------------------------
-
-
-@app.post("/staff/favorites/toggle")
-def favorites_toggle(
-    request: Request,
-    item_id: int = Form(...),
-    next: str = Form("/staff/shop"),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    with db.session() as conn:
-        item = db.get_item(conn, item_id)
-        if item is None:
-            raise HTTPException(status_code=404, detail="Item not found")
-        user_id = request.session.get("user_id")
-        if user_id:
-            active = db.toggle_favorite(conn, int(user_id), item_id)
-            favorites = db.favorite_ids(conn, int(user_id))
-        else:
-            favorites = get_favorites(request)
-            if item_id in favorites:
-                favorites.remove(item_id)
-                active = False
-            else:
-                favorites.append(item_id)
-                active = True
-            request.session["favorites"] = favorites
-    if request.headers.get("x-requested-with") == "fetch":
-        return JSONResponse({"active": active, "count": len(favorites)})
-    return RedirectResponse(safe_next(next), status_code=303)
-
-
-@app.get("/staff/favorites")
-def favorites_view(request: Request):
-    with db.session() as conn:
-        items = [
-            item
-            for item in (db.get_item(conn, item_id) for item_id in get_favorites(request))
-            if item is not None
-        ]
-    return page(request, "favorites.html", items=items, saved=[item["id"] for item in items])
-
-
-# --- cart ------------------------------------------------------------------
-
-
-@app.post("/staff/cart/add")
-def cart_add(
-    request: Request,
-    item_id: int = Form(...),
-    quantity: int = Form(1),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    with db.session() as conn:
-        item = db.get_item(conn, item_id)
-    if item is None or not item["available"]:
-        raise HTTPException(status_code=404, detail="Item not available")
-    cart = get_cart(request)
-    cart[item_id] = cart.get(item_id, 0) + max(1, min(quantity, 20))
-    save_cart(request, cart)
-    if request.headers.get("x-requested-with") == "fetch":
-        return JSONResponse({"count": sum(cart.values()), "item_id": item_id})
-    return RedirectResponse(request.headers.get("referer", "/staff/shop"), status_code=303)
-
-
-@app.get("/staff/cart")
-def cart_view(request: Request):
-    with db.session() as conn:
-        lines = cart_lines(conn, get_cart(request))
-        total_cents, total_calories, count = totals(lines)
-        suggestions = recommend.recommend(
-            conn,
-            cart_ids=list(get_cart(request)),
-            customer_id=request.session.get("customer_id"),
-            limit=3,
-        )
-    target = int(request.session.get("target", DEFAULT_TARGET))
-    meal_tip = meal_tip_for(total_calories, target)
-    return page(
-        request,
-        "cart.html",
-        lines=lines,
-        total_cents=total_cents,
-        total_calories=total_calories,
-        count=count,
-        target=target,
-        remaining=target - total_calories,
-        percent=min(100, round(total_calories / target * 100)) if target else 0,
-        suggestions=suggestions,
-        presets=CALORIE_PRESETS,
-        meal_tip=meal_tip,
-    )
-
-
-#: Daily calorie goals offered as one-tap buttons in the cart (FR-39).
-CALORIE_PRESETS = (("Light", 1500), ("Normal", 2000), ("High", 2500))
-
-
-def meal_tip_for(total_calories: int, target: int) -> str:
-    """One short sentence that helps the customer stay near the goal."""
-    if total_calories > target:
-        over = total_calories - target
-        return (
-            f"You are {over} kcal over your {target} kcal target."
-            " Pick a lighter drink or a smaller portion."
-        )
-    remaining = target - total_calories
-    if remaining == 0:
-        return "You met your calorie target exactly."
-    return (
-        f"You have {remaining} kcal left. A light dish such as Papaya Salad"
-        " (150 kcal) or Iced Green Tea (60 kcal) fits well."
-    )
-
-
-@app.post("/staff/cart/update")
-def cart_update(
-    request: Request,
-    item_id: int = Form(...),
-    quantity: int = Form(...),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    cart = get_cart(request)
-    if quantity <= 0:
-        cart.pop(item_id, None)
-    else:
-        cart[item_id] = min(quantity, 20)
-    save_cart(request, cart)
-    return RedirectResponse("/staff/cart", status_code=303)
-
-
-@app.post("/staff/cart/remove")
-def cart_remove(
-    request: Request,
-    item_id: int = Form(...),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    cart = get_cart(request)
-    cart.pop(item_id, None)
-    save_cart(request, cart)
-    return RedirectResponse("/staff/cart", status_code=303)
-
-
-@app.post("/staff/cart/target")
-def cart_target(
-    request: Request,
-    target: int = Form(...),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    request.session["target"] = max(500, min(target, 6000))
-    return RedirectResponse("/staff/cart", status_code=303)
-
-
-# --- payment, checkout and orders ------------------------------------------
-
-
-@app.get("/staff/payment")
-def payment_page(request: Request, error: str = ""):
-    with db.session() as conn:
-        lines = cart_lines(conn, get_cart(request))
-    if not lines:
-        return RedirectResponse("/staff/cart", status_code=303)
-    subtotal_cents, total_calories, count = totals(lines)
-    promo = str(request.session.get("promo", ""))
-    discount_cents = discount_for(promo, subtotal_cents)
-    promo_label = PROMO_CODES.get(promo, {}).get("label", "")
-    saved_phone = request.session.get("delivery_phone", "")
-    if not saved_phone:
-        username = request.session.get("user_name", "")
-        saved_phone = accounts.normalize_phone(username) or ""
-    return page(
-        request,
-        "payment.html",
-        methods=PAYMENT_METHODS,
-        subtotal_cents=subtotal_cents,
-        discount_cents=discount_cents,
-        total_cents=subtotal_cents - discount_cents,
-        promo=promo if discount_cents else "",
-        promo_label=promo_label if discount_cents else "",
-        total_calories=total_calories,
-        count=count,
-        address=request.session.get("delivery_address", ""),
-        phone=saved_phone,
-        error=PAYMENT_ERRORS.get(error, ""),
-    )
-
-
-@app.post("/staff/payment/promo")
-def payment_promo(
-    request: Request,
-    code: str = Form(""),
-    csrf: str = Form("", alias="_csrf"),
-):
-    """Save or clear the promo code in the session, then back to the payment page."""
-    check_csrf(request, csrf)
-    clean = code.strip().upper()
-    if not clean:
-        request.session.pop("promo", None)
-        return RedirectResponse("/staff/payment", status_code=303)
-    if clean not in PROMO_CODES:
-        return RedirectResponse("/staff/payment?error=promo", status_code=303)
-    request.session["promo"] = clean
-    return RedirectResponse("/staff/payment", status_code=303)
-
-
-@app.post("/staff/checkout")
-def checkout(
-    request: Request,
-    payment_method: str = Form(""),
-    address: str = Form(""),
-    phone: str = Form(""),
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    cart = get_cart(request)
-    lines = [(item_id, qty) for item_id, qty in cart.items()]
-    if not lines:
-        return RedirectResponse("/staff/cart", status_code=303)
-    if payment_method not in PAYMENT_METHODS:
-        return RedirectResponse("/staff/payment?error=method", status_code=303)
-    address_clean = " ".join(address.split())[:200]
-    if len(address_clean) < 5:
-        return RedirectResponse("/staff/payment?error=address", status_code=303)
-    phone_clean = accounts.normalize_phone(phone)
-    if not phone_clean:
-        return RedirectResponse("/staff/payment?error=phone", status_code=303)
-    with db.session() as conn:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Send a JSON order."}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "Send a JSON order."}, status_code=400)
+    name = " ".join(str(body.get("name", "")).split())[:80]
+    phone = accounts.normalize_phone(str(body.get("phone", "")))
+    address = " ".join(str(body.get("address", "")).split())[:200]
+    if not name:
+        return JSONResponse({"error": "Enter your name."}, status_code=400)
+    if not phone:
+        return JSONResponse({"error": "Enter a valid phone number."}, status_code=400)
+    if len(address) < 5:
+        return JSONResponse({"error": "Enter a delivery address."}, status_code=400)
+    raw_lines = body.get("lines")
+    lines: list[tuple[int, int, dict[str, str]]] = []
+    for raw in raw_lines if isinstance(raw_lines, list) else []:
+        if not isinstance(raw, dict):
+            continue
         try:
-            subtotal_cents, _, _ = totals(cart_lines(conn, get_cart(request)))
-            promo = str(request.session.get("promo", ""))
-            discount_cents = discount_for(promo, subtotal_cents)
-            customer_name = (
-                request.session.get("customer_name")
-                or request.session.get("user_name")
-                or "Guest"
-            )
-            customer_id = db.get_or_create_customer(conn, customer_name)
-            order_id = db.create_order(
+            item_id = int(raw.get("dbId"))
+            quantity = max(1, min(20, int(raw.get("qty", 1))))
+        except (TypeError, ValueError):
+            continue
+        choices = raw.get("choices") if isinstance(raw.get("choices"), dict) else {}
+        lines.append((item_id, quantity, choices))
+    if not lines:
+        return JSONResponse({"error": "Your cart is empty."}, status_code=400)
+    payment = " ".join(str(body.get("payment", "Cash")).split())[:40] or "Cash"
+    try:
+        discount_cents = max(0, int(body.get("discount_cents", 0) or 0))
+    except (TypeError, ValueError):
+        discount_cents = 0
+    promo = str(body.get("promo_code", "") or "").strip().upper()[:20]
+    try:
+        with db.session() as conn:
+            customer_id = db.get_or_create_customer(conn, name)
+            order_id = db.create_storefront_order(
                 conn,
                 customer_id,
                 lines,
-                payment_method,
-                delivery_address=address_clean,
-                delivery_phone=phone_clean,
+                payment_method=payment,
+                delivery_address=address,
+                delivery_phone=phone,
                 discount_cents=discount_cents,
-                promo_code=promo if discount_cents else "",
+                promo_code=promo,
             )
-        except ValueError:
-            raise HTTPException(status_code=409, detail="An item in your cart is no longer available")
-    request.session["customer_id"] = customer_id
-    request.session["customer_name"] = customer_name
-    request.session["delivery_address"] = address_clean
-    request.session["delivery_phone"] = phone_clean
-    request.session.pop("promo", None)
-    save_cart(request, {})
-    return RedirectResponse(f"/staff/orders/{order_id}", status_code=303)
-
-
-@app.get("/staff/orders")
-def orders(request: Request):
-    customer_id = request.session.get("customer_id")
-    with db.session() as conn:
-        rows = db.orders_for_customer(conn, customer_id) if customer_id else []
-    return page(
-        request,
-        "orders.html",
-        orders=rows,
-        customer_name=request.session.get("customer_name"),
-    )
-
-
-def owned_order(request: Request, conn, order_id: int) -> tuple[db.Row, list[db.Row]]:
-    """Read one order only when the session owns it (or is the admin)."""
-    try:
-        order, lines = db.order_with_lines(conn, order_id)
-    except LookupError:
-        raise HTTPException(status_code=404, detail="Order not found")
-    user = current_user(request)
-    is_admin = bool(user and user["role"] == "admin")
-    if not is_admin and order["customer_id"] != request.session.get("customer_id"):
-        raise HTTPException(status_code=404, detail="Order not found")
-    return order, lines
-
-
-@app.get("/staff/orders/{order_id}")
-def order_detail(request: Request, order_id: int):
-    with db.session() as conn:
-        order, lines = owned_order(request, conn, order_id)
-    return page(
-        request,
-        "order.html",
-        order=order,
-        lines=lines,
-        statuses=db.ORDER_STATUSES,
-    )
-
-
-@app.post("/staff/orders/{order_id}/reorder")
-def order_reorder(
-    request: Request,
-    order_id: int,
-    csrf: str = Form("", alias="_csrf"),
-):
-    check_csrf(request, csrf)
-    with db.session() as conn:
-        _order, lines = owned_order(request, conn, order_id)
-        cart = get_cart(request)
-        for line in lines:
-            item = db.get_item(conn, line["item_id"])
-            if item is None or not item["available"]:
-                continue
-            cart[line["item_id"]] = min(
-                20, cart.get(line["item_id"], 0) + line["quantity"]
-            )
-    save_cart(request, cart)
-    return RedirectResponse("/staff/cart", status_code=303)
+    except ValueError:
+        return JSONResponse(
+            {"error": "An item in your cart is no longer available."}, status_code=409
+        )
+    return JSONResponse({"id": order_id}, status_code=201)
 
 
 # --- admin (requires an admin account) -------------------------------------

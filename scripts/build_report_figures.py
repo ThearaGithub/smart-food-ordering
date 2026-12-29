@@ -24,7 +24,6 @@ STACK = [
     ("postgresql", "PostgreSQL"),
     ("supabase", "Supabase"),
     ("sqlite", "SQLite"),
-    ("threedotjs", "Three.js"),
     ("pytest", "pytest"),
     ("githubactions", "GitHub Actions"),
     ("render", "Render"),
@@ -91,37 +90,37 @@ def main():
 
     # tier 1
     box(d, (600, 130, 1200, 275), "Browser",
-        ["HTML forms, one stylesheet,", "works without JavaScript"])
+        ["storefront (HTML, CSS, vanilla JS)", "plus server-rendered dashboards"])
 
     # tier 2
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
-        ["55 routes · storefront / · backend /staff/shop", "totals recomputed at checkout"])
+        ["26 routes · storefront / · JSON APIs", "admin, owner and delivery dashboards"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
-        ["15 pages + staff_base.html", "admin.css + storefront css"])
+        ["9 pages + staff_base.html", "admin.css + storefront css"])
 
     # tier 3
     box(d, (70, 560, 470, 700), "/health",
-        ["status, env, database, items", "503 when degraded"], fill=(240, 246, 240))
+        ["status, env, database, backend", "503 when degraded"], fill=(240, 246, 240))
     box(d, (560, 560, 900, 700), "app/db.py",
         ["schema, seed, queries,", "category cache"])
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["178 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["82 tests, 89% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",
         ["GitHub Actions every 30 min", "2 retries → ALERT_WEBHOOK"], fill=(240, 246, 240))
-    box(d, (560, 800, 1240, 950), "PostgreSQL / SQLite",
+    box(d, (560, 800, 1240, 950), "Supabase PostgreSQL",
         ["9 tables · users, items, orders, restaurants",
          "integer cents and calories"])
     box(d, (1330, 800, 1730, 950), "Render UAT",
-        ["auto-deploy from main,", "smoke 10/10 from outside"], fill=(240, 246, 240))
+        ["auto-deploy from main,", "smoke 11/11 from outside"], fill=(240, 246, 240))
 
     arrow(d, (900, 275), (900, 320))
-    d.text((915, 297), "GET / · POST /staff/cart", font=font(19), fill=MUTED, anchor="lm")
+    d.text((915, 297), "GET / · POST /api/*", font=font(19), fill=MUTED, anchor="lm")
     arrow(d, (470, 395), (560, 395))
     d.text((515, 366), "session", font=font(19), fill=MUTED, anchor="ma")
     arrow(d, (1240, 395), (1330, 395))
@@ -151,15 +150,18 @@ def main():
     sd = ImageDraw.Draw(stack_img)
     label_font = font(34, bold=True)
     tile = 190
-    for i, (slug, label) in enumerate(STACK):
-        col, row = i % 6, i // 6
-        cx = 150 + col * 300
+    rows = [STACK[:6], STACK[6:]]
+    for row, row_items in enumerate(rows):
+        spacing = 300
+        start = 900 - (len(row_items) - 1) * spacing / 2
         top = 28 + row * 300
-        logo = Image.open(LOGOS / f"{slug}.png").convert("RGBA").resize(
-            (tile, tile), Image.LANCZOS
-        )
-        stack_img.paste(logo, (cx - tile // 2, top), logo)
-        sd.text((cx, top + tile + 14), label, font=label_font, fill=INK, anchor="ma")
+        for col, (slug, label) in enumerate(row_items):
+            cx = int(start + col * spacing)
+            logo = Image.open(LOGOS / f"{slug}.png").convert("RGBA").resize(
+                (tile, tile), Image.LANCZOS
+            )
+            stack_img.paste(logo, (cx - tile // 2, top), logo)
+            sd.text((cx, top + tile + 14), label, font=label_font, fill=INK, anchor="ma")
     stack_img.save(STACK_OUT)
     print(f"wrote {STACK_OUT.relative_to(ROOT)}")
 

@@ -67,13 +67,13 @@ need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | - | 55 application routes: storefront, public redirects for old paths, `/api/storefront/catalogue`, `/api/login`, `/api/payment-screenshots`, staff ordering under `/staff` (menu, items, cart, payment, checkout, orders, login, reset, favorites), admin dish CRUD and charts, owner, delivery, `/health` |
-| `app/db.py` | 445 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), cached category list, admin CRUD and chart queries, additive migrations |
+| `app/main.py` | - | 26 application routes: storefront `/`, `/api/storefront/catalogue`, `/api/storefront/orders`, `/api/login`, `/api/payment-screenshots`, admin dish CRUD and charts, owner, delivery, `/logout`, `/health` |
+| `app/db.py` | 475 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), storefront option pricing, cached category list, admin CRUD and chart queries, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
 | `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
-| `app/templates/` + `admin.css` | - | 15 page templates extending `staff_base.html`, with `_shop_nav.html`, `_staff_tools.html` and `_csrf.html` partials; one storefront-matched `admin.css` stylesheet for every staff and ordering page |
-| `app/storefront/` | - | public storefront served at `/`, loading the database catalogue through `/api/storefront/catalogue`, with its own CSS, JS and images; login and payment-screenshot upload call the backend APIs |
+| `app/templates/` + `admin.css` | - | 9 staff templates extending `staff_base.html` (admin, admin_item, owner, owner_item, delivery, error, _csrf); one storefront-matched `admin.css` stylesheet |
+| `app/storefront/` | - | public storefront served at `/`, loading the database catalogue through `/api/storefront/catalogue`, with its own CSS, JS and images; login, payment-screenshot upload and order save call the backend APIs |
 
 The interface the requirements describe, on the current app:
 
@@ -97,25 +97,31 @@ The interface the requirements describe, on the current app:
 
 ### 4.3.1 Functional Results
 
-45 planned functional requirements (FR-01 … FR-45), 45 implemented, 45 traced to
-code and to a test in `docs/rtm.md`.
+The old server-rendered ordering pages were removed because they duplicated the
+storefront; the remaining pages are the storefront and the admin, owner and
+delivery dashboards. The recommender module (`app/recommend.py`) remains with its
+tests, but no current page displays its suggestions.
+
+45 planned functional requirements (FR-01 … FR-45), 45 traced in `docs/rtm.md`
+(with the route or page that now implements each one).
 
 Evidence that the requirements hold, not that the pages render:
 
-- **Totals cannot be tampered with** - `POST /staff/checkout` re-reads every price and
-  calorie value from the database; the session holds only item ids and
-  quantities (`test_checkout.py`).
-- **Recommendations explain themselves** - each suggestion carries its reason
-  ("ordered with your cart", "from your history", "popular right now"), asserted
-  in `test_recommend.py`, because the reason is graded, not decorative.
-- **Calorie counter** - order total compared against a 500–6000 kcal target,
-  clamped and tested at both bounds (`test_cart.py`).
+- **Totals cannot be tampered with** - `POST /api/storefront/orders` ignores
+  client prices and re-reads every item and option price from the database; the
+  discount is clamped to the subtotal (`test_storefront_api.py`).
+- **Recommendations explain themselves** - each scoring signal and its fallback
+  is asserted in `test_recommend.py`; the module is retained, though the current
+  storefront does not show a recommendation row.
+- **Calorie counter** - every dish stores kcal and the cart sums quantity × kcal
+  against a 500–6000 kcal target; the storefront keeps this calculation in
+  `app/storefront/js/app.js`.
 - **Roles and owner tools** - admin, owner and delivery routes check the role on
   the server, scope owner actions to the owner's own restaurant and return 404 for
   another restaurant's dish (`test_roles.py`).
-- **Promo codes and reviews** - the discount is computed on the server and stored
-  with the order; one review per customer and dish updates the dish rating
-  (`test_checkout.py`, `test_menu.py`).
+- **Discounts and reviews** - the storefront sends its discount with the order and
+  the server clamps it and stores it; the admin dashboard lists and deletes reviews
+  (`test_reviews.py`, `test_storefront_api.py`).
 - **Storefront catalogue and admin CRUD** - the seeded catalogue has 14 stores,
   80 dishes and 3 new dishes; the admin can add, edit, hide and delete dishes, a
   storefront dish marked New appears in the New tab, and deleting a dish with
@@ -140,60 +146,51 @@ admin account: it uses the storefront styling, defaults to light with a dark-mod
 toggle, shows the orders-by-status, seven-day revenue and top-dishes charts, and
 has add, edit, hide, show and delete actions for dishes. Its Home link returns to
 `/#/home` instead of the old site. The add, edit and delete flow is exercised by
-the automated tests, and the add form was captured in the same pass. The backend
-ordering path at `/staff/shop` was also exercised for a database order, where `/admin` lists it and
-status controls move it through the order pipeline.
+the automated tests, and the add form was captured in the same pass. Order saving
+through `POST /api/storefront/orders` and the admin listing of that order are
+covered by `tests/test_storefront_api.py` and `tests/test_roles.py`.
 
 Screenshots from that pass: `docs/screenshots/home-storefront.png`,
 `storefront-new.png`, `storefront-store.png`, `product-detail.png`,
-`cart-calories.png`, `checkout-payment.png`, `login.png`, `admin-dashboard.png`,
-`admin-add-dish.png` and `admin-dishes.png`. The refreshed storefront screenshots
-also appear in `app/storefront/docs/`. The storefront also shows the mobile home
-layout (`home-mobile.png`). The modern staff pages share one shell, and the owner
-and delivery pages were recaptured as `owner.png`, `owner-add-dish.png` and
-`delivery.png` after the old public paths were redirected to the storefront.
+`storefront-order.png`, `cart-calories.png`, `checkout-payment.png`,
+`admin-dashboard.png`, `admin-add-dish.png` and `admin-dishes.png`. The refreshed
+storefront screenshots also appear in `app/storefront/docs/`. The staff pages
+share one shell, and the owner and delivery pages are captured as `owner.png`,
+`owner-add-dish.png` and `delivery.png`.
 
-Each dish card carries a photo (`items.image`, a 4:3 JPEG under
-`app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons
-files fetched and cropped by `scripts/fetch_dish_photos.py`; attribution for all
-sixteen is in `app/static/img/dishes/CREDITS.md` and the images are lazy-loaded so
-the first menu render does not wait for them.
-
-Beyond the course sheet, the menu page carries a hero banner: the real photo of a dish beside a 3D version
-of the same dish assembled from Three.js primitives, drag-to-spin, auto-advancing
-through five dishes every 5.5 s or by dot. No model files are shipped. Three.js is
-a pinned CDN import that the menu page loads and nothing else does; the photo in
-the banner is plain HTML, so a browser without WebGL, or a blocked CDN, still sees
-a real dish and a working menu. The 3D is decoration - no ordering path depends on
-it. `prefers-reduced-motion` stops the spin and the fades; the carousel still
-advances, because the Windows "animations off" setting reports exactly this query
-and a frozen banner is not an accessibility win.
+Each seeded shop dish carries a photo (`items.image`, a 4:3 JPEG under
+`app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons files
+fetched and cropped by `scripts/fetch_dish_photos.py`; attribution for all sixteen
+is in `app/static/img/dishes/CREDITS.md`. The Three.js hero banner and its script
+were removed together with the old menu page that loaded them.
 
 ### 4.3.2 Non-functional Results
 
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
-| NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1447 statements, 79 missed) | met |
+| NFR-01 response time | home page < 200 ms | home p50 **0.7 ms**, p95 1.8 ms at rest; p95 30.2 ms at concurrency 20 | met |
+| NFR-02 CI + coverage | ≥ 80 % | **89 %** of `app/` (1176 statements, 133 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **178 tests, 178 passed** (`python -m pytest -o addopts=""`), about
-20 seconds in the current Linux environment. CI runs the same suite, a coverage
+Test suite: **82 tests, 82 passed** (`python -m pytest -o addopts=""`), about
+8 seconds in the current Linux environment. CI runs the same suite, a coverage
 gate at 80 %, then starts the app and curls `/`, on every push and pull request.
-The suite includes `tests/test_storefront_api.py`, which checks the `/menu`
-redirect, JSON login roles, unknown-account creation, wrong-password rejection,
-and payment-screenshot upload validation. `tests/test_admin_catalogue.py` adds
-eight tests for the seeded 14-store, 80-dish catalogue, the light default and New
-tab, the admin add-edit-delete flow, delete-with-history hiding, role and
-validation checks, and chart data. The `/health` item count remains 16 because it
-counts the backend shop rows only; the storefront catalogue is verified through
-`/api/storefront/catalogue` in the same test file.
+The suite includes `tests/test_storefront_api.py`, which checks that the old
+ordering paths return 404, JSON login roles, unknown-account creation,
+wrong-password rejection, login lockout, logout, storefront order saving with
+option prices and validation, and payment-screenshot upload validation.
+`tests/test_admin_catalogue.py` adds eight tests for the seeded 14-store, 80-dish
+catalogue, the light default and New tab, the admin add-edit-delete flow,
+delete-with-history hiding, role and validation checks, and chart data. The
+`/health` item count remains 16 because it counts the backend shop rows only; the
+storefront catalogue is verified through `/api/storefront/catalogue` in the same
+test file.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
-Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 1500
-requests, 0 failures - using the app's own `X-Response-Time-ms` header rather than
-the client's wall clock.
+Measured on a laptop with `scripts/bench.py` on 29 December 2026 at concurrency
+1, 5 and 20 - 660 requests, 0 failures - using the app's own `X-Response-Time-ms`
+header rather than the client's wall clock.
 
 ### 4.3.3 Usability (SUS)
 
@@ -223,19 +220,17 @@ open.
   `GET /health` returns `{"status":"ok","env":"uat","database":"ok","items":16}`,
   which is how the environment is proven rather than assumed.
 - The deployment is accepted from the outside by `scripts/smoke_uat.py`, which
-  walks one real order through health → menu → login → dish → cart → checkout
-  → order page: **10/10 checks passed** against the URL above, re-verified on
-  28 December 2026. The **UAT smoke** GitHub workflow ran the same test again in
-  CI (green, run 47759637798).
+  walks one real order through health → storefront → catalogue → removed old
+  page → login → order API → dashboard gate (ten checks). The **UAT smoke**
+  GitHub workflow runs the same test against the deployed URL.
 - The scheduled probe pointed at the deployed URL returned
   `{"ok": true, "status": 200, "latency_ms": 212.7, "attempts": 1}` (run
   47759632983, green), so monitoring now watches a real host rather than a local
   process.
-- Deployed response times measured on 7 December 2026 with `scripts/bench.py` at
-  50 requests and concurrency 1 over the public internet (server time from
-  `X-Response-Time-ms`): menu p50 **1.7 ms** / p95 **2.0 ms**, item page 1.9 /
-  2.3 ms, cart 1.6 / 1.9 ms, 0 failed requests. The round trip is ~140 ms from
-  Phnom Penh to Singapore, which is network, not the application.
+- Deployed response times were measured earlier (7 December 2026) on the pages
+  that existed then; that menu page has since been removed. The current public
+  paths are `/`, `/api/storefront/catalogue` and `/health`. The round trip from
+  Phnom Penh to Singapore was ~140 ms, which is network, not the application.
 - One limitation is unchanged and stated: without `DATABASE_URL`, the free plan's
   disk is ephemeral, so the UAT database is rebuilt and re-seeded on each deploy
   or restart. Every test order placed above will be gone after the next deploy -

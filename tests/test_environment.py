@@ -135,3 +135,23 @@ def test_health_returns_503_when_the_database_fails(client, monkeypatch):
 def test_health_reports_postgresql_when_database_url_is_set(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@host:5432/postgres")
     assert config.database_backend() == "postgresql"
+
+
+def test_uat_and_prod_require_a_supabase_url(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("FOOD_ENV", "uat")
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        config.require_database_url()
+    monkeypatch.setenv("FOOD_ENV", "prod")
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        config.require_database_url()
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://user:pw@host:5432/postgres"
+    )
+    config.require_database_url()
+
+
+def test_dev_may_run_without_database_url(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("FOOD_ENV", "dev")
+    config.require_database_url()
