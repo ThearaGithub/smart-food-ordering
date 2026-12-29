@@ -211,11 +211,10 @@ app/
   recommend.py       co-occurrence, history tags, popularity
   accounts.py        username/email clean-up, delivery phone normalisation
   config.py          dev / uat / prod settings
-  templates/         base, menu, item, cart, login, reset, payment, order, orders,
-                     favorites, admin, admin_item, owner, owner_item, delivery,
-                     error, _csrf
-  static/style.css   backend stylesheet, responsive below 560px
-  static/admin.css   storefront-matched admin dashboard styles
+  templates/         staff_base, menu, item, cart, login, reset, payment, order,
+                     orders, favorites, admin, admin_item, owner, owner_item,
+                     delivery, error, _csrf, _shop_nav, _staff_tools
+  static/admin.css   storefront-matched stylesheet for every staff and ordering page
   static/js/         banner3d.js, reveal.js, cart.js, favorites.js, location.js
   static/img/dishes/ 16 shop photos, credits in CREDITS.md
   storefront_catalogue.json  committed storefront seed: 14 stores, 80 dishes, 3 new

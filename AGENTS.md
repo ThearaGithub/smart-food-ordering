@@ -35,8 +35,9 @@ Entrypoints:
   lower-case; a phone number is still a valid username) and `normalize_phone` for
   delivery phone numbers. There is no SMS or email verification.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: 15 page templates plus `base.html` and
-  the `_csrf.html` partial, one stylesheet. `admin_item.html` is the admin dish
+- `app/templates/`, `app/static/admin.css`: 15 page templates extending
+  `staff_base.html`, plus `_shop_nav.html`, `_staff_tools.html` and `_csrf.html`
+  partials, one stylesheet shared by all staff and ordering pages. `admin_item.html` is the admin dish
   add/edit form; `owner.html` is the restaurant owner page, `owner_item.html` the
   owner dish add/edit form (FR-43 to FR-45), and `delivery.html` the delivery
   page (FR-42). `login.html` is one form:

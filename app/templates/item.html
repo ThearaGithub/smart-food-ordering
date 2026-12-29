@@ -1,5 +1,9 @@
-{% extends "base.html" %}
+{% extends "staff_base.html" %}
 {% block title %}{{ item.name }} &middot; Smart Food Ordering{% endblock %}
+{% block role_label %}Staff workspace{% endblock %}
+{% block nav_label %}Staff workspace{% endblock %}
+{% block nav %}{% include "_shop_nav.html" %}{% endblock %}
+{% block topbar_tools %}{% include "_staff_tools.html" %}{% endblock %}
 
 {% block content %}
 <p class="back"><a href="/staff/shop">&larr; Back to menu</a></p>
@@ -142,7 +146,7 @@
       <button type="submit" class="primary">{{ 'Update your review' if my_review else 'Post review' }}</button>
     </form>
   {% else %}
-    <p><a href="/staff/login?next=/items/{{ item.id }}">Log in</a> to write a review.</p>
+    <p><a href="/staff/login?next=/staff/items/{{ item.id }}">Log in</a> to write a review.</p>
   {% endif %}
 </section>
 {% endblock %}

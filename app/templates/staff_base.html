@@ -7,12 +7,14 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script>
     (function () {
       var saved = localStorage.getItem("sfo-admin-theme");
       document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
     })();
   </script>
+  {% block head_extra %}{% endblock %}
 </head>
 <body class="admin-body">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -25,23 +27,57 @@
       </a>
       <span class="adm-role">{% block role_label %}Staff{% endblock %}</span>
       <nav class="adm-nav" aria-label="{% block nav_label %}Staff{% endblock %}">
-        <a href="/#/home">Home</a>
+        <a href="/#/home">Storefront</a>
         {% block nav %}{% endblock %}
         <button type="button" id="staffTheme" title="Switch dark mode" aria-label="Switch dark mode">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A6.5 6.5 0 0 1 12 3z"/></svg>
         </button>
-        <form class="nav-form" method="post" action="/logout">
-          {% include "_csrf.html" %}
-          <button type="submit">Log out</button>
-        </form>
+        {% if user %}
+          <form class="nav-form" method="post" action="/logout">
+            {% include "_csrf.html" %}
+            <button type="submit">Log out</button>
+          </form>
+        {% else %}
+          <a href="/staff/login">Log in</a>
+        {% endif %}
       </nav>
     </div>
+    {% block topbar_tools %}{% endblock %}
   </header>
 
   <main id="main" class="adm-wrap">
     {% block content %}{% endblock %}
   </main>
 
+  {% if cart_count %}
+    <a class="cart-bar" href="/staff/cart" aria-label="View cart">
+      <span class="cart-bar-count">{{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span>
+      <span class="cart-bar-total">{{ cart_total_cents | money }}</span>
+      <span class="cart-bar-btn">View cart</span>
+    </a>
+  {% endif %}
+
+  <div class="loc-modal" data-loc-modal hidden>
+    <div class="loc-dialog" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+      <div class="loc-head">
+        <h2 id="loc-title">Select your location</h2>
+        <button type="button" class="loc-close" data-loc-close aria-label="Close">&times;</button>
+      </div>
+      <div class="loc-map" data-loc-map></div>
+      <p class="loc-hint" data-loc-hint>Click on the map to choose your place.</p>
+      <div class="loc-foot">
+        <a class="loc-gmaps" data-loc-gmaps href="#" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+        <span class="loc-spacer"></span>
+        <button type="button" class="adm-btn" data-loc-cancel>Cancel</button>
+        <button type="button" class="adm-btn primary" data-loc-save disabled>Use this place</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="{{ url_for('static', path='js/location.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/favorites.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/cart.js') }}" defer></script>
   <script>
     (function () {
       var btn = document.getElementById("staffTheme");

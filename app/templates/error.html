@@ -1,5 +1,9 @@
-{% extends "base.html" %}
+{% extends "staff_base.html" %}
 {% block title %}{{ code }} {{ title }} &middot; Smart Food Ordering{% endblock %}
+{% block role_label %}Staff workspace{% endblock %}
+{% block nav_label %}Staff workspace{% endblock %}
+{% block nav %}{% include "_shop_nav.html" %}{% endblock %}
+{% block topbar_tools %}{% include "_staff_tools.html" %}{% endblock %}
 
 {% block content %}
 <section class="detail error-page">

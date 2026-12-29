@@ -72,7 +72,7 @@ need to be meaningful.
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
 | `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
-| `app/templates/` + `style.css` | - | 15 page templates plus base layout and CSRF partial; the admin template and `admin_item.html` use the storefront-matched `admin.css` |
+| `app/templates/` + `admin.css` | - | 15 page templates extending `staff_base.html`, with `_shop_nav.html`, `_staff_tools.html` and `_csrf.html` partials; one storefront-matched `admin.css` stylesheet for every staff and ordering page |
 | `app/storefront/` | - | public storefront served at `/`, loading the database catalogue through `/api/storefront/catalogue`, with its own CSS, JS and images; login and payment-screenshot upload call the backend APIs |
 
 The interface the requirements describe, on the current app:
