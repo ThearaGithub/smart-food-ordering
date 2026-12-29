@@ -221,13 +221,13 @@ def main() -> int:
          "PROJECT PRACTICUM I · GROUP 06", size=14, color=ACCENT, bold=True)
     text(s, Inches(0.9), Inches(2.5), Inches(10.3), Inches(1.4),
          "Smart Food Ordering System", size=46, color=WHITE, bold=True)
-    picture(s, LOGO, Inches(11.55), Inches(2.3), Inches(1.15), Inches(1.15))
-    text(s, Inches(0.9), Inches(3.7), Inches(11), Inches(1.0),
+    picture(s, LOGO, Inches(10.35), Inches(4.45), Inches(2.35), Inches(2.35))
+    text(s, Inches(0.9), Inches(3.7), Inches(9.3), Inches(1.0),
          ["Personalised recommendation and a calorie counter, in one ordering flow",
           "DSE Year 3, Semester 1 · Royal University of Phnom Penh"], size=18, color=WARM)
-    text(s, Inches(0.9), Inches(5.1), Inches(11), Inches(0.4),
+    text(s, Inches(0.9), Inches(5.1), Inches(9.2), Inches(0.4),
          MEMBERS, size=14, color=WARM)
-    text(s, Inches(0.9), Inches(5.6), Inches(11), Inches(0.4),
+    text(s, Inches(0.9), Inches(5.6), Inches(9.2), Inches(0.4),
          "Live: smart-food-ordering-uat.onrender.com", size=15, color=ACCENT, bold=True)
 
     # 2 - the problem
@@ -266,18 +266,18 @@ def main() -> int:
     # 4 - what it does
     s = slide(prs)
     header(s, "What the system does", "THE PRODUCT")
-    text(s, Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.8), [
-        (16, "Public storefront at /: 14 stores, 80 dishes, 20 category shortcuts, search and calories"),
-        (16, "Database-backed catalogue; light theme by default, dark mode saved"),
-        (16, "New tab right of Free Delivery shows seeded and admin-added New dishes"),
-        (16, "The backend keeps 16 Cambodian dishes for the admin, owner and delivery dashboards"),
-        (16, "Login by username/email + password, with admin/owner/delivery roles"),
-        (16, "Checkout marks required fields with a red *, uploads the screenshot and saves the order"),
-        (16, "Cart: Recommended for you with reasons, calorie goal, order history; orders saved to the database"),
-        (16, "Admin matches the storefront and adds, edits, hides and deletes dishes plus charts"),
-        (16, "Owner moves orders to preparing or delivering; delivery marks them arrived"),
-    ])
-    picture(s, SHOTS / "product-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
+    text(s, Inches(0.9), Inches(1.8), Inches(6.0), Inches(4.9), [
+        (14, "Public storefront at /: 14 stores, 80 dishes, 20 category shortcuts, search and calories"),
+        (14, "Database-backed catalogue; light theme default, dark mode saved"),
+        (14, "New tab right of Free Delivery shows seeded and admin-added New dishes"),
+        (14, "Backend keeps 16 Cambodian dishes for admin, owner and delivery dashboards"),
+        (14, "Login by username/email + password, with admin/owner/delivery roles"),
+        (14, "Checkout: red * marks required fields, uploads the screenshot, saves the order"),
+        (14, "Cart: Recommended for you with reasons, calorie goal, order history"),
+        (14, "Admin: adds, edits, hides and deletes dishes, plus order and revenue charts"),
+        (14, "Owner sets preparing or delivering; delivery marks orders arrived"),
+    ], space_after=4, line=1.1)
+    picture(s, SHOTS / "product-detail.png", Inches(7.15), Inches(1.9), Inches(5.25), Inches(4.4))
 
     # 5 - storefront store page
     s = slide(prs)
@@ -372,14 +372,14 @@ def main() -> int:
         ["order_items", "lines, with price and kcal snapshot", "(order_id, item_id)"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.0), Inches(7.6), Inches(1.9)], size=13)
-    text(s, Inches(0.9), Inches(3.9), Inches(11.4), Inches(2.4), [
+    text(s, Inches(0.9), Inches(4.3), Inches(11.4), Inches(2.4), [
         (15, "Nine tables in all; also restaurants, favorites, reviews and auth_events"),
-        (16, "Seed: 8 shop restaurants, 16 dishes; 14 storefront stores, 80 dishes, 3 New"),
-        (16, "Integers for money and calories - no float disagreement, ever"),
-        (16, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
-        (16, "Additive columns keep storefront and shop rows on the same tables"),
+        (15, "Seed: 8 shop restaurants, 16 dishes; 14 storefront stores, 80 dishes, 3 New"),
+        (15, "Integers for money and calories - no float disagreement, ever"),
+        (15, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
+        (15, "Additive columns keep storefront and shop rows on the same tables"),
         (15, "Schema changes are additive (ALTER + backfill) so an existing database still boots"),
-    ])
+    ], space_after=4, line=1.1)
 
     # 12 - testing
     s = slide(prs)
