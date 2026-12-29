@@ -16,8 +16,8 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | Document | Functional Requirements |
 | Group | DSE Year 3, Semester 1 - Group 06 |
 | Author | Khon Sotheara (Group 06) |
-| Date | 28 December 2026 |
-| Version | 1.3.0 |
+| Date | 29 December 2026 |
+| Version | 1.5.0 |
 
 ## Version history
 
@@ -33,6 +33,7 @@ the two signature lines in the authorisation memorandum, which are signed on pap
 | 1.2.3 | Group 06 | 2026-12-27 | Added FR-43 to FR-45: restaurant owner profile, add a dish and edit an own dish | Group 06 |
 | 1.3.0 | Group 06 | 2026-12-28 | Replaced SMS login and reset with username or email and password only; added the demo payment QR; renamed the order statuses to Order placed, Preparing, Delivering and Arrived | Group 06 |
 | 1.4.0 | Group 06 | 2026-12-29 | Removed the Pay now video link; added required-field stars and required payment screenshot upload to the public storefront checkout; made the storefront the only public site and matched the admin dashboard to it | Group 06 |
+| 1.5.0 | Group 06 | 2026-12-29 | Added the database-backed 14-store/80-dish storefront catalogue, the New tab right of Free Delivery, light theme by default, a styled payment upload box, admin dish add/edit/delete and dashboard charts | Group 06 |
 
 ## Authorisation memorandum
 
@@ -84,7 +85,8 @@ keeps each customer's order history attached to the person instead of a browser.
 
 ### 2.1 Assumptions and constraints
 
-- The menu is small and curated (16 dishes in this release); it is not an
+- The backend ordering menu is small and curated (16 dishes in this release);
+  the public storefront seed adds 14 stores and 80 dishes in the same database; it is not an
   open marketplace.
 - Customers log in with a username or email and a password, with no
   verification step; browsing stays anonymous, while the cart, checkout and

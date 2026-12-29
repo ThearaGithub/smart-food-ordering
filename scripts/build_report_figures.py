@@ -79,9 +79,9 @@ def main():
     box(d, (70, 320, 470, 470), "Signed session cookie",
         ["item ids and quantities only", "no prices, no calories"])
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
-        ["40 routes · storefront / · backend /shop", "totals recomputed at checkout"])
+        ["46 routes · storefront / · backend /shop", "totals recomputed at checkout"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
-        ["14 pages + base + style.css", "admin.css + admin dashboard"])
+        ["15 pages + base + style.css", "admin.css + admin dashboard"])
 
     # tier 3
     box(d, (70, 560, 470, 700), "/health",
@@ -91,7 +91,7 @@ def main():
     box(d, (900, 560, 1240, 700), "app/recommend.py",
         ["3 signals, weights 3/2/1,", "max() → one reason"])
     box(d, (1330, 560, 1730, 700), "CI - pytest",
-        ["169 tests, 95% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
+        ["177 tests, 94% coverage,", "gate at 80% before merge"], fill=(240, 246, 240))
 
     # tier 4
     box(d, (70, 800, 470, 950), "Scheduled probe",

@@ -59,7 +59,7 @@ codebase for three stages).
 
 ## Appendix B - HTTP surface
 
-40 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
+46 application routes, plus four static mounts (`/static`, `/assets`, `/css`, `/js`)
 and FastAPI's documentation routes.
 
 | Method and path | Purpose |
@@ -67,6 +67,7 @@ and FastAPI's documentation routes.
 | `GET /` | public storefront served from `app/storefront/` |
 | `POST /api/login` | storefront JSON login; returns the account role and starts the backend session |
 | `POST /api/payment-screenshots` | upload the required checkout payment screenshot (JPG/PNG/WEBP, max 5 MB) |
+| `GET /api/storefront/catalogue` | seeded storefront catalogue (14 stores, 80 dishes) for the public home page |
 | `GET /menu` | redirect to `/#/home` (old menu address) |
 | `GET /shop` | backend ordering menu, search, category filter, sort, recommendations |
 | `GET /items/{item_id}` | item detail with reviews and recommendations |
@@ -89,9 +90,15 @@ and FastAPI's documentation routes.
 | `GET /reset` | set or reset a password |
 | `POST /reset` | save the new password |
 | `POST /logout` | log out |
-| `GET /admin` | recent orders and status control |
+| `GET /admin` | KPIs, charts, recent orders, menu management and review moderation |
 | `POST /admin/orders/{order_id}/status` | set an order status |
 | `POST /admin/items/{item_id}/availability` | hide or show a dish |
+| `GET /admin/items/new` | add-dish form for a shop or storefront dish |
+| `POST /admin/items/new` | create a dish; storefront dishes can be marked New |
+| `GET /admin/items/{item_id}/edit` | edit-dish form |
+| `POST /admin/items/{item_id}/edit` | save dish changes |
+| `POST /admin/items/{item_id}/delete` | delete a dish; with order history it is hidden instead |
+| `POST /admin/reviews/{review_id}/delete` | remove a review and refresh the dish rating |
 | `GET /owner` | restaurant owner page: own dishes, orders and profile |
 | `POST /owner/profile` | edit the owner's restaurant profile |
 | `GET /owner/items/new` | new dish form |
@@ -117,6 +124,6 @@ and FastAPI's documentation routes.
 | Performance measurement | `docs/performance.md` |
 | Environments | `docs/environments.md` |
 | Usability instrument | `docs/usability/` |
-| Demo script | `docs/demo-script.md` |
+| Presentation scripts | `docs/presentation_scripts.md` |
 | Slides | `docs/slides/Group06_Smart_Food_Ordering.pptx` |
 | Dish photo credits | `app/static/img/dishes/CREDITS.md` |

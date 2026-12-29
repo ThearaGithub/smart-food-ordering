@@ -22,7 +22,12 @@ Entrypoints:
 - `app/db.py`: schema, seed, all SQL, the category cache, `_migrate()`, the
   PBKDF2 password helpers (`hash_password` / `verify_password`), favorites and
   the auth-event throttle helpers, and the `ensure_restaurants` / `ensure_staff`
-  demo-row helpers. `connect()` returns SQLite by default, or a `PgConnection`
+  demo-row helpers. `ensure_storefront_catalogue()` seeds the committed
+  `app/storefront_catalogue.json` (14 stores, 80 dishes) as `source='storefront'`
+  rows alongside the `source='shop'` seed (8 restaurants, 16 dishes); the shop
+  menu queries filter to `source='shop'`. `add_item_admin`, `update_item_admin`,
+  `delete_item`, `admin_restaurants`, `admin_revenue_days` back the admin CRUD
+  and charts. `connect()` returns SQLite by default, or a `PgConnection`
   wrapper around psycopg when `DATABASE_URL` is set; both run the same SQL. (`ensure_restaurants` seeds only when the `restaurants` table
   is empty, so a renamed restaurant is not re-created on restart).
 - `app/recommend.py`: co-occurrence, history tags, popularity fallback. No web imports.
@@ -30,16 +35,18 @@ Entrypoints:
   lower-case; a phone number is still a valid username) and `normalize_phone` for
   delivery phone numbers. There is no SMS or email verification.
 - `app/config.py`: the only place environment variables are read.
-- `app/templates/`, `app/static/style.css`: 14 page templates plus `base.html` and
-  the `_csrf.html` partial, one stylesheet. `owner.html` is the restaurant owner
-  page, `owner_item.html` the owner dish add/edit form (FR-43 to FR-45), and
-  `delivery.html` the delivery page (FR-42). `login.html` is one form:
+- `app/templates/`, `app/static/style.css`: 15 page templates plus `base.html` and
+  the `_csrf.html` partial, one stylesheet. `admin_item.html` is the admin dish
+  add/edit form; `owner.html` is the restaurant owner page, `owner_item.html` the
+  owner dish add/edit form (FR-43 to FR-45), and `delivery.html` the delivery
+  page (FR-42). `login.html` is one form:
   username or email and password (a new identifier creates the account at once).
   `reset.html` sets or replaces a password with no code. `_csrf.html` is the
   hidden token included in every POST form. `payment.html` is the payment and
-  delivery page, with the demo QR (`static/img/pay-qr.png`) and the Pay now link
-  that both open a sample video (`main.DEMO_PAY_URL`), `error.html` the
-  styled 400/403/404/409 page, `favorites.html` the favorites list.
+  delivery page with the demo QR (`static/img/pay-qr.png`); the public storefront
+  checkout has the styled payment-screenshot upload box and no Pay now video
+  link. `error.html` is the styled 400/403/404/409 page, `favorites.html` the
+  favorites list.
 - `app/static/img/dishes/`: one 800x600 JPEG per seeded dish (~1.2 MB), path in
   `items.image`. Wikimedia Commons photos fetched and cropped by
   `scripts/fetch_dish_photos.py` (needs Pillow, not a runtime dependency); licences
@@ -72,8 +79,8 @@ run.bat                              # Windows: create .venv, install, serve, op
 .venv\Scripts\Activate.ps1           # PowerShell;  source .venv/bin/activate on Linux
 python -m uvicorn app.main:app --reload --port 8000
 $env:FOOD_ENV="uat"; $env:SECRET_KEY="x"; python -m uvicorn app.main:app --port 8001
-python -m pytest                     # 163 tests, must stay green
-python -m pytest --cov=app           # 1170 statements, 58 missed, 95%; CI fails below 80%
+python -m pytest                     # 177 tests, must stay green
+python -m pytest --cov=app           # 1418 statements, 79 missed, 94%; CI fails below 80%
 python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
 python scripts/bench.py --url http://127.0.0.1:8000 --requests 100 --concurrency 10
 python scripts/monitor.py --url http://127.0.0.1:8000/health --retries 2 --retry-delay 20
@@ -85,7 +92,7 @@ Document generators, all needing packages that are **not** in `requirements.txt`
 ```bash
 pip install python-docx pillow python-pptx
 python scripts/build_report_figures.py   # docs/report/figures/architecture.png
-python scripts/build_report.py           # docs/report/Group06_Final_Report.docx (55 pages)
+python scripts/build_report.py           # docs/report/Group06_Final_Report.docx
 python scripts/build_slides.py           # docs/slides/Group06_Smart_Food_Ordering.pptx
 python scripts/build_requirements_docs.py # docs/requirements-fr.docx, docs/requirements-nfr.docx
 python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_forms.docx
@@ -234,8 +241,13 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   `ADMIN_USERNAME`/`ADMIN_PASSWORD` (default `admin` / `admin123`), so change the
   password in a real deployment. Passwords are PBKDF2 hashes in the `users` table.
   The admin dashboard shows totals (orders, revenue, calories sold, live menu items,
-  reviews), top dishes, recent orders, menu availability and review moderation
-  (`POST /admin/reviews/{id}/delete` recalculates the dish rating; 404 if missing).
+  reviews), three charts (orders by status, seven-day revenue, top dishes), recent
+  orders, review moderation (`POST /admin/reviews/{id}/delete` recalculates the
+  dish rating; 404 if missing), and a menu table covering shop and storefront
+  dishes. Admin dish CRUD is `GET/POST /admin/items/new`,
+  `GET/POST /admin/items/{item_id}/edit` and `POST /admin/items/{item_id}/delete`;
+  deleting a dish with order history sets `available=0` instead of deleting it.
+  The dashboard defaults to the light theme.
 - **Owner and delivery are roles, not extra screens.** `/owner` needs
   `role = 'owner'` and reads the restaurant linked by `restaurants.owner_user_id`;
   an owner acts only on its own dishes and on orders that contain one of those
@@ -285,9 +297,9 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
   both paths working when you change these routes.
 - **No real payment is taken.** `PAYMENT_METHODS` in `app/main.py` is the
   whitelist (ACLEDA, ABA KHQR, Wing, Bakong, Visa/Mastercard); an unknown method
-  is rejected. The payment page also shows a demo QR (`pay-qr.png`) and a Pay now
-  link that both open the `DEMO_PAY_URL` video in a new tab; only the Continue
-  button posts the order. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
+  is rejected. The payment page also shows a demo QR (`pay-qr.png`); only the
+  Continue button posts the order. The public storefront checkout requires a
+  payment screenshot and has no Pay now video link. `orders.payment_method` defaults to `'ACLEDA'` and gets an additive
   `ALTER TABLE` plus backfill in `db._migrate()`. Checkout also requires a
   delivery address and a valid phone (`orders.delivery_address`, `delivery_phone`,
   both additive in `_migrate()`).
@@ -311,42 +323,52 @@ python scripts/make_usability_forms.py   # docs/usability/forms/Group06_SUS_form
 A standalone, no-build static storefront (`index.html` + `css/styles.css` +
 `js/data.js` + `js/app.js`, hash routing). It is the main site: `GET /` returns
 its `index.html`, and `/assets`, `/css`, `/js` are mounted from
-`app/storefront/`. The
-graded FastAPI app (menu, cart, recommendation, calorie counter, accounts,
-orders, admin) lives under `/menu` and its other routes. Every menu link, form
-action and `next=` default points at `/menu`; the storefront header and footer
-link to `/menu` as "Smart Food app".
+`app/storefront/`. The old `/menu` route redirects to `/#/home`. The graded
+FastAPI app (menu, cart, recommendation, calorie counter, accounts, orders,
+admin) lives under `/shop`, `/admin`, `/owner`, `/delivery` and the API routes.
 
 - No npm and no build step. Open http://127.0.0.1:8000/ after starting the app.
-- Tests: menu assertions use `/menu`, and `test_menu.py` checks that `/` serves
-  the storefront. Any new menu link or redirect uses `/menu`, not `/`.
+- Tests: `test_menu.py` checks that `/` serves the storefront; backend menu
+  assertions use `/shop`; `test_roles.py` checks the `/menu` redirect;
+  `tests/test_admin_catalogue.py` covers the storefront catalogue, the New tab,
+  admin dish CRUD, light default and charts. Any new backend menu link uses
+  `/shop`, not `/`.
 - The brand in the UI is Smart Food only. Do not add the reference app name or
   links to the storefront.
-- Header and footer use the Smart Food logo `assets/img/logo.png` (copied from
-  the old app's `static/img/logo.png`); no reference-app branding remains. The
-  checkout payment panel shows `assets/img/pay-qr.png` and a Pay now link that
-  both open the rickroll video, and the real "Continue and place order" button.
-  Order ids start with `SF` and statuses are Preparing, Delivering and Arrived.
-- Home feed content: `BANNERS` (3 banner cards), `CATEGORY_SHORTCUTS` (20
-  category icons), `BRANDS` (6 brand logos), `LIVE_RAIL` ("Lunch Must-Haves", 15
-  dishes in the `siem-reap-chicken-rice` store). Images are in
-  `assets/img/feed/`. The old promo tiles were removed. Stores carry `cats` for category search and may set
-  `groups` (custom menu sections) and `deal` (Mega deal badge).
+- Header and footer use the Smart Food logo `assets/img/logo.png`; no
+  reference-app branding remains. The storefront checkout shows
+  `assets/img/pay-qr.png`, a styled payment-screenshot upload box (preview, file
+  name, hidden file input) and the real "Continue and place order" button; there
+  is no Pay now video link. Order ids start with `SF` and statuses are Preparing,
+  Delivering and Arrived.
+- Catalogue: `app/storefront_catalogue.json` holds 14 stores and 80 dishes plus
+  banners, 20 category shortcuts, brands, the "Lunch Must-Haves" rail, reviews,
+  payments, promos and regions. `db.ensure_storefront_catalogue()` seeds it into
+  the database as `source='storefront'` rows, and `GET /api/storefront/catalogue`
+  returns it at boot; the storefront replaces its `STORES` array in place and
+  re-renders. `js/data.js` stays as the static fallback. Images in
+  `assets/img/feed/` are demo assets.
+- Home tabs: Recommend / Brand / New Store / Free Delivery / New. The New tab,
+  right of Free Delivery, shows seeded new dishes (`hp-01`, `jp-01`, `fr-01`) and
+  any storefront dish an admin marks New. Stores carry `cats` and may set
+  `groups` and `deal`.
 - Its state key is `smart-food-storefront-v1`; money is integer cents, KHR is
   display only at 4075, promo codes `SAVE5` / `FREESHIP`.
 - Calorie counter: every dish shows kcal, the dish page shows kcal per serving and
   for the quantity, the cart has a Calorie counter card with a daily goal
   (500-6000, presets 1500/2000/2500) and a meal tip, and orders store
   `totalCalories` and `calorieGoal`. Non-food items show "Non-food".
-- Dark mode: the moon/sun button in the top bar toggles `data-theme="dark"` on
-  `<html>` and saves `state.theme`; an inline script in `index.html` applies the
-  saved choice before first paint. With no saved choice, `prefers-color-scheme`
-  decides.
+- Theme: light by default. The moon/sun button toggles `data-theme="dark"` and
+  saves `state.theme`; the inline script in `index.html` and `effectiveTheme()`
+  only use dark when the saved choice is dark.
 - A fixed `.fab-stack` at the bottom right holds a Home button (`#/home`) and a
   Back-to-top button that appears after 320 px of scroll. Motion (`riseIn`,
   `popIn`, `sheetUp`, `floaty`) is disabled under `prefers-reduced-motion`.
-- `app/storefront/docs/*.png` are its README screenshots; re-capture after UI
-  changes.
+- Admin management: `/admin` lists shop and storefront dishes; add/edit selects
+  from `dish_images`, and storefront dishes expose `is_new` and `available`.
+  Storefront dishes appear in `/api/storefront/catalogue` and the store grid.
+- `app/storefront/docs/*.png` are its README screenshots; re-capture from the
+  current app after UI changes.
 
 ## Git
 
@@ -370,13 +392,13 @@ link to `/menu` as "Smart Food app".
 Delivered: FR-01...FR-45 with tests, NFR-01...NFR-10 with evidence, CI plus coverage
 gate, ERD, traceability, Dev/UAT/PROD configuration, `/health` with probe and webhook
 path, NFR-01 measurements, SUS instrument and scorer, report Chapters 1-6 plus a
-generated 55-page DOCX in the RUPP layout, a 15-slide deck with timed speaker notes,
+generated DOCX in the RUPP layout, a 16-slide deck with timed speaker notes,
 printable usability forms, deploy runbook, acceptance test.
 
 Also built after the requirements baseline: username/email accounts with password
 login, an admin-only admin screen, and the menu Filters rail (sort by relevance / fastest
 delivery / distance / top rated, plus cuisines) as FR-20 to FR-23; the payment
-page with its demo QR and Pay now link, styled error pages, top bar location
+page with its demo QR, styled error pages, top bar location
 picker, dish favorites, demo amount sold and the scrollable restaurant bar as
 FR-24 to FR-29; password reset, account favorites, order again, delivery details,
 and order privacy plus CSRF and rate-limit hardening as FR-30 to FR-34; a demo

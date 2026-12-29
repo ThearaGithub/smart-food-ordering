@@ -972,3 +972,62 @@ body { transition: background .25s ease, color .25s ease; }
 .qr-pay strong { display: block; font-size: 14px; color: var(--ink-strong); }
 .qr-pay p { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
 .qr-pay .btn { display: inline-flex; }
+
+/* ---------- New section: dishes added or featured by the admin ---------- */
+.dish-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  padding: 6px 0 4px;
+}
+.new-dish-card {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 8px; text-decoration: none; color: var(--ink-strong);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.new-dish-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+.new-dish-img { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.new-dish-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.new-flag {
+  position: absolute; top: 6px; left: 6px; font-style: normal; font-size: 10px;
+  font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: var(--red); color: #fff; border-radius: 999px; padding: 2px 8px;
+}
+.new-dish-card strong { font-size: 13px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.new-dish-card small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.new-dish-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 2px; }
+.new-dish-meta b { color: var(--red); font-size: 13px; }
+.new-dish-meta span { font-size: 10px; color: var(--muted); }
+@media (min-width: 700px) { .dish-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+@media (prefers-reduced-motion: reduce) { .new-dish-card { transition: none; } }
+
+/* ---------- Checkout payment screenshot upload ---------- */
+.upload-field { position: relative; }
+.field .upload-input, .upload-input {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0;
+}
+.field .upload-box {
+  display: flex; align-items: center; gap: 12px; width: 100%; cursor: pointer;
+  border: 1.5px dashed var(--line); border-radius: 14px; padding: 14px;
+  background: var(--surface-2); color: var(--ink-2); margin-top: 4px;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.field .upload-box:hover { border-color: var(--red); background: var(--red-soft); }
+.upload-input:focus-visible + .upload-box { outline: 2px solid var(--red); outline-offset: 2px; }
+.upload-icon {
+  flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid;
+  place-items: center; background: var(--red-soft); color: var(--red);
+}
+.upload-icon .ico { width: 20px; height: 20px; }
+.upload-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; text-align: left; }
+.upload-copy strong { font-size: 13px; font-weight: 700; color: var(--ink-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-copy small { font-size: 11px; font-weight: 500; color: var(--muted); line-height: 1.35; }
+.upload-cta {
+  flex: none; font-size: 12px; font-weight: 700; color: var(--red);
+  border: 1px solid var(--red); border-radius: 999px; padding: 6px 12px; background: var(--card);
+}
+.upload-preview {
+  display: block; max-width: 100%; max-height: 220px; margin-top: .6rem;
+  border-radius: 12px; border: 1px solid var(--line); object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) { .field .upload-box { transition: none; } }

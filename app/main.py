@@ -263,7 +263,9 @@ def health():
     """Liveness and readiness probe used by the host and by scripts/monitor.py."""
     try:
         with db.session() as conn:
-            items = conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"]
+            items = conn.execute(
+                "SELECT COUNT(*) AS n FROM items WHERE source = 'shop'"
+            ).fetchone()["n"]
     except db.DB_ERRORS as exc:
         logger.error("health check failed: %s", exc)
         return JSONResponse(
@@ -589,6 +591,14 @@ async def upload_payment_screenshot(file: UploadFile):
     name = f"{secrets.token_hex(12)}{ext}"
     (UPLOADS_DIR / name).write_bytes(data)
     return JSONResponse({"url": f"/static/img/payments/{name}"})
+
+
+@app.get("/api/storefront/catalogue")
+def api_storefront_catalogue():
+    """Stores and dishes for the public storefront, read from the database."""
+    with db.session() as conn:
+        stores = db.storefront_catalogue(conn)
+    return JSONResponse({"stores": stores})
 
 
 @app.get("/shop")
@@ -1035,14 +1045,44 @@ def order_reorder(
 
 
 @app.get("/admin")
-def admin(request: Request):
+def admin(request: Request, error: str = ""):
     require_admin(request)
     with db.session() as conn:
         rows = db.recent_orders(conn, limit=25)
-        items = conn.execute("SELECT * FROM items ORDER BY name").fetchall()
+        items = conn.execute(
+            "SELECT i.*, r.name AS store_name, r.source AS store_source"
+            " FROM items i LEFT JOIN restaurants r ON r.id = i.restaurant_id"
+            " ORDER BY i.id"
+        ).fetchall()
         summary = db.admin_summary(conn)
         top_items = db.admin_top_items(conn)
         reviews = db.admin_reviews(conn)
+        revenue_days = db.admin_revenue_days(conn)
+    status_rows = []
+    total_orders = summary["orders"] or 0
+    for step in db.ORDER_STATUSES:
+        count = int(summary["statuses"].get(step, 0))
+        status_rows.append({
+            "key": step,
+            "label": db.STATUS_LABELS.get(step, step),
+            "count": count,
+            "percent": round(count / total_orders * 100) if total_orders else 0,
+        })
+    top_max = max((int(row["quantity"] or 0) for row in top_items), default=0)
+    top_chart = [
+        {
+            "name": row["name"],
+            "quantity": int(row["quantity"] or 0),
+            "revenue_cents": int(row["revenue_cents"] or 0),
+            "percent": round(int(row["quantity"] or 0) / top_max * 100) if top_max else 0,
+        }
+        for row in top_items
+    ]
+    admin_error = ""
+    if error == "history":
+        admin_error = "That dish has order history, so it was hidden instead of deleted."
+    elif error == "missing":
+        admin_error = "That dish was not found."
     return page(
         request,
         "admin.html",
@@ -1052,7 +1092,231 @@ def admin(request: Request):
         summary=summary,
         top_items=top_items,
         reviews=reviews,
+        revenue_days=revenue_days,
+        status_rows=status_rows,
+        top_chart=top_chart,
+        admin_error=admin_error,
     )
+
+
+def admin_item_values(item: db.Row | None, conn) -> dict[str, str]:
+    if item is None:
+        stores = db.admin_restaurants(conn)
+        default_store = next(
+            (s for s in stores if s["source"] == "storefront"), stores[0] if stores else None
+        )
+        return {
+            "name": "",
+            "description": "",
+            "category": "",
+            "price": "",
+            "calories": "",
+            "tags": "",
+            "image": "/static/img/dishes/grilled-chicken-rice.jpg",
+            "delivery_mins": "20",
+            "distance_km": "1.0",
+            "restaurant_id": str(default_store["id"]) if default_store else "",
+            "is_new": "1",
+            "available": "1",
+        }
+    return {
+        "name": item["name"],
+        "description": item["description"],
+        "category": item["category"],
+        "price": f"{item['price_cents'] / 100:.2f}",
+        "calories": str(item["calories"]),
+        "tags": item["tags"],
+        "image": item["image"],
+        "delivery_mins": str(item["delivery_mins"]),
+        "distance_km": km_text(item["distance_m"]),
+        "restaurant_id": str(item["restaurant_id"] or ""),
+        "is_new": "1" if item["is_new"] else "",
+        "available": "1" if item["available"] else "",
+    }
+
+
+def render_admin_item(
+    request: Request,
+    item: db.Row | None,
+    values: dict[str, str],
+    error: str = "",
+):
+    require_admin(request)
+    with db.session() as conn:
+        restaurants = db.admin_restaurants(conn)
+        categories = db.categories()
+    return page(
+        request,
+        "admin_item.html",
+        item=item,
+        values=values,
+        error=error,
+        images=dish_images(values.get("image", "")),
+        restaurants=restaurants,
+        categories=categories,
+        action=f"/admin/items/{item['id']}/edit" if item else "/admin/items/new",
+    )
+
+
+def clean_admin_item(
+    values: dict[str, str], existing_image: str = ""
+) -> tuple[dict[str, object] | None, str]:
+    clean, error = clean_item_form(values, existing_image)
+    if clean is None:
+        return None, error
+    try:
+        restaurant_id = int(values.get("restaurant_id", ""))
+    except (TypeError, ValueError):
+        return None, "Choose a store for the dish."
+    clean["is_new"] = values.get("is_new") == "1"
+    clean["available"] = values.get("available") == "1"
+    return {**clean, "restaurant_id": restaurant_id}, ""
+
+
+def admin_item_form_values(
+    name: str,
+    description: str,
+    category: str,
+    price: str,
+    calories: str,
+    tags: str,
+    image: str,
+    delivery_mins: str,
+    distance_km: str,
+    restaurant_id: str,
+    is_new: str,
+    available: str,
+) -> dict[str, str]:
+    return {
+        "name": name,
+        "description": description,
+        "category": category,
+        "price": price,
+        "calories": calories,
+        "tags": tags,
+        "image": image,
+        "delivery_mins": delivery_mins,
+        "distance_km": distance_km,
+        "restaurant_id": restaurant_id,
+        "is_new": is_new,
+        "available": available,
+    }
+
+
+@app.get("/admin/items/new")
+def admin_item_new(request: Request):
+    require_admin(request)
+    with db.session() as conn:
+        item = None
+        values = admin_item_values(None, conn)
+    return render_admin_item(request, item, values)
+
+
+@app.post("/admin/items/new")
+def admin_item_create(
+    request: Request,
+    name: str = Form(""),
+    description: str = Form(""),
+    category: str = Form(""),
+    price: str = Form(""),
+    calories: str = Form(""),
+    tags: str = Form(""),
+    image: str = Form(""),
+    delivery_mins: str = Form(""),
+    distance_km: str = Form(""),
+    restaurant_id: str = Form(""),
+    is_new: str = Form(""),
+    available: str = Form(""),
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_admin(request)
+    values = admin_item_form_values(
+        name, description, category, price, calories, tags, image,
+        delivery_mins, distance_km, restaurant_id, is_new, available,
+    )
+    clean, error = clean_admin_item(values)
+    if clean is not None:
+        with db.session() as conn:
+            if conn.execute(
+                "SELECT 1 FROM restaurants WHERE id = ?", (clean["restaurant_id"],)
+            ).fetchone() is None:
+                error = "Choose a store for the dish."
+            else:
+                db.add_item_admin(conn, **clean)
+    if error:
+        return render_admin_item(request, None, values, error)
+    return RedirectResponse("/admin#menu", status_code=303)
+
+
+@app.get("/admin/items/{item_id}/edit")
+def admin_item_edit(request: Request, item_id: int):
+    require_admin(request)
+    with db.session() as conn:
+        item = db.get_item(conn, item_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Dish not found")
+        values = admin_item_values(item, conn)
+    return render_admin_item(request, item, values)
+
+
+@app.post("/admin/items/{item_id}/edit")
+def admin_item_update(
+    request: Request,
+    item_id: int,
+    name: str = Form(""),
+    description: str = Form(""),
+    category: str = Form(""),
+    price: str = Form(""),
+    calories: str = Form(""),
+    tags: str = Form(""),
+    image: str = Form(""),
+    delivery_mins: str = Form(""),
+    distance_km: str = Form(""),
+    restaurant_id: str = Form(""),
+    is_new: str = Form(""),
+    available: str = Form(""),
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_admin(request)
+    values = admin_item_form_values(
+        name, description, category, price, calories, tags, image,
+        delivery_mins, distance_km, restaurant_id, is_new, available,
+    )
+    with db.session() as conn:
+        item = db.get_item(conn, item_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Dish not found")
+        clean, error = clean_admin_item(values, item["image"])
+        if clean is not None and conn.execute(
+            "SELECT 1 FROM restaurants WHERE id = ?", (clean["restaurant_id"],)
+        ).fetchone() is None:
+            error = "Choose a store for the dish."
+        if clean is not None and not error:
+            db.update_item_admin(conn, item_id, **clean)
+    if error:
+        return render_admin_item(request, item, values, error)
+    return RedirectResponse("/admin#menu", status_code=303)
+
+
+@app.post("/admin/items/{item_id}/delete")
+def admin_item_delete(
+    request: Request,
+    item_id: int,
+    csrf: str = Form("", alias="_csrf"),
+):
+    check_csrf(request, csrf)
+    require_admin(request)
+    with db.session() as conn:
+        ok, _message = db.delete_item(conn, item_id)
+    if not ok:
+        with db.session() as conn:
+            still_there = db.get_item(conn, item_id) is not None
+        return RedirectResponse(
+            "/admin?error=" + ("history" if still_there else "missing"), status_code=303
+        )
+    return RedirectResponse("/admin#menu", status_code=303)
 
 
 @app.post("/admin/orders/{order_id}/status")

@@ -8,7 +8,7 @@ that differs lives in `app/config.py`; routes never check the environment.
 | Who uses it | the group, on a laptop | reviewers and usability participants | (not released yet) |
 | `FOOD_ENV` | `dev` | `uat` | `prod` |
 | Database | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-dev.db` | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-uat.db` | Supabase PostgreSQL when `DATABASE_URL` is set, else `data/food-prod.db` |
-| Seed data | demo menu and 12 historical orders | same demo seed, disposable | **would** be real data; never seeded by hand |
+| Seed data | demo menu, 14-store/80-dish storefront catalogue and 12 historical orders | same demo seed, disposable | **would** be real data; never seeded by hand |
 | `SECRET_KEY` | fallback key is allowed | fallback key is allowed | **required** - startup fails without it |
 | Session cookie `Secure` | off | off (plain HTTP on the laptop) | on (`SESSION_HTTPS_ONLY=1`) |
 | `--reload` | on | off | off |

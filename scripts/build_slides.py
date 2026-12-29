@@ -21,51 +21,50 @@ from pptx.util import Emu, Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 OUT = ROOT / "docs" / "slides" / "Group06_Smart_Food_Ordering.pptx"
+LOGO = ROOT / "docs" / "logo.png"
 
 MEMBERS = "Khon Sotheara · Chea Sela · Khann Udomviak · Theng Sivcheng"
 
 # Timed speaker notes: 11 minutes of talk leaves 4 minutes of Q&A inside the
 # 15-minute slot the course requires.
 NOTES = {
-    1: (15, "Introduce the group and the one sentence claim: recommendation and "
-            "calories inside a single ordering flow, live on a URL."),
-    2: (50, "Three questions a paper menu cannot answer, then the two features the "
-            "course sheet fixes. Do not read the bullets; ask the room which of the "
-            "three they would struggle with."),
-    3: (45, "Eight objectives, say which five are demonstrated today and that the "
-            "eighth (SUS) is the one that needs people, which we return to at the end."),
-    4: (40, "Walk the flow once at speed: the public storefront at /, store page, "
-            "dish, cart, calories, checkout. No detail yet, just the shape. Say /menu "
-            "now redirects to the storefront and the backend shop stays at /shop."),
-    5: (35, "Point at the storefront page: cover, rating, categories, dish rows with "
-            "kcal. Say the menu is 16 Khmer dishes with prices and kcal stored as integers."),
-    6: (70, "The first graded feature: kcal per dish, order total, target comparison "
-            "in both directions, clamped 500-6000. Say the totals are recomputed at "
-            "checkout, so the cookie cannot forge them, and the storefront checkout "
-            "marks required fields with a red star and requires a payment screenshot."),
-    7: (75, "The second graded feature: three signals, weights 3/2/1, max not sum, "
-            "reason shown per suggestion. Explain why max: a sum cannot state one "
-            "reason. Mention the fallback chain."),
-    8: (50, "One process, one database (Supabase PostgreSQL, SQLite for tests), no build step. "
-            "The storefront is the public site, /menu redirects to it, and the backend app "
-            "serves /shop, /admin, /api/login and /api/payment-screenshots. Say why: a grader "
-            "can run it with one command. Point at the failure-path table."),
-    9: (35, "Nine tables, 3NF, and the one deliberate denormalisation (price snapshot "
-            "on order_items) with its reason."),
-    10: (65, "169 tests, 95% coverage, gate at 80% in CI, security tests for the "
-             "tampered cart and the forged cookie, environment tests for the three "
-             "stages."),
-    11: (45, "The measurement story: the first number was the harness, not the "
-             "server; p95 1.6 ms against a 200 ms target, and two real defects found "
-             "while measuring."),
-    12: (50, "Deployed on Render and accepted from outside by a script that places a "
-             "real order: 10/10. Say what the free tier costs us (ephemeral disk)."),
-    13: (40, "The honest slide: instrument, protocol and scorer are ready; eight "
-             "participants have not been run, so no SUS score is claimed."),
-    14: (35, "What is not done and the order we would do it in. End on the SUS run "
-             "as the next action, not a wish list."),
-    15: (15, "Stop talking. Invite questions, and offer the live URL to anyone who "
-             "wants to place an order during Q&A."),
+    1: (20, "Theara opens: group, two graded features, one ordering flow, live URL. "
+            "Hand over to Theara for the problem."),
+    2: (45, "Theara: three questions a paper menu cannot answer, then the two "
+            "features the course fixes. Do not read the bullets."),
+    3: (40, "Theara: eight objectives; 177 tests at 94 percent, the SUS objective "
+            "is the one that needs people and returns at the end."),
+    4: (40, "Theara: 14 stores, 80 dishes and 20 category shortcuts in the "
+            "database-backed storefront; light theme default; New tab right of Free "
+            "Delivery; 16-dish backend at /shop; admin dish CRUD and charts; styled "
+            "payment screenshot upload."),
+    5: (35, "Sivcheng: storefront store page, store details, dish rows with USD, KHR "
+            "and kcal, /menu redirects to /#/home, single column below 560 px."),
+    6: (50, "Sivcheng: checkout red stars and styled upload box; admin matches the "
+            "storefront and is light by default; three charts; add, edit, hide and "
+            "delete dishes; a New dish reaches the storefront New tab."),
+    7: (65, "Udomviak: first graded feature, kcal per dish, order total, two-way "
+            "target comparison, clamp 500-6000, totals recomputed at checkout."),
+    8: (65, "Udomviak: second graded feature, three signals 3/2/1, max not sum, one "
+            "reason per suggestion, explicit fallback chain."),
+    9: (45, "Sela: one process, 46 routes including catalogue JSON, login, upload "
+            "and admin CRUD, no build step, X-Response-Time-ms middleware and "
+            "category cache."),
+    10: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
+             "additive schema for the 14-store 80-dish storefront catalogue next to "
+             "the 8-restaurant 16-dish shop seed."),
+    11: (45, "Udomviak: 177 tests, 94 percent coverage, 1418 statements, 79 missed, "
+             "gate at 80 percent, new catalogue and admin CRUD tests, smoke 10/10."),
+    12: (45, "Sela: server-side p50 1.4 ms and p95 1.6 ms, concurrency 20 p95 65.3 ms, "
+             "two real defects fixed, measurement lesson."),
+    13: (45, "Sivcheng: Render deployment, /health and scheduled probe, smoke test "
+             "places a real order from outside, free-tier ephemeral disk limit."),
+    14: (35, "Theara: SUS instrument and protocol ready, eight sessions not run, so "
+             "no score is claimed."),
+    15: (40, "Theara: limits and ordered next steps; storefront localStorage still "
+             "holds cart and placed orders while /shop orders are in the database."),
+    16: (20, "Theara: thank the room, point at the URL and repository, invite "
+             "questions. Stop talking."),
 }
 
 INK = RGBColor(0x26, 0x19, 0x0F)
@@ -212,8 +211,9 @@ def main() -> int:
              lines, size=18, color=WHITE, bold=True, line=1.05)
     text(s, Inches(0.9), Inches(2.0), Inches(11.5), Inches(0.4),
          "PROJECT PRACTICUM I · GROUP 06", size=14, color=ACCENT, bold=True)
-    text(s, Inches(0.9), Inches(2.5), Inches(11.5), Inches(1.4),
+    text(s, Inches(0.9), Inches(2.5), Inches(10.3), Inches(1.4),
          "Smart Food Ordering System", size=46, color=WHITE, bold=True)
+    picture(s, LOGO, Inches(11.55), Inches(2.3), Inches(1.15), Inches(1.15))
     text(s, Inches(0.9), Inches(3.7), Inches(11), Inches(1.0),
          ["Personalised recommendation and a calorie counter, in one ordering flow",
           "DSE Year 3, Semester 1 · Royal University of Phnom Penh"], size=18, color=WARM)
@@ -248,7 +248,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "169 tests, 95%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "177 tests, 94%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "p50 1.4 ms / p95 1.6 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke 10/10"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -258,15 +258,16 @@ def main() -> int:
     # 4 - what it does
     s = slide(prs)
     header(s, "What the system does", "THE PRODUCT")
-    text(s, Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.6), [
-        (16, "Public storefront at /: 20 categories, stores, search, calorie counter"),
-        (16, "16 Cambodian dishes, 5 categories, photo and kcal on every card"),
+    text(s, Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.8), [
+        (16, "Public storefront at /: 14 stores, 80 dishes, 20 category shortcuts, search and calories"),
+        (16, "Database-backed catalogue; light theme by default, dark mode saved"),
+        (16, "New tab right of Free Delivery shows seeded and admin-added New dishes"),
+        (16, "Backend /shop keeps 16 Cambodian dishes in 5 categories with photos and kcal"),
         (16, "Login by username/email + password, with admin/owner/delivery roles"),
-        (16, "Checkout marks required fields with a red * and requires a screenshot upload"),
+        (16, "Checkout marks required fields with a red * and requires a styled screenshot upload"),
         (16, "Recommendations with a reason on every suggestion, cart and orders"),
-        (16, "Admin dashboard matches the storefront look, with dark mode"),
-        (16, "Owner, delivery, promo codes, reviews and order status in the backend at /shop"),
-        (16, "One command to run; no build step, no ORM"),
+        (16, "Admin matches the storefront and adds, edits, hides and deletes dishes plus charts"),
+        (16, "Owner, delivery, promo codes, reviews and order status at /shop"),
     ])
     picture(s, SHOTS / "product-detail.png", Inches(7.0), Inches(1.9), Inches(5.4), Inches(4.4))
 
@@ -287,9 +288,9 @@ def main() -> int:
     picture(s, SHOTS / "checkout-payment.png", Inches(0.9), Inches(1.8), Inches(5.6), Inches(4.3))
     picture(s, SHOTS / "admin-dashboard.png", Inches(6.8), Inches(1.8), Inches(5.6), Inches(4.3))
     text(s, Inches(0.9), Inches(6.2), Inches(5.6), Inches(0.5),
-         "Checkout: red * on required fields, required payment screenshot upload", size=12, color=MUTED)
+         "Checkout: red * on required fields, styled payment screenshot upload box", size=12, color=MUTED)
     text(s, Inches(6.8), Inches(6.2), Inches(5.6), Inches(0.5),
-         "Admin: storefront-matched styling, KPIs, status controls, Home to the storefront", size=12, color=MUTED)
+         "Admin: light default, charts, dish CRUD, status controls, Home to the storefront", size=12, color=MUTED)
 
     # 6 - calorie counter
     s = slide(prs)
@@ -327,11 +328,11 @@ def main() -> int:
     header(s, "One process, no build step", "ARCHITECTURE")
     text(s, Inches(0.9), Inches(1.7), Inches(6.2), Inches(4.6), [
         (16, "FastAPI + Jinja2, Supabase PostgreSQL (SQLite for tests), signed-cookie session"),
-        (16, "40 routes: storefront /, /menu redirect, backend /shop, admin, owner, delivery, /health"),
-        (16, "JSON APIs: /api/login returns role, /api/payment-screenshots stores uploads"),
+        (16, "46 routes: storefront /, /menu redirect, backend /shop, admin CRUD, owner, delivery, /health"),
+        (16, "JSON APIs: storefront catalogue, login role, payment-screenshot upload"),
         (16, "Middleware stamps X-Response-Time-ms - the number the benchmark reads"),
         (16, "Category list cached in-process, invalidated on write"),
-        (16, "JavaScript is progressive enhancement in the storefront and backend pages"),
+        (16, "Storefront catalogue JSON seeded into restaurants and items on first start"),
     ])
     text(s, Inches(7.4), Inches(1.7), Inches(5.0), Inches(4.6), [
         ("MODULES",),
@@ -350,31 +351,32 @@ def main() -> int:
         ["Table", "Holds", "Key"],
         ["users", "one account: username, PBKDF2 hash, role", "id"],
         ["customers", "ordering identity, matched to an account", "id"],
-        ["items", "name, category, price cents, kcal, tags, photo, availability", "id"],
+        ["items", "name, category, price cents, kcal, tags, photo, source, is_new", "id"],
         ["orders", "placed order with money and kcal totals", "id"],
         ["order_items", "lines, with price and kcal snapshot", "(order_id, item_id)"],
     ], Inches(0.9), Inches(1.7), Inches(11.5),
         [Inches(2.0), Inches(7.6), Inches(1.9)], size=13)
     text(s, Inches(0.9), Inches(3.9), Inches(11.4), Inches(2.4), [
         (15, "Nine tables in all; also restaurants, favorites, reviews and auth_events"),
+        (16, "Seed: 8 shop restaurants, 16 dishes; 14 storefront stores, 80 dishes, 3 New"),
         (16, "Integers for money and calories - no float disagreement, ever"),
         (16, "Order lines snapshot price and kcal so a later price change cannot rewrite history"),
-        (16, "1NF–3NF argued in docs/erd.md; items.tags is the one documented deviation"),
-        (16, "Schema changes are additive (ALTER + backfill) so an existing database still boots"),
+        (16, "Additive columns keep storefront and shop rows on the same tables"),
+        (15, "Schema changes are additive (ALTER + backfill) so an existing database still boots"),
     ])
 
     # 10 - testing
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("169 tests, 95% line coverage",),
-        (15, "1217 statements, 63 missed"),
+        ("177 tests, 94% line coverage",),
+        (15, "1418 statements, 79 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
-        (15, "config tests prove the three stages differ correctly"),
+        (15, "new tests cover the catalogue, admin dish CRUD and charts"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "169 tests run in CI on every push"),
+        (15, "177 tests run in CI on every push"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -389,8 +391,8 @@ def main() -> int:
     header(s, "Measured, not asserted", "NFR-01")
     table(s, [
         ["Endpoint (server time, ms)", "p50 c=1", "p95 c=1", "p95 c=20"],
-        ["/menu, 16 dishes", "1.4", "1.6", "65.3"],
-        ["/menu?q=spicy", "1.2", "1.7", "37.3"],
+        ["/shop, 16 dishes", "1.4", "1.6", "65.3"],
+        ["/shop?q=spicy", "1.2", "1.7", "37.3"],
         ["/items/{id} + recommendations", "1.2", "1.5", "44.2"],
         ["/login", "0.7", "1.0", "12.1"],
     ], Inches(0.9), Inches(1.7), Inches(9.4),
@@ -469,8 +471,9 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com/#/home",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 169 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 177 tests",
     ], size=18, color=WARM)
+    picture(s, LOGO, Inches(11.55), Inches(2.25), Inches(1.1), Inches(1.1))
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),
          "Group 06 · DSE Year 3, Semester 1 · Project Practicum I", size=12, color=ACCENT)
 

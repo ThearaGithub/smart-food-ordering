@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import secrets
 import sqlite3
 from collections.abc import Iterator
@@ -63,7 +64,10 @@ CREATE TABLE IF NOT EXISTS restaurants (
     rating_tenths INTEGER NOT NULL DEFAULT 45 CHECK (rating_tenths BETWEEN 0 AND 50),
     delivery_mins INTEGER NOT NULL DEFAULT 20 CHECK (delivery_mins > 0),
     distance_m    INTEGER NOT NULL DEFAULT 1000 CHECK (distance_m >= 0),
-    owner_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+    owner_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    slug          TEXT NOT NULL DEFAULT '',
+    source        TEXT NOT NULL DEFAULT 'shop',
+    meta_json     TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS items (
@@ -79,7 +83,15 @@ CREATE TABLE IF NOT EXISTS items (
     delivery_mins INTEGER NOT NULL DEFAULT 20 CHECK (delivery_mins > 0),
     distance_m    INTEGER NOT NULL DEFAULT 1000 CHECK (distance_m >= 0),
     available   INTEGER NOT NULL DEFAULT 1,
-    restaurant_id INTEGER REFERENCES restaurants(id)
+    restaurant_id INTEGER REFERENCES restaurants(id),
+    slug        TEXT NOT NULL DEFAULT '',
+    source      TEXT NOT NULL DEFAULT 'shop',
+    is_new      INTEGER NOT NULL DEFAULT 0,
+    original_price_cents INTEGER NOT NULL DEFAULT 0 CHECK (original_price_cents >= 0),
+    options_json TEXT NOT NULL DEFAULT '[]',
+    badge       TEXT NOT NULL DEFAULT '',
+    sold        INTEGER,
+    sort_order  INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -325,6 +337,7 @@ def init_db(force: bool = False) -> None:
         if conn.execute("SELECT COUNT(*) AS n FROM items").fetchone()["n"] == 0:
             _seed(conn)
         ensure_staff(conn)
+        ensure_storefront_catalogue(conn)
 
 
 def _migrate(conn: Connection) -> None:
@@ -387,6 +400,26 @@ def _migrate(conn: Connection) -> None:
         conn.execute(
             "ALTER TABLE items ADD COLUMN restaurant_id INTEGER REFERENCES restaurants(id)"
         )
+    for column, ddl in (
+        ("slug", "TEXT NOT NULL DEFAULT ''"),
+        ("source", "TEXT NOT NULL DEFAULT 'shop'"),
+        ("is_new", "INTEGER NOT NULL DEFAULT 0"),
+        ("original_price_cents", "INTEGER NOT NULL DEFAULT 0"),
+        ("options_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("badge", "TEXT NOT NULL DEFAULT ''"),
+        ("sold", "INTEGER"),
+        ("sort_order", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if column not in item_columns:
+            conn.execute(f"ALTER TABLE items ADD COLUMN {column} {ddl}")
+    restaurant_columns = _columns(conn, "restaurants")
+    for column, ddl in (
+        ("slug", "TEXT NOT NULL DEFAULT ''"),
+        ("source", "TEXT NOT NULL DEFAULT 'shop'"),
+        ("meta_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ):
+        if column not in restaurant_columns:
+            conn.execute(f"ALTER TABLE restaurants ADD COLUMN {column} {ddl}")
     ensure_restaurants(conn)
 
 
@@ -416,6 +449,158 @@ def ensure_restaurants(conn: Connection) -> None:
         " WHERE name = ? AND restaurant_id IS NULL",
         pairs,
     )
+
+
+STOREFRONT_CATALOGUE_FILE = Path(__file__).with_name("storefront_catalogue.json")
+#: A few storefront dishes marked "New" so the home page tab has content before
+#: an admin adds one. Any dish added in /admin with "Show in New" joins them.
+STOREFRONT_NEW_SLUGS = {"hp-01", "jp-01", "fr-01"}
+
+
+def load_storefront_catalogue() -> dict[str, Any]:
+    """Read the storefront seed catalogue (stores with their dishes)."""
+    return json.loads(STOREFRONT_CATALOGUE_FILE.read_text(encoding="utf-8"))
+
+
+def ensure_storefront_catalogue(conn: Connection) -> None:
+    """Put the whole storefront catalogue into the database once.
+
+    The storefront then reads stores and dishes from the database, so anything an
+    admin edits or adds in /admin is what visitors see. Existing rows are left
+    alone: this is a seed, not a reset.
+    """
+    if conn.execute(
+        "SELECT 1 FROM restaurants WHERE source = 'storefront' LIMIT 1"
+    ).fetchone() is None:
+        for store in load_storefront_catalogue().get("stores", []):
+            meta = {key: value for key, value in store.items() if key != "items"}
+            conn.execute(
+                "INSERT INTO restaurants (name, cuisine, image, rating_tenths,"
+                " delivery_mins, distance_m, slug, source, meta_json)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, 'storefront', ?)"
+                " ON CONFLICT(name) DO UPDATE SET slug = excluded.slug,"
+                " source = 'storefront', meta_json = excluded.meta_json",
+                (
+                    store["name"],
+                    store.get("tag", ""),
+                    store.get("cover", ""),
+                    max(0, min(50, round(float(store.get("rating", 4.5)) * 10))),
+                    max(1, int(store.get("minutes", 20))),
+                    max(0, round(float(store.get("km", 1)) * 1000)),
+                    store["id"],
+                    json.dumps(meta, ensure_ascii=False),
+                ),
+            )
+    store_rows = {
+        row["slug"]: row
+        for row in conn.execute(
+            "SELECT * FROM restaurants WHERE source = 'storefront'"
+        )
+    }
+    existing_slugs = {
+        row["slug"]
+        for row in conn.execute(
+            "SELECT slug FROM items WHERE source = 'storefront'"
+        )
+    }
+    if not store_rows or existing_slugs:
+        return
+    for store in load_storefront_catalogue().get("stores", []):
+        restaurant = store_rows.get(store["id"])
+        if restaurant is None:
+            continue
+        category = (store.get("cats") or ["Storefront"])[0]
+        for order, item in enumerate(store.get("items", [])):
+            conn.execute(
+                "INSERT INTO items (name, description, category, price_cents,"
+                " calories, tags, image, rating_tenths, delivery_mins, distance_m,"
+                " available, restaurant_id, slug, source, is_new,"
+                " original_price_cents, options_json, badge, sold, sort_order)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'storefront', ?, ?, ?, ?, ?, ?)",
+                (
+                    item["name"],
+                    item.get("desc", ""),
+                    category,
+                    int(item.get("price", 0)),
+                    max(0, int(item.get("calories", 0) or 0)),
+                    ",".join(store.get("cats") or [category]).lower(),
+                    item.get("img", ""),
+                    int(restaurant["rating_tenths"]),
+                    int(restaurant["delivery_mins"]),
+                    int(restaurant["distance_m"]),
+                    int(restaurant["id"]),
+                    item.get("id", ""),
+                    1 if item.get("id") in STOREFRONT_NEW_SLUGS else 0,
+                    int(item.get("original", 0) or 0),
+                    json.dumps(item.get("options") or []),
+                    item.get("badge", ""),
+                    item.get("sold"),
+                    order,
+                ),
+            )
+
+
+def storefront_catalogue(conn: Connection) -> list[dict[str, Any]]:
+    """Stores with their available dishes in the shape the storefront JS uses."""
+    stores = [
+        row
+        for row in conn.execute(
+            "SELECT * FROM restaurants WHERE source = 'storefront' ORDER BY id"
+        )
+    ]
+    items = conn.execute(
+        "SELECT * FROM items WHERE source = 'storefront' AND available = 1"
+        " ORDER BY restaurant_id, sort_order, id"
+    ).fetchall()
+    by_store: dict[int, list[dict[str, Any]]] = {}
+    for row in items:
+        try:
+            options = json.loads(row["options_json"] or "[]")
+        except (TypeError, ValueError):
+            options = []
+        by_store.setdefault(int(row["restaurant_id"]), []).append(
+            {
+                "id": row["slug"] or f"db-{row['id']}",
+                "dbId": int(row["id"]),
+                "name": row["name"],
+                "desc": row["description"],
+                "img": row["image"],
+                "price": int(row["price_cents"]),
+                "original": int(row["original_price_cents"] or 0),
+                "sold": row["sold"],
+                "calories": int(row["calories"]),
+                "badge": row["badge"] or "",
+                "options": options,
+                "isNew": bool(row["is_new"]),
+            }
+        )
+    out: list[dict[str, Any]] = []
+    for row in stores:
+        try:
+            meta = json.loads(row["meta_json"] or "{}")
+        except (TypeError, ValueError):
+            meta = {}
+        store = {
+            "id": row["slug"] or f"store-{row['id']}",
+            "name": row["name"],
+            "tag": row["cuisine"],
+            "cover": row["image"],
+            "logo": row["image"],
+            "rating": round(int(row["rating_tenths"]) / 10, 1),
+            "reviews": 0,
+            "km": round(int(row["distance_m"]) / 1000, 1),
+            "minutes": int(row["delivery_mins"]),
+            "fee": 0,
+            "promo": "",
+            "cats": [],
+            "coupons": [],
+        }
+        store.update({key: value for key, value in meta.items() if key != "id"})
+        store["id"] = row["slug"] or f"store-{row['id']}"
+        store["name"] = row["name"]
+        store["items"] = by_store.get(int(row["id"]), [])
+        out.append(store)
+    return out
 
 
 def _seed(conn: Connection) -> None:
@@ -785,7 +970,7 @@ SORTS = {
 def list_items(
     conn: Connection, *, search: str = "", category: str = "", sort: str = "relevance"
 ) -> list[Row]:
-    sql = "SELECT * FROM items WHERE available = 1"
+    sql = "SELECT * FROM items WHERE available = 1 AND source = 'shop'"
     params: list[object] = []
     if search:
         sql += (
@@ -834,7 +1019,8 @@ def categories(conn: Connection | None = None) -> list[str]:
 
 def _read_categories(conn: Connection) -> list[str]:
     rows = conn.execute(
-        "SELECT DISTINCT category FROM items WHERE available = 1 ORDER BY category"
+        "SELECT DISTINCT category FROM items WHERE available = 1 AND source = 'shop'"
+        " ORDER BY category"
     )
     return [row["category"] for row in rows]
 
@@ -975,6 +1161,37 @@ def admin_top_items(conn: Connection, limit: int = 6) -> list[Row]:
     ).fetchall()
 
 
+def admin_revenue_days(conn: Connection, days: int = 7) -> list[dict[str, Any]]:
+    """Revenue per calendar day for the last `days` days, oldest first.
+
+    Built in Python from the order rows so both SQLite and PostgreSQL return the
+    same buckets with the same labels.
+    """
+    today = datetime.now().date()
+    buckets = {
+        (today - timedelta(days=offset)).isoformat(): {
+            "date": (today - timedelta(days=offset)).isoformat(),
+            "label": (today - timedelta(days=offset)).strftime("%d %b"),
+            "revenue_cents": 0,
+            "orders": 0,
+        }
+        for offset in range(days - 1, -1, -1)
+    }
+    rows = conn.execute(
+        "SELECT created_at, total_cents FROM orders"
+    ).fetchall()
+    for row in rows:
+        key = str(row["created_at"])[:10]
+        if key in buckets:
+            buckets[key]["revenue_cents"] += int(row["total_cents"])
+            buckets[key]["orders"] += 1
+    result = [buckets[key] for key in sorted(buckets)]
+    top = max((day["revenue_cents"] for day in result), default=0)
+    for day in result:
+        day["percent"] = round(day["revenue_cents"] / top * 100) if top else 0
+    return result
+
+
 def admin_reviews(conn: Connection, limit: int = 12) -> list[Row]:
     """Newest reviews for moderation, with dish and reviewer names."""
     return conn.execute(
@@ -1007,7 +1224,144 @@ def delete_review(conn: Connection, review_id: int) -> bool:
 # --- restaurant profile and owner dishes (FR-43 to FR-45) ------------------
 
 def all_restaurants(conn: Connection) -> list[Row]:
-    return conn.execute("SELECT * FROM restaurants ORDER BY id").fetchall()
+    return conn.execute(
+        "SELECT * FROM restaurants WHERE source = 'shop' ORDER BY id"
+    ).fetchall()
+
+
+def admin_restaurants(conn: Connection) -> list[Row]:
+    """Every store an admin can put a dish in, storefront stores included."""
+    return conn.execute("SELECT * FROM restaurants ORDER BY source, id").fetchall()
+
+
+def add_item_admin(
+    conn: Connection,
+    restaurant_id: int,
+    name: str,
+    description: str,
+    category: str,
+    price_cents: int,
+    calories: int,
+    tags: str,
+    image: str,
+    delivery_mins: int,
+    distance_m: int,
+    *,
+    is_new: bool = True,
+    available: bool = True,
+    original_price_cents: int = 0,
+) -> int:
+    """Create a dish from the admin dashboard and flag it for the New section."""
+    restaurant = conn.execute(
+        "SELECT * FROM restaurants WHERE id = ?", (restaurant_id,)
+    ).fetchone()
+    if restaurant is None:
+        raise ValueError("store not found")
+    source = restaurant["source"]
+    slug = f"admin-{secrets.token_hex(4)}" if source == "storefront" else ""
+    options = "[]"
+    badge = "New" if is_new else ""
+    cur = conn.execute(
+        "INSERT INTO items (name, description, category, price_cents, calories, tags,"
+        " image, rating_tenths, delivery_mins, distance_m, available, restaurant_id,"
+        " slug, source, is_new, original_price_cents, options_json, badge, sold,"
+        " sort_order)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0)"
+        " RETURNING id",
+        (
+            name,
+            description,
+            category,
+            price_cents,
+            calories,
+            tags,
+            image,
+            delivery_mins,
+            distance_m,
+            1 if available else 0,
+            restaurant_id,
+            slug,
+            source,
+            1 if is_new else 0,
+            original_price_cents,
+            options,
+            badge,
+        ),
+    )
+    invalidate_menu_cache()
+    return int(cur.fetchone()["id"])
+
+
+def update_item_admin(
+    conn: Connection,
+    item_id: int,
+    restaurant_id: int,
+    name: str,
+    description: str,
+    category: str,
+    price_cents: int,
+    calories: int,
+    tags: str,
+    image: str,
+    delivery_mins: int,
+    distance_m: int,
+    *,
+    is_new: bool = True,
+    available: bool = True,
+) -> bool:
+    """Admin edit: may also move the dish to another store or the New section."""
+    restaurant = conn.execute(
+        "SELECT source FROM restaurants WHERE id = ?", (restaurant_id,)
+    ).fetchone()
+    if restaurant is None:
+        return False
+    cur = conn.execute(
+        "UPDATE items SET name = ?, description = ?, category = ?, price_cents = ?,"
+        " calories = ?, tags = ?, image = ?, delivery_mins = ?, distance_m = ?,"
+        " restaurant_id = ?, source = ?, is_new = ?, available = ?,"
+        " badge = CASE WHEN ? = 1 AND badge = '' THEN 'New'"
+        " WHEN ? = 0 AND badge = 'New' THEN '' ELSE badge END"
+        " WHERE id = ?",
+        (
+            name,
+            description,
+            category,
+            price_cents,
+            calories,
+            tags,
+            image,
+            delivery_mins,
+            distance_m,
+            restaurant_id,
+            restaurant["source"],
+            1 if is_new else 0,
+            1 if available else 0,
+            1 if is_new else 0,
+            1 if is_new else 0,
+            item_id,
+        ),
+    )
+    invalidate_menu_cache()
+    return cur.rowcount > 0
+
+
+def delete_item(conn: Connection, item_id: int) -> tuple[bool, str]:
+    """Delete a dish that has never been ordered; keep order history otherwise."""
+    row = conn.execute("SELECT id FROM items WHERE id = ?", (item_id,)).fetchone()
+    if row is None:
+        return False, "Dish not found."
+    ordered = conn.execute(
+        "SELECT 1 FROM order_items WHERE item_id = ? LIMIT 1", (item_id,)
+    ).fetchone()
+    if ordered is not None:
+        conn.execute("UPDATE items SET available = 0 WHERE id = ?", (item_id,))
+        invalidate_menu_cache()
+        return False, "This dish has order history, so it was hidden instead of deleted."
+    conn.execute("DELETE FROM favorites WHERE item_id = ?", (item_id,))
+    conn.execute("DELETE FROM reviews WHERE item_id = ?", (item_id,))
+    conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+    invalidate_menu_cache()
+    return True, ""
 
 def restaurant_name_taken(
     conn: Connection, name: str, exclude_id: int = 0

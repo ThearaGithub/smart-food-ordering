@@ -7,19 +7,22 @@ command that produced it is named. Nothing here is estimated.
 
 ### 4.1.1 Data Sources
 
-The system has three data sources, all in `app/db.py`. The menu is a
-curated list of 16 dishes, each with a category, a price in integer cents, a
-calorie figure in kilocalories, free-text tags and a photograph. The customer
-records are five names used to give the historical orders an owner. The order
-history is 12 orders of two or three lines each, seeded so that co-occurrence has
-something to count. There is no external dataset and no collected user data, which
-is a scope decision stated in Chapter 3: the graded features are about computation
-over a menu, not about a dataset.
+The system seeds two menus into one database, both from `app/db.py`. The backend
+shop menu is a curated list of 16 dishes, each with a category, a price in integer
+cents, a calorie figure in kilocalories, free-text tags and a photograph. The
+public storefront catalogue is committed in `app/storefront_catalogue.json` and
+seeded by `ensure_storefront_catalogue()`: 14 stores and 80 dishes across 13 dish
+categories, exposed through 20 category shortcuts on the home feed, with three
+dishes flagged as new. The customer records are five names used to give the
+historical orders an owner. The order history is 12 orders of two or three lines
+each, seeded so that co-occurrence has something to count. There is no external
+dataset and no collected user data, which is a scope decision stated in Chapter
+3: the graded features are about computation over a menu, not about a dataset.
 
 ### 4.1.2 Exploratory Data Analysis
 
 The numbers a customer would want before ordering, as
-computed from the seed: prices run from $1.20 to $5.50 (mean $3.24, median $3.00),
+computed from the backend shop seed of 16 dishes: prices run from $1.20 to $5.50 (mean $3.24, median $3.00),
 calories from 60 to 700 kcal (mean 371, median 390). By category the menu is
 six mains averaging 582 kcal, four snacks averaging 248, three drinks averaging
 110, two desserts averaging 360, and one soup at 400. Calories per dollar range
@@ -64,25 +67,31 @@ need to be meaningful.
 
 | Module | Lines | Responsibility |
 |---|---|---|
-| `app/main.py` | - | application routes: storefront, `/menu` redirect, `/api/login`, `/api/payment-screenshots`, backend `/shop` menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin, owner, delivery, `/health` |
-| `app/db.py` | 345 | schema (9 tables), seed (16 dishes, 8 restaurants, 5 customers, 12 historical orders), cached category list, additive migrations |
+| `app/main.py` | - | 46 application routes: storefront, `/menu` redirect, `/api/storefront/catalogue`, `/api/login`, `/api/payment-screenshots`, backend `/shop` menu, item and reviews, cart, payment and promo, checkout, username/email and password login, password reset, orders, favorites, admin dish CRUD and charts, owner, delivery, `/health` |
+| `app/db.py` | 445 | schema (9 tables), seeds (16 shop dishes in 8 restaurants, 80 storefront dishes in 14 stores, 5 customers, 12 historical orders), cached category list, admin CRUD and chart queries, additive migrations |
 | `app/recommend.py` | 59 | co-occurrence, history-tag and popularity scoring |
 | `app/config.py` | 44 | Dev / UAT / Prod settings |
 | `app/accounts.py` | 21 | username and email clean-up, delivery phone normalisation |
-| `app/templates/` + `style.css` | - | 14 page templates plus base layout and CSRF partial; the admin template has its own storefront-matched stylesheet `admin.css` |
-| `app/storefront/` | - | public storefront served at `/`, with its own CSS, JS and images; login and payment-screenshot upload call the backend APIs |
+| `app/templates/` + `style.css` | - | 15 page templates plus base layout and CSRF partial; the admin template and `admin_item.html` use the storefront-matched `admin.css` |
+| `app/storefront/` | - | public storefront served at `/`, loading the database catalogue through `/api/storefront/catalogue`, with its own CSS, JS and images; login and payment-screenshot upload call the backend APIs |
 
 The interface the requirements describe, on the current app:
 
-![Figure 4.1 - Public storefront home at 1280 px: banners, category shortcuts, brand tiles and dish rail.](screenshots/home-storefront.png)
+![Figure 4.1 - Public storefront home at 1280 px in the default light theme: banners, category shortcuts, brand tiles, dish rail and store list.](screenshots/home-storefront.png)
 
-![Figure 4.2 - Storefront store page: cover, rating, coupons, category rail and dish rows with USD/KHR and kcal.](screenshots/storefront-store.png)
+![Figure 4.2 - Storefront New tab right of Free Delivery, showing seeded new dishes on the public home feed.](screenshots/storefront-new.png)
 
-![Figure 4.3 - Storefront cart: line items, quantity controls, money totals and the calorie counter against a daily goal.](screenshots/cart-calories.png)
+![Figure 4.3 - Storefront store page: cover, rating, coupons, category rail and dish rows with USD/KHR and kcal.](screenshots/storefront-store.png)
 
-![Figure 4.4 - Storefront checkout: red * on required fields, payment methods, demo QR image and required payment screenshot upload (no Pay now video link).](screenshots/checkout-payment.png)
+![Figure 4.4 - Storefront cart: line items, quantity controls, money totals and the calorie counter against a daily goal.](screenshots/cart-calories.png)
 
-![Figure 4.5 - Admin dashboard matched to the storefront: live KPIs, order pipeline, top dishes, order status controls, menu availability and review moderation.](screenshots/admin-dashboard.png)
+![Figure 4.5 - Storefront checkout: red * on required fields, payment methods, demo QR image and styled payment screenshot upload box with preview (no Pay now video link).](screenshots/checkout-payment.png)
+
+![Figure 4.6 - Admin dashboard matched to the storefront and light by default: live KPIs, status and revenue charts, top dishes, order controls and menu management.](screenshots/admin-dashboard.png)
+
+![Figure 4.7 - Admin add-dish form: store, category, price, calories, image, New and available flags.](screenshots/admin-add-dish.png)
+
+![Figure 4.8 - Admin menu management table listing shop and storefront dishes with Edit, Hide/Show and Delete actions.](screenshots/admin-dishes.png)
 
 ## 4.3 Model Evaluation
 
@@ -107,27 +116,41 @@ Evidence that the requirements hold, not that the pages render:
 - **Promo codes and reviews** - the discount is computed on the server and stored
   with the order; one review per customer and dish updates the dish rating
   (`test_checkout.py`, `test_menu.py`).
+- **Storefront catalogue and admin CRUD** - the seeded catalogue has 14 stores,
+  80 dishes and 3 new dishes; the admin can add, edit, hide and delete dishes, a
+  storefront dish marked New appears in the New tab, and deleting a dish with
+  order history hides it instead of breaking old orders (`test_admin_catalogue.py`,
+  `test_roles.py`).
 
 #### 4.3.1.1 Manual pass in a real browser
 
 One walkthrough in Chrome (headless, 1280x900) followed the current public path,
 driving the rendered pages rather than the test client: open the storefront at
-`/#/home`, browse a store page, open a dish, add items to the cart, set the daily
-calorie target to 1500 and open checkout. The checkout form shows a red `*` on
-Name, Phone, Address and Payment screenshot, displays the payment methods and demo
-QR image, and requires a payment screenshot upload (JPG, PNG or WEBP, max 5 MB);
-the old Pay now link to a sample video was removed. The storefront login was
-checked as `admin` / `admin123` through `POST /api/login`, which returned the
+`/#/home` with storage cleared, confirm the default theme is light and the home
+feed shows 14 stores, then open the New tab right of Free Delivery and see the
+three seeded new dishes. Browse a store page, open a dish, add items to the cart,
+set the daily calorie target to 1500 and open checkout. The checkout form shows a
+red `*` on Name, Phone, Address and Payment screenshot, displays the payment
+methods and demo QR image, and requires a payment screenshot upload (JPG, PNG or
+WEBP, max 5 MB) through the styled upload box, which shows the chosen file name and
+preview; the old Pay now link to a sample video is removed. The storefront login
+was checked as `admin` / `admin123` through `POST /api/login`, which returned the
 `admin` role and unlocked the admin link. The admin dashboard was checked as the
-admin account: it uses the storefront red/white styling, has a dark-mode toggle,
-and its Home link returns to `/#/home` instead of the old site. The backend
-ordering path at `/shop` was also exercised for a database order, where `/admin`
-lists it and status controls move it through the order pipeline.
+admin account: it uses the storefront styling, defaults to light with a dark-mode
+toggle, shows the orders-by-status, seven-day revenue and top-dishes charts, and
+has add, edit, hide, show and delete actions for dishes. Its Home link returns to
+`/#/home` instead of the old site. The add, edit and delete flow is exercised by
+the automated tests, and the add form was captured in the same pass. The backend
+ordering path at `/shop` was also exercised for a database order, where `/admin` lists it and
+status controls move it through the order pipeline.
 
 Screenshots from that pass: `docs/screenshots/home-storefront.png`,
-`storefront-store.png`, `product-detail.png`, `cart-calories.png`,
-`checkout-payment.png`, `login.png` and `admin-dashboard.png`. The refreshed
-storefront screenshots also appear in `app/storefront/docs/`.
+`storefront-new.png`, `storefront-store.png`, `product-detail.png`,
+`cart-calories.png`, `checkout-payment.png`, `login.png`, `admin-dashboard.png`,
+`admin-add-dish.png` and `admin-dishes.png`. The refreshed storefront screenshots
+also appear in `app/storefront/docs/`. The storefront also shows the mobile home
+layout (`home-mobile.png`), and the backend screens are refreshed in the same
+folder.
 
 Each dish card carries a photo (`items.image`, a 4:3 JPEG under
 `app/static/img/dishes/`). The photos are openly licensed Wikimedia Commons
@@ -150,16 +173,21 @@ and a frozen banner is not an accessibility win.
 | Requirement | Target | Measured | Verdict |
 |---|---|---|---|
 | NFR-01 response time | menu page < 200 ms | p50 **1.4 ms**, p95 1.6 ms at rest; p95 65.3 ms at concurrency 20 | met |
-| NFR-02 CI + coverage | ≥ 80 % | **95 %** of `app/` (1217 statements, 63 missed) | met |
+| NFR-02 CI + coverage | ≥ 80 % | **94 %** of `app/` (1418 statements, 79 missed) | met |
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **169 tests, 169 passed** (`python -m pytest -o addopts=""`), about
-4 minutes on the local Windows machine. CI runs the same suite, a coverage gate
-at 80 %, then starts the app and curls `/`, on every push and pull request.
-The suite now includes `tests/test_storefront_api.py`, which checks the `/menu`
+Test suite: **177 tests, 177 passed** (`python -m pytest -o addopts=""`), about
+20 seconds in the current Linux environment. CI runs the same suite, a coverage
+gate at 80 %, then starts the app and curls `/`, on every push and pull request.
+The suite includes `tests/test_storefront_api.py`, which checks the `/menu`
 redirect, JSON login roles, unknown-account creation, wrong-password rejection,
-and payment-screenshot upload validation.
+and payment-screenshot upload validation. `tests/test_admin_catalogue.py` adds
+eight tests for the seeded 14-store, 80-dish catalogue, the light default and New
+tab, the admin add-edit-delete flow, delete-with-history hiding, role and
+validation checks, and chart data. The `/health` item count remains 16 because it
+counts the backend shop rows only; the storefront catalogue is verified through
+`/api/storefront/catalogue` in the same test file.
 
 Performance method and the full per-endpoint table: `docs/performance.md`.
 Measured on a laptop with `scripts/bench.py` at concurrency 1, 5 and 20 - 1500
@@ -216,7 +244,7 @@ open.
 ## 4.4 Results Summary and Insights
 
 The functional side is solid: every requirement is implemented, tested, and
-traceable to a test, at 95 % coverage, and the totals are computed where they
+traceable to a test, at 94 % coverage, and the totals are computed where they
 cannot be forged. Response times meet the target at the median.
 
 Three gaps are real and are reported as gaps:

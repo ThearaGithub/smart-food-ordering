@@ -78,17 +78,18 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 
 | Module | Responsibility | Size |
 |---|---|---|
-| `app/main.py` | 40 application routes, request-scoped cart helpers, JSON login and payment-screenshot APIs, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 748 statements |
-| `app/db.py` | schema, seed data, all SQL, cached category list, additive migrations | 345 statements |
+| `app/main.py` | 46 application routes, request-scoped cart helpers, storefront catalogue and JSON login and payment-screenshot APIs, admin dish CRUD, access-log middleware with `X-Response-Time-ms`, `lifespan` hook calling `db.init_db()` | 849 statements |
+| `app/db.py` | schema, shop and storefront seed data, all SQL, cached category list, admin CRUD and chart queries, additive migrations | 445 statements |
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 44 statements |
-| `app/templates/` | 14 page templates, one shared base, CSRF partial | - |
+| `app/templates/` | 15 page templates, one shared base, CSRF partial | - |
 | `app/static/` | backend stylesheet plus storefront-matched `admin.css`, dish photos, five progressive-enhancement scripts | - |
 | `app/storefront/` | public storefront served at `/` with its own CSS, JS and images; calls `/api/login` and `/api/payment-screenshots` | - |
 
 The route table is the interface: `GET /` serves the public storefront and
-`GET /menu` redirects to it; `POST /api/login` returns the account role and
+`GET /menu` redirects to it; `GET /api/storefront/catalogue` returns the seeded
+14-store, 80-dish catalogue; `POST /api/login` returns the account role and
 `POST /api/payment-screenshots` stores the required checkout image; `GET /shop`
 and `GET /items/{item_id}` browse the backend menu and a dish;
 `POST /items/{item_id}/reviews` saves a review; `GET /login`,
@@ -98,8 +99,10 @@ handle accounts; `POST /favorites/toggle` and `GET /favorites` manage favorites;
 `POST /cart/target` manage the cart; `GET /payment`, `POST /payment/promo` and
 `POST /checkout` complete checkout; `GET /orders`, `GET /orders/{order_id}` and
 `POST /orders/{order_id}/reorder` cover history; `GET /admin`,
-`POST /admin/orders/{order_id}/status` and
-`POST /admin/items/{item_id}/availability` cover admin; `GET /owner`,
+`POST /admin/orders/{order_id}/status`,
+`POST /admin/items/{item_id}/availability`, `POST /admin/reviews/{review_id}/delete`,
+`GET/POST /admin/items/new`, `GET/POST /admin/items/{item_id}/edit` and
+`POST /admin/items/{item_id}/delete` cover admin; `GET /owner`,
 `POST /owner/profile`, `GET /owner/items/new`, `POST /owner/items/new`,
 `GET /owner/items/{item_id}/edit`, `POST /owner/items/{item_id}/edit`,
 `POST /owner/items/{item_id}/availability` and
@@ -154,8 +157,8 @@ Nine tables (`docs/erd.md`):
 | `customers` | one row per ordering identity, matched to a username | `id` |
 | `favorites` | the dishes saved by each account | `(user_id, item_id)` |
 | `reviews` | one 1 to 5 star review per customer and dish | `id` |
-| `restaurants` | the demo restaurants and the owner account linked to each | `id` |
-| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability, restaurant | `id` |
+| `restaurants` | shop restaurants and storefront stores, plus the owner account linked to each | `id` |
+| `items` | the menu: name, description, category, price in cents, calories, tags, photo path, rating, delivery time, distance, availability, restaurant, source, slug, new flag and storefront extras | `id` |
 | `orders` | one row per placed order, with totals, payment method and status | `id` |
 | `order_items` | the lines of an order | `(order_id, item_id)` |
 
@@ -175,9 +178,12 @@ Design decisions that follow from the requirements:
   backfills them (this is how `items.image`, `rating_tenths`, `delivery_mins` and
   `distance_m` arrived). A fresh seed would have hidden the bug; an existing
   development database did not.
-- **Seed data is realistic**: 16 Cambodian dishes across 5 categories, 5 customers
-  and 12 historical orders, which is what makes co-occurrence demonstrable on first
-  run (NFR-08: no manual setup).
+- **Seed data is realistic**: the shop seed has 16 Cambodian dishes across 5
+  categories, 8 restaurants, 5 customers and 12 historical orders, which is what
+  makes co-occurrence demonstrable on first run. The storefront seed adds 14
+  stores and 80 dishes from `app/storefront_catalogue.json`. Both sets of rows
+  share the same tables through an additive `source` column (NFR-08: no manual
+  setup).
 
 The cart itself is **not** stored in the database. It lives in Starlette's signed
 cookie session as `{item_id: quantity}` with string keys, and is converted to
@@ -288,8 +294,8 @@ Practical details that make the suite trustworthy:
   **before importing the application**, because `main.py` reads those at import
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
-- 169 tests run in about 4 minutes on the local Windows machine; CI runs them on every push.
-- Coverage of `app/` is **95%** (1217 statements, 63 missed) and CI fails below 80%
+- 177 tests run in about 20 seconds in the current Linux environment; CI runs them on every push.
+- Coverage of `app/` is **94%** (1418 statements, 79 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.
@@ -360,7 +366,7 @@ administered tasks would not be evidence (§2.3.2).
 | Language | Python 3.13 (CI, deployment) | developed locally on 3.14, kept 3.13-compatible |
 | Web | FastAPI, Jinja2, uvicorn | one process, no build step |
 | Data | Supabase PostgreSQL via psycopg, SQLite for local dev and tests | no ORM, SQL is visible in `db.py` |
-| Tests | pytest, httpx `TestClient`, pytest-cov | 169 tests, 95% coverage |
+| Tests | pytest, httpx `TestClient`, pytest-cov | 177 tests, 94% coverage |
 | CI | GitHub Actions | tests → coverage gate → smoke start |
 | Deployment | Render Blueprint, auto-deploy from `main` | UAT only; Prod is out of scope |
 | Version control | Git, one branch and pull request per change | CI must be green before merge |

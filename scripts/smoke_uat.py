@@ -1,9 +1,9 @@
-"""Acceptance smoke test for a deployed stage: health, menu, login, cart, checkout.
+"""Acceptance smoke test for a deployed stage: health, shop, login, cart, checkout.
 
     python scripts/smoke_uat.py --url https://smart-food-ordering-uat.onrender.com
     UAT_URL=https://... python scripts/smoke_uat.py --expect-env uat
 
-It behaves like one customer: opens the menu, creates a username and password
+It behaves like one customer: opens the shop, creates a username and password
 account (no verification step), adds a dish, checks the cart, places the order
 and reads the confirmation page. Every step prints the status and the
 server-side time from `X-Response-Time-ms`, so a slow deploy is visible too.
@@ -108,9 +108,9 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
          f"/health reports items={health.get('items')!r}")
 
     # 2. menu ---------------------------------------------------------------
-    status, headers, menu_html = client.request("/menu")
+    status, headers, menu_html = client.request("/shop")
     ids = ITEM_LINK.findall(menu_html)
-    step("menu page renders", status == 200 and bool(ids), f"GET /menu -> {status}, {len(ids)} dish links", headers)
+    step("shop page renders", status == 200 and bool(ids), f"GET /shop -> {status}, {len(ids)} dish links", headers)
     item_id = ids[0]
 
     # 2. account: a fresh username and password creates the account at once.
@@ -118,10 +118,10 @@ def run(base: str, expect_env: str, timeout: float, name: str) -> int:
     phone = f"0{int(time.time() * 1000) % 100_000_000:08d}"
     status, headers, body = client.request(
         "/login",
-        {"username": phone, "password": "smoke-pass-123", "next": "/menu"},
+        {"username": phone, "password": "smoke-pass-123", "next": "/shop"},
     )
     location = headers.get("location", "")
-    login_ok = status == 303 and location == "/menu"
+    login_ok = status == 303 and location == "/shop"
     login_detail = f"POST /login -> {status} Location={location!r}"
     step("username and password login creates an account", login_ok, login_detail, headers)
 

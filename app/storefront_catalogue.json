@@ -1,0 +1,2145 @@
+{
+  "stores": [
+    {
+      "id": "snail-belle",
+      "name": "Snail Belle.noodles",
+      "tag": "Chinese BBQ · Noodles",
+      "cover": "noodle-bowl.jpg",
+      "logo": "store-cover.jpg",
+      "rating": 4.8,
+      "reviews": 544,
+      "km": 0.8,
+      "minutes": 25,
+      "fee": 50,
+      "promo": "Up to 34% off",
+      "deal": "Save up to $5",
+      "cats": [
+        "Chinese food",
+        "Noodle",
+        "Rice"
+      ],
+      "coupons": [
+        "$1.51 OFF",
+        "Free topping"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Open deal"
+        },
+        {
+          "id": "luosifen",
+          "name": "Luosifen"
+        },
+        {
+          "id": "rice",
+          "name": "Rice & fried"
+        },
+        {
+          "id": "sides",
+          "name": "Sides"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "sb-signature",
+          "name": "Original Bone-Broth Luosifen + Egg + Plum Drink",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "noodle-bowl.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 560,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sb-classic",
+          "name": "Fresh Sliced Meat Luosifen",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "noodles-egg.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 480,
+          "options": []
+        },
+        {
+          "id": "sb-combo",
+          "name": "Egg-Fried Rice + Braised Egg + Plum Drink",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "food-1.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 820,
+          "options": []
+        },
+        {
+          "id": "sb-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 340,
+          "options": []
+        },
+        {
+          "id": "sb-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 130,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "kfc",
+      "name": "KFC (BKK-24h)",
+      "tag": "Fast Food · Chicken",
+      "cover": "chicken.jpg",
+      "logo": "chicken.jpg",
+      "rating": 3.5,
+      "reviews": "9999+",
+      "km": 0.5,
+      "minutes": 20,
+      "fee": 0,
+      "promo": "Up to 20% off",
+      "freeDelivery": true,
+      "cats": [
+        "Burger",
+        "Snack",
+        "Western Food"
+      ],
+      "coupons": [
+        "20% off combo"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "chicken",
+          "name": "Chicken"
+        },
+        {
+          "id": "burgers",
+          "name": "Burgers"
+        },
+        {
+          "id": "sides",
+          "name": "Sides"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "kfc-signature",
+          "name": "Crispy Chicken Bucket (6 pcs)",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "chicken.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 980,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kfc-classic",
+          "name": "Zinger Burger Meal",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "burger.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 540,
+          "options": []
+        },
+        {
+          "id": "kfc-combo",
+          "name": "Family Feast for 3",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "sandwich.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 1250,
+          "options": []
+        },
+        {
+          "id": "kfc-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 310,
+          "options": []
+        },
+        {
+          "id": "kfc-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 140,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "emart24",
+      "name": "Emart24 (BKK)",
+      "tag": "Grocery · Korean",
+      "cover": "bento.jpg",
+      "logo": "feed/brand-emart.png",
+      "rating": 4.6,
+      "reviews": 206,
+      "km": 0.3,
+      "minutes": 23,
+      "fee": 50,
+      "promo": "Up to 23% off",
+      "cats": [
+        "Korea Food",
+        "Mart",
+        "Snack",
+        "Sandwich"
+      ],
+      "coupons": [
+        "$0.50 OFF"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "korean",
+          "name": "Korean food"
+        },
+        {
+          "id": "snacks",
+          "name": "Snacks"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "em-signature",
+          "name": "Korean spicy ramen set",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "bento.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 520,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "em-classic",
+          "name": "Kimbap roll",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "dumplings.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 430,
+          "options": []
+        },
+        {
+          "id": "em-combo",
+          "name": "Late-night snack box",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "fish-set.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 700,
+          "options": []
+        },
+        {
+          "id": "em-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 290,
+          "options": []
+        },
+        {
+          "id": "em-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 120,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "dominos",
+      "name": "Dominos Pizza",
+      "tag": "Pizza · Western",
+      "cover": "pizza.jpg",
+      "logo": "feed/brand-dominos.png",
+      "rating": 4.7,
+      "reviews": 1532,
+      "km": 2.1,
+      "minutes": 30,
+      "fee": 100,
+      "promo": "30% off",
+      "cats": [
+        "Pizza",
+        "Western Food",
+        "Snack"
+      ],
+      "coupons": [
+        "30% off pizza"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "pizza",
+          "name": "Pizza"
+        },
+        {
+          "id": "sides",
+          "name": "Sides"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "dm-signature",
+          "name": "Pepperoni Passion (large)",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "pizza.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 1120,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dm-classic",
+          "name": "Margherita",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "pizza.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 880,
+          "options": []
+        },
+        {
+          "id": "dm-combo",
+          "name": "2 pizzas + garlic bread",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "pizza.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 1680,
+          "options": []
+        },
+        {
+          "id": "dm-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 320,
+          "options": []
+        },
+        {
+          "id": "dm-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 150,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "pasta-corner",
+      "name": "PASTA CORNER (Phsa Silep)",
+      "tag": "Fast Food · Pasta",
+      "cover": "pasta.jpg",
+      "logo": "feed/brand-pasta-corner.png",
+      "rating": 5,
+      "reviews": 5700,
+      "km": 0.9,
+      "minutes": 26,
+      "fee": 100,
+      "promo": "Up to 30% off",
+      "cats": [
+        "Western Food",
+        "Noodle"
+      ],
+      "coupons": [
+        "15% off pasta"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "pasta",
+          "name": "Pasta"
+        },
+        {
+          "id": "salad",
+          "name": "Salads"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "pc-signature",
+          "name": "Creamy carbonara",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "pasta.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 720,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pc-classic",
+          "name": "Spaghetti bolognese",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "pasta.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 640,
+          "options": []
+        },
+        {
+          "id": "pc-combo",
+          "name": "Pasta + salad + soda",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "toast.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 900,
+          "options": []
+        },
+        {
+          "id": "pc-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 330,
+          "options": []
+        },
+        {
+          "id": "pc-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 130,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "chinese-bbq",
+      "name": "Chinese BBQ House",
+      "tag": "Chinese · Grill",
+      "cover": "skewers.jpg",
+      "logo": "rice-bowl.jpg",
+      "rating": 4.6,
+      "reviews": 375,
+      "km": 1.4,
+      "minutes": 26,
+      "fee": 50,
+      "promo": "Spend $8 save $1",
+      "cats": [
+        "Chinese food",
+        "Rice",
+        "Snack"
+      ],
+      "coupons": [
+        "$1 OFF over $8"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "grill",
+          "name": "Grill"
+        },
+        {
+          "id": "rice",
+          "name": "Rice"
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks"
+        }
+      ],
+      "items": [
+        {
+          "id": "cb-signature",
+          "name": "BBQ pork skewer platter",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "skewers.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 690,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cb-classic",
+          "name": "Char siu rice",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "rice-bowl.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 580,
+          "options": []
+        },
+        {
+          "id": "cb-combo",
+          "name": "Grill box for two",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "bento.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 980,
+          "options": []
+        },
+        {
+          "id": "cb-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 350,
+          "options": []
+        },
+        {
+          "id": "cb-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 120,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "geylang",
+      "name": "Geylang Lor 9",
+      "tag": "Coffee · Drinks",
+      "cover": "iced-coffee.jpg",
+      "logo": "feed/brand-geylang.png",
+      "rating": 4.9,
+      "reviews": 1188,
+      "km": 0.9,
+      "minutes": 18,
+      "fee": 0,
+      "promo": "Free delivery",
+      "freeDelivery": true,
+      "cats": [
+        "Coffee",
+        "Milk Tea",
+        "Bakery"
+      ],
+      "coupons": [
+        "Buy 2 get 1"
+      ],
+      "categories": [
+        {
+          "id": "deals",
+          "name": "Deals"
+        },
+        {
+          "id": "coffee",
+          "name": "Coffee"
+        },
+        {
+          "id": "tea",
+          "name": "Tea"
+        },
+        {
+          "id": "snacks",
+          "name": "Snacks"
+        }
+      ],
+      "items": [
+        {
+          "id": "gy-signature",
+          "name": "Signature iced latte",
+          "desc": "House signature, cooked to order with fresh herbs and a rich broth.",
+          "img": "iced-coffee.jpg",
+          "price": 299,
+          "original": 450,
+          "sold": 4000,
+          "calories": 190,
+          "badge": "Bestseller",
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "id": "topping",
+              "name": "Free toppings",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "spring",
+                  "name": "Spring onion",
+                  "price": 0
+                },
+                {
+                  "id": "coriander",
+                  "name": "Coriander",
+                  "price": 0
+                },
+                {
+                  "id": "chilli",
+                  "name": "Extra chilli",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gy-classic",
+          "name": "Kopi o",
+          "desc": "The everyday favourite: generous portion, balanced and filling.",
+          "img": "latte.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1200,
+          "calories": 120,
+          "options": []
+        },
+        {
+          "id": "gy-combo",
+          "name": "2 coffees + croissant",
+          "desc": "Main dish, side and a drink. The easiest way to order lunch.",
+          "img": "toast.jpg",
+          "price": 449,
+          "original": 620,
+          "sold": 800,
+          "badge": "Combo",
+          "calories": 520,
+          "options": []
+        },
+        {
+          "id": "gy-side",
+          "name": "Crispy side basket",
+          "desc": "Golden, crunchy and made for sharing.",
+          "img": "chicken.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 260,
+          "calories": 320,
+          "options": []
+        },
+        {
+          "id": "gy-drink",
+          "name": "Iced citrus tea",
+          "desc": "Fresh lime, brewed tea, light sugar. Served cold.",
+          "img": "iced-coffee.jpg",
+          "price": 129,
+          "original": 0,
+          "sold": 900,
+          "calories": 130,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "siem-reap-chicken-rice",
+      "name": "Siem Reap Chicken Rice (BKK)",
+      "tag": "Cambodian Cuisine",
+      "cover": "feed/store-siem-reap-cover.png",
+      "logo": "feed/store-siem-reap-logo.png",
+      "rating": 4.7,
+      "reviews": 1893,
+      "km": 0.3,
+      "minutes": 22,
+      "fee": 50,
+      "promo": "Up to 60% off",
+      "coupons": [
+        "Save up to 60%",
+        "Lunch sets from $0.99"
+      ],
+      "cats": [
+        "Khmer Food",
+        "Rice"
+      ],
+      "groups": [
+        {
+          "id": "lunch",
+          "name": "Lunch Must-Haves",
+          "items": [
+            "sr-01",
+            "sr-02",
+            "sr-03",
+            "sr-04",
+            "sr-05",
+            "sr-06",
+            "sr-07",
+            "sr-08",
+            "sr-09",
+            "sr-10",
+            "sr-11",
+            "sr-12",
+            "sr-13",
+            "sr-14",
+            "sr-15"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "sr-01",
+          "name": "Steamed rice + grilled free-range chicken leg + pounded tamarind dip + iced tea",
+          "desc": "Steamed rice with grilled chicken leg, tamarind dip and iced tea.",
+          "img": "feed/dish-01.jpg",
+          "price": 225,
+          "original": 500,
+          "sold": null,
+          "options": [],
+          "calories": 560
+        },
+        {
+          "id": "sr-02",
+          "name": "Chicken steak (mini size)+តែត្រជាក់",
+          "desc": "Mini chicken steak with iced tea.",
+          "img": "feed/dish-02.jpg",
+          "price": 500,
+          "original": 0,
+          "sold": null,
+          "options": [],
+          "calories": 610
+        },
+        {
+          "id": "sr-03",
+          "name": "Fry egg pork rice + braised egg sugar cane juice",
+          "desc": "Fry egg pork rice with braised egg and sugar cane juice.",
+          "img": "feed/dish-03.png",
+          "price": 125,
+          "original": 300,
+          "sold": null,
+          "options": [],
+          "calories": 580
+        },
+        {
+          "id": "sr-04",
+          "name": "Beef iron plate rice + Iced lemon tea",
+          "desc": "Beef iron plate rice with iced lemon tea.",
+          "img": "feed/dish-04.jpg",
+          "price": 125,
+          "original": 400,
+          "sold": null,
+          "options": [],
+          "calories": 640
+        },
+        {
+          "id": "sr-05",
+          "name": "បាយមាន់ស្ងោរ + តែទឹកកកត្រជាក់ៗ",
+          "desc": "Steamed chicken rice with iced tea.",
+          "img": "feed/dish-05.png",
+          "price": 125,
+          "original": 350,
+          "sold": null,
+          "options": [],
+          "calories": 540
+        },
+        {
+          "id": "sr-06",
+          "name": "Chicken thigh rice + fried ginger",
+          "desc": "Chicken thigh rice with fried ginger.",
+          "img": "feed/dish-06.png",
+          "price": 99,
+          "original": 400,
+          "sold": null,
+          "options": [],
+          "calories": 600
+        },
+        {
+          "id": "sr-07",
+          "name": "Oysterដោះគោ(10គ្រាប់)+បន្លែ",
+          "desc": "Oyster (10 pieces) with vegetables.",
+          "img": "feed/dish-07.jpg",
+          "price": 299,
+          "original": 500,
+          "sold": null,
+          "options": [],
+          "calories": 470
+        },
+        {
+          "id": "sr-08",
+          "name": "មីស៊ុបសុីឈុ័នសាច់មាន់ខ្មៅ+ប្រហិត+ឈាម",
+          "desc": "Black chicken soup noodles with meatballs.",
+          "img": "feed/dish-08.jpeg",
+          "price": 188,
+          "original": 400,
+          "sold": null,
+          "options": [],
+          "calories": 520
+        },
+        {
+          "id": "sr-09",
+          "name": "មីគាវ បាក់សៀក+តែក្រូចឆ្មា",
+          "desc": "Khmer noodle soup with pork and lime tea.",
+          "img": "feed/dish-09.jpg",
+          "price": 249,
+          "original": 400,
+          "sold": null,
+          "options": [],
+          "calories": 490
+        },
+        {
+          "id": "sr-10",
+          "name": "ឈុតបាយថ្ងៃត្រង់ ១៖ បាយគោងៀត + ស្ងោរម្រះ",
+          "desc": "Lunch set 1: beef jerky rice with sour soup.",
+          "img": "feed/dish-10.png",
+          "price": 210,
+          "original": 450,
+          "sold": null,
+          "options": [],
+          "calories": 620
+        },
+        {
+          "id": "sr-11",
+          "name": "Vietnam beef rice noodle soup + fish cake + VN pork roll + Iced Tea",
+          "desc": "Beef rice noodle soup with fish cake, pork roll and iced tea.",
+          "img": "feed/dish-11.jpg",
+          "price": 131,
+          "original": 400,
+          "sold": null,
+          "options": [],
+          "calories": 510
+        },
+        {
+          "id": "sr-12",
+          "name": "Boneless Chicken + Egg + Rice 🐥",
+          "desc": "Boneless chicken, egg and rice.",
+          "img": "feed/dish-12.png",
+          "price": 135,
+          "original": 300,
+          "sold": null,
+          "options": [],
+          "calories": 580
+        },
+        {
+          "id": "sr-13",
+          "name": "គុយទាវបាសៀក+បាសៀកឌុប+បន្លែ+តែ",
+          "desc": "Beef noodle soup with extra beef, vegetables and tea.",
+          "img": "feed/dish-13.png",
+          "price": 125,
+          "original": 300,
+          "sold": null,
+          "options": [],
+          "calories": 500
+        },
+        {
+          "id": "sr-14",
+          "name": "Rice+Grilled Salted Fish with Egg",
+          "desc": "Rice with grilled salted fish and egg.",
+          "img": "feed/dish-14.jpg",
+          "price": 225,
+          "original": 500,
+          "sold": null,
+          "options": [],
+          "calories": 600
+        },
+        {
+          "id": "sr-15",
+          "name": "បាយភ្លៅមាន់ចៀន+ពងចៀន+តែទឹកកក",
+          "desc": "Fried chicken thigh rice with fried egg and iced tea.",
+          "img": "feed/dish-15.png",
+          "price": 125,
+          "original": 300,
+          "sold": null,
+          "options": [],
+          "calories": 570
+        }
+      ]
+    },
+    {
+      "id": "pho-vietnam",
+      "name": "Pho Vietnam Phsar Tmey",
+      "tag": "Vietnamese · Noodle Soup",
+      "cover": "noodle-bowl.jpg",
+      "logo": "feed/cat-vietnamese.png",
+      "rating": 4.6,
+      "reviews": 141,
+      "km": 2.1,
+      "minutes": 28,
+      "fee": 100,
+      "promo": "Up to 50% off",
+      "cats": [
+        "Vietnamese Food",
+        "Noodle",
+        "Rice"
+      ],
+      "coupons": [
+        "10% off first order",
+        "Free extra herbs"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Soups & Mains",
+        "Snacks",
+        "Drinks"
+      ],
+      "items": [
+        {
+          "id": "vn-01",
+          "name": "Beef Pho (Pho Bo)",
+          "desc": "Slow-simmered beef broth, rice noodles, brisket and fresh herbs.",
+          "img": "feed/dish-11.jpg",
+          "price": 349,
+          "original": 450,
+          "sold": 2300,
+          "badge": "Bestseller",
+          "calories": 520,
+          "options": [
+            {
+              "id": "size",
+              "name": "Specification",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "regular",
+                  "name": "Regular",
+                  "price": 0
+                },
+                {
+                  "id": "large",
+                  "name": "Large",
+                  "price": 150
+                }
+              ]
+            },
+            {
+              "id": "spice",
+              "name": "Spice level",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "id": "mild",
+                  "name": "Mild",
+                  "price": 0
+                },
+                {
+                  "id": "medium",
+                  "name": "Medium",
+                  "price": 0
+                },
+                {
+                  "id": "hot",
+                  "name": "Hot",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vn-02",
+          "name": "Bun Bo Hue",
+          "desc": "Spicy lemongrass beef noodle soup with pork and herbs.",
+          "img": "feed/dish-08.jpeg",
+          "price": 369,
+          "original": 0,
+          "sold": 1800,
+          "calories": 560,
+          "options": []
+        },
+        {
+          "id": "vn-03",
+          "name": "Fresh Spring Rolls (2 pcs)",
+          "desc": "Rice paper rolls with prawn, herbs and peanut dip.",
+          "img": "feed/dish-09.jpg",
+          "price": 199,
+          "original": 260,
+          "sold": 900,
+          "calories": 180,
+          "options": []
+        },
+        {
+          "id": "vn-04",
+          "name": "Banh Mi with Grilled Pork",
+          "desc": "Crisp baguette, grilled pork, pickles and coriander.",
+          "img": "sandwich.jpg",
+          "price": 249,
+          "original": 320,
+          "sold": 1400,
+          "badge": "Popular",
+          "calories": 420,
+          "options": []
+        },
+        {
+          "id": "vn-05",
+          "name": "Vietnamese Iced Coffee",
+          "desc": "Strong coffee with condensed milk over ice.",
+          "img": "iced-coffee.jpg",
+          "price": 149,
+          "original": 0,
+          "sold": 1100,
+          "calories": 180,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "salmon-sushi",
+      "name": "Salmon Sushi (BKK1)",
+      "tag": "Japanese · Sushi & Ramen",
+      "cover": "fish-set.jpg",
+      "logo": "feed/cat-japan.png",
+      "rating": 5,
+      "reviews": 5491,
+      "km": 1,
+      "minutes": 28,
+      "fee": 100,
+      "promo": "Up to 58% off",
+      "deal": "Save up to $3.5",
+      "cats": [
+        "Japan Food",
+        "Rice",
+        "Noodle"
+      ],
+      "coupons": [
+        "Free miso soup",
+        "20% off sushi set"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Ramen & Don",
+        "Sides",
+        "Drinks"
+      ],
+      "items": [
+        {
+          "id": "jp-01",
+          "name": "Salmon Sushi Set (8 pcs)",
+          "desc": "Fresh salmon nigiri and maki with wasabi and ginger.",
+          "img": "feed/dish-07.jpg",
+          "price": 549,
+          "original": 700,
+          "sold": 3200,
+          "badge": "Bestseller",
+          "calories": 380,
+          "options": []
+        },
+        {
+          "id": "jp-02",
+          "name": "Tonkotsu Miso Ramen",
+          "desc": "Rich pork broth, springy noodles, egg and sweetcorn.",
+          "img": "feed/dish-08.jpeg",
+          "price": 399,
+          "original": 480,
+          "sold": 2100,
+          "calories": 620,
+          "options": []
+        },
+        {
+          "id": "jp-03",
+          "name": "Chicken Teriyaki Don",
+          "desc": "Glazed chicken, steamed rice and pickled vegetables.",
+          "img": "rice-bowl.jpg",
+          "price": 379,
+          "original": 450,
+          "sold": 1500,
+          "calories": 580,
+          "options": []
+        },
+        {
+          "id": "jp-04",
+          "name": "Pork Gyoza (6 pcs)",
+          "desc": "Pan-fried dumplings with soy and vinegar dip.",
+          "img": "dumplings.jpg",
+          "price": 229,
+          "original": 290,
+          "sold": 900,
+          "calories": 290,
+          "options": []
+        },
+        {
+          "id": "jp-05",
+          "name": "Matcha Latte",
+          "desc": "Whisked matcha with milk, hot or iced.",
+          "img": "latte.jpg",
+          "price": 169,
+          "original": 0,
+          "sold": 800,
+          "calories": 150,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "namaste-india",
+      "name": "Namaste India Restaurant",
+      "tag": "Indian · Curry & Biryani",
+      "cover": "food-1.jpg",
+      "logo": "feed/cat-world.png",
+      "rating": 4.9,
+      "reviews": 418,
+      "km": 0.4,
+      "minutes": 28,
+      "fee": 50,
+      "promo": "Up to 40% off",
+      "deal": "Save up to $3.5",
+      "cats": [
+        "World food",
+        "Rice",
+        "Noodle"
+      ],
+      "coupons": [
+        "Free naan over $10",
+        "15% off first order"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Curry & Rice",
+        "Sides",
+        "Drinks"
+      ],
+      "items": [
+        {
+          "id": "wd-01",
+          "name": "Butter Chicken with Rice",
+          "desc": "Tandoori chicken in creamy tomato gravy with basmati rice.",
+          "img": "feed/dish-03.png",
+          "price": 449,
+          "original": 560,
+          "sold": 1700,
+          "badge": "Bestseller",
+          "calories": 620,
+          "options": []
+        },
+        {
+          "id": "wd-02",
+          "name": "Chicken Biryani",
+          "desc": "Fragrant basmati rice layered with spiced chicken and herbs.",
+          "img": "rice-bowl.jpg",
+          "price": 429,
+          "original": 520,
+          "sold": 1500,
+          "calories": 680,
+          "options": []
+        },
+        {
+          "id": "wd-03",
+          "name": "Garlic Naan (2 pcs)",
+          "desc": "Tandoor-baked flatbread brushed with garlic butter.",
+          "img": "toast.jpg",
+          "price": 199,
+          "original": 250,
+          "sold": 900,
+          "calories": 260,
+          "options": []
+        },
+        {
+          "id": "wd-04",
+          "name": "Vegetable Samosa (3 pcs)",
+          "desc": "Crisp pastry parcels with spiced potato and peas.",
+          "img": "feed/dish-04.jpg",
+          "price": 179,
+          "original": 220,
+          "sold": 700,
+          "calories": 240,
+          "options": []
+        },
+        {
+          "id": "wd-05",
+          "name": "Mango Lassi",
+          "desc": "Chilled yoghurt drink with ripe mango.",
+          "img": "latte.jpg",
+          "price": 169,
+          "original": 0,
+          "sold": 600,
+          "calories": 190,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "hai-tian-hotpot",
+      "name": "Hai Tian Hot Pot",
+      "tag": "Hot Pot · Chinese BBQ",
+      "cover": "food-6.jpg",
+      "logo": "feed/cat-hot-pot.png",
+      "rating": 5,
+      "reviews": 5225,
+      "km": 0.2,
+      "minutes": 25,
+      "fee": 100,
+      "promo": "Up to 71% off",
+      "deal": "Save up to $5",
+      "cats": [
+        "Hot Pot",
+        "Chinese food",
+        "Snack"
+      ],
+      "coupons": [
+        "Free soup base over $15",
+        "Up to 71% off sets"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Hot Pot Sets",
+        "Sides",
+        "Drinks"
+      ],
+      "items": [
+        {
+          "id": "hp-01",
+          "name": "Mala Hot Pot for Two",
+          "desc": "Numbing spicy broth with beef, tofu, mushrooms and greens.",
+          "img": "food-6.jpg",
+          "price": 1180,
+          "original": 1580,
+          "sold": 1300,
+          "badge": "Bestseller",
+          "calories": 1350,
+          "options": []
+        },
+        {
+          "id": "hp-02",
+          "name": "Sliced Beef Plate",
+          "desc": "Thinly sliced beef for the hot pot, 200 g.",
+          "img": "food-1.jpg",
+          "price": 390,
+          "original": 480,
+          "sold": 800,
+          "calories": 420,
+          "options": []
+        },
+        {
+          "id": "hp-03",
+          "name": "Mushroom & Vegetable Platter",
+          "desc": "Enoki, shiitake, tofu and seasonal greens.",
+          "img": "bento.jpg",
+          "price": 280,
+          "original": 350,
+          "sold": 600,
+          "calories": 180,
+          "options": []
+        },
+        {
+          "id": "hp-04",
+          "name": "Pork Dumplings (8 pcs)",
+          "desc": "Handmade dumplings for boiling in the broth.",
+          "img": "dumplings.jpg",
+          "price": 240,
+          "original": 300,
+          "sold": 650,
+          "calories": 360,
+          "options": []
+        },
+        {
+          "id": "hp-05",
+          "name": "Plum Juice",
+          "desc": "Sweet and tart chilled plum drink.",
+          "img": "iced-coffee.jpg",
+          "price": 120,
+          "original": 0,
+          "sold": 500,
+          "calories": 110,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "daily-fresh-fruit",
+      "name": "Daily Fresh Fruit",
+      "tag": "Fruit · Grocery",
+      "cover": "feed/cat-fruit.png",
+      "logo": "feed/cat-fruit.png",
+      "rating": 5,
+      "reviews": 3792,
+      "km": 1.6,
+      "minutes": 23,
+      "fee": 50,
+      "promo": "Up to 80% off",
+      "deal": "Save up to $5",
+      "cats": [
+        "Fruit",
+        "Mart",
+        "Snack"
+      ],
+      "coupons": [
+        "Free delivery over $8",
+        "10% off fruit boxes"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Fruit Boxes",
+        "Single Fruit",
+        "Drinks"
+      ],
+      "items": [
+        {
+          "id": "fr-01",
+          "name": "Tropical Fruit Box",
+          "desc": "Mango, dragon fruit, banana and papaya, cut and packed.",
+          "img": "feed/cat-fruit.png",
+          "price": 350,
+          "original": 480,
+          "sold": 1900,
+          "badge": "Bestseller",
+          "calories": 480,
+          "options": []
+        },
+        {
+          "id": "fr-02",
+          "name": "Fresh Mango (500 g)",
+          "desc": "Sweet ripe Cambodian mangoes, about 2 to 3 pieces.",
+          "img": "feed/cat-fruit.png",
+          "price": 250,
+          "original": 320,
+          "sold": 1500,
+          "calories": 300,
+          "options": []
+        },
+        {
+          "id": "fr-03",
+          "name": "Dragon Fruit (1 kg)",
+          "desc": "White-flesh dragon fruit, hand-picked and chilled.",
+          "img": "feed/cat-fruit.png",
+          "price": 380,
+          "original": 450,
+          "sold": 800,
+          "calories": 240,
+          "options": []
+        },
+        {
+          "id": "fr-04",
+          "name": "Mixed Fruit Cup",
+          "desc": "Ready-to-eat cup with watermelon, pineapple and mango.",
+          "img": "feed/cat-fruit.png",
+          "price": 180,
+          "original": 0,
+          "sold": 1100,
+          "calories": 160,
+          "options": []
+        },
+        {
+          "id": "fr-05",
+          "name": "Fresh Coconut",
+          "desc": "Young coconut, chilled and ready to drink.",
+          "img": "feed/cat-fruit.png",
+          "price": 150,
+          "original": 0,
+          "sold": 900,
+          "calories": 90,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "mlis-flowers",
+      "name": "Mlis Mongkol Flower & Cake",
+      "tag": "Flower & Gift · Bakery",
+      "cover": "feed/cat-flower-gift.png",
+      "logo": "feed/cat-flower-gift.png",
+      "rating": 5,
+      "reviews": 217,
+      "km": 0.8,
+      "minutes": 33,
+      "fee": 150,
+      "promo": "Up to 67% off",
+      "deal": "Save up to $3.5",
+      "cats": [
+        "Flower & Gift",
+        "Bakery"
+      ],
+      "coupons": [
+        "Free gift card over $20",
+        "Up to 67% off bouquets"
+      ],
+      "sectionNames": [
+        "Bestsellers",
+        "Bouquets & Cakes",
+        "Gifts",
+        "Add-ons"
+      ],
+      "items": [
+        {
+          "id": "fg-01",
+          "name": "Rose Bouquet (12 stems)",
+          "desc": "Fresh red roses wrapped with kraft paper and a ribbon.",
+          "img": "feed/cat-flower-gift.png",
+          "price": 1500,
+          "original": 1800,
+          "sold": 500,
+          "badge": "Bestseller",
+          "calories": 0,
+          "options": []
+        },
+        {
+          "id": "fg-02",
+          "name": "Birthday Cake (500 g)",
+          "desc": "Vanilla sponge with fresh cream and seasonal fruit.",
+          "img": "toast.jpg",
+          "price": 1350,
+          "original": 1600,
+          "sold": 400,
+          "calories": 1850,
+          "options": []
+        },
+        {
+          "id": "fg-03",
+          "name": "Sunflower Bouquet",
+          "desc": "Bright sunflowers with greenery, hand tied.",
+          "img": "feed/cat-flower-gift.png",
+          "price": 900,
+          "original": 1100,
+          "sold": 300,
+          "calories": 0,
+          "options": []
+        },
+        {
+          "id": "fg-04",
+          "name": "Celebration Gift Hamper",
+          "desc": "Flowers, chocolates and a small cake in a gift box.",
+          "img": "bento.jpg",
+          "price": 1800,
+          "original": 2200,
+          "sold": 200,
+          "calories": 900,
+          "options": []
+        },
+        {
+          "id": "fg-05",
+          "name": "Greeting Card",
+          "desc": "Handwritten message card with envelope.",
+          "img": "feed/cat-flower-gift.png",
+          "price": 250,
+          "original": 0,
+          "sold": 600,
+          "calories": 0,
+          "options": []
+        }
+      ]
+    }
+  ],
+  "category_shortcuts": [
+    {
+      "name": "Coffee",
+      "img": "feed/cat-coffee.png"
+    },
+    {
+      "name": "Milk Tea",
+      "img": "feed/cat-milk-tea.png"
+    },
+    {
+      "name": "Sandwich",
+      "img": "feed/cat-sandwich.png"
+    },
+    {
+      "name": "Bakery",
+      "img": "feed/cat-bakery.png"
+    },
+    {
+      "name": "Khmer Food",
+      "img": "feed/cat-khmer-food.png"
+    },
+    {
+      "name": "Rice",
+      "img": "feed/cat-rice.png"
+    },
+    {
+      "name": "Chinese food",
+      "img": "feed/cat-chinese.png"
+    },
+    {
+      "name": "Vietnamese Food",
+      "img": "feed/cat-vietnamese.png"
+    },
+    {
+      "name": "Western Food",
+      "img": "feed/cat-western.png"
+    },
+    {
+      "name": "Noodle",
+      "img": "feed/cat-noodle.png"
+    },
+    {
+      "name": "Japan Food",
+      "img": "feed/cat-japan.png"
+    },
+    {
+      "name": "Korea Food",
+      "img": "feed/cat-korea.png"
+    },
+    {
+      "name": "World food",
+      "img": "feed/cat-world.png"
+    },
+    {
+      "name": "Snack",
+      "img": "feed/cat-snack.png"
+    },
+    {
+      "name": "Burger",
+      "img": "feed/cat-burger.png"
+    },
+    {
+      "name": "Pizza",
+      "img": "feed/cat-pizza.png"
+    },
+    {
+      "name": "Hot Pot",
+      "img": "feed/cat-hot-pot.png"
+    },
+    {
+      "name": "Fruit",
+      "img": "feed/cat-fruit.png"
+    },
+    {
+      "name": "Flower & Gift",
+      "img": "feed/cat-flower-gift.png"
+    },
+    {
+      "name": "Mart",
+      "img": "feed/cat-mart.png"
+    }
+  ],
+  "brands": [
+    {
+      "name": "Pasta Corner",
+      "img": "feed/brand-pasta-corner.png",
+      "store": "pasta-corner"
+    },
+    {
+      "name": "Geylang Lor 9",
+      "img": "feed/brand-geylang.png",
+      "store": "geylang"
+    },
+    {
+      "name": "KFC",
+      "img": "feed/brand-kfc.png",
+      "store": "kfc"
+    },
+    {
+      "name": "Emart 24",
+      "img": "feed/brand-emart.png",
+      "store": "emart24"
+    },
+    {
+      "name": "Dominos Pizza",
+      "img": "feed/brand-dominos.png",
+      "store": "dominos"
+    },
+    {
+      "name": "Siem Reap Chicken Rice",
+      "img": "feed/brand-siem-reap.png",
+      "store": "siem-reap-chicken-rice"
+    }
+  ],
+  "banners": [
+    {
+      "img": "food-6.jpg",
+      "title": "Lunch deal of the day",
+      "sub": "Hot dishes at a low price",
+      "store": "hai-tian-hotpot"
+    },
+    {
+      "img": "noodle-bowl.jpg",
+      "title": "$0.99 flash sale",
+      "sub": "Selected dishes, today only",
+      "store": "snail-belle"
+    },
+    {
+      "img": "bento.jpg",
+      "title": "Free delivery week",
+      "sub": "On orders from $3.00",
+      "store": "kfc"
+    }
+  ],
+  "live_rail": {
+    "title": "Lunch Must-Haves 🍜✨",
+    "store": "siem-reap-chicken-rice",
+    "items": [
+      "sr-01",
+      "sr-02",
+      "sr-03",
+      "sr-04",
+      "sr-05",
+      "sr-06",
+      "sr-07",
+      "sr-08",
+      "sr-09",
+      "sr-10",
+      "sr-11",
+      "sr-12",
+      "sr-13",
+      "sr-14",
+      "sr-15"
+    ]
+  },
+  "reviews": [
+    {
+      "user": "S_09tWJ",
+      "rating": 5,
+      "date": "09/12/2026",
+      "text": "The broth is rich and the toppings are generous. Packed well and still hot on arrival."
+    },
+    {
+      "user": "M Bopha",
+      "rating": 5,
+      "date": "08/12/2026",
+      "text": "Fast delivery and the spicy level was exactly right. Will order again."
+    },
+    {
+      "user": "Dara K.",
+      "rating": 4,
+      "date": "05/12/2026",
+      "text": "Good portion for the price. The drink could have been colder."
+    }
+  ],
+  "payments": [
+    {
+      "id": "cash",
+      "name": "Cash on delivery",
+      "note": "Pay the rider",
+      "icon": "assets/img/icons/Bakong.png"
+    },
+    {
+      "id": "aba",
+      "name": "ABA Pay",
+      "note": "Scan to pay",
+      "icon": "assets/img/icons/ABA.png"
+    },
+    {
+      "id": "wing",
+      "name": "Wing",
+      "note": "Transfer",
+      "icon": "assets/img/icons/Wing.png"
+    },
+    {
+      "id": "card",
+      "name": "Card",
+      "note": "Visa / Mastercard",
+      "icon": "assets/img/icons/VISA_Mastercard.png"
+    }
+  ],
+  "promos": {
+    "SAVE5": 50,
+    "FREESHIP": 100
+  },
+  "regions": [
+    "Phnom Penh",
+    "Sihanouk",
+    "Siem Reap",
+    "Battambang",
+    "Kampot",
+    "Poipet",
+    "Bavet"
+  ]
+}

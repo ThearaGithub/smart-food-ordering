@@ -24,6 +24,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "report" / "Group06_Final_Report.docx"
+LOGO = ROOT / "docs" / "logo.png"
 
 TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie Counter"
 KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
@@ -48,7 +49,7 @@ suggestion carries one readable reason, with explicit fallbacks so the area is
 never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
 rather than assertion: 45 functional and 10 non-functional requirements
-implemented and traced, 169 automated tests at 95% line coverage with a coverage
+implemented and traced, 177 automated tests at 94% line coverage with a coverage
 gate in continuous integration, a measured p95 response time of 1.6 ms at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single
@@ -136,6 +137,15 @@ def centred(doc, text, size=12, bold=False, space_before=0, space_after=6, font=
     p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(space_after)
     set_font(p.add_run(text), name=font, size=size, bold=bold)
+    return p
+
+
+def centred_logo(doc, width_cm=2.4, space_after=10):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(space_after)
+    p.add_run().add_picture(str(LOGO), width=Cm(width_cm))
     return p
 
 
@@ -344,6 +354,7 @@ def render_markdown(doc, text: str, first_chapter: bool = False, chapter: int | 
 # --------------------------------------------------------------------------- #
 def cover_pages(doc):
     """The two title pages; the template leaves them unnumbered."""
+    centred_logo(doc)
     centred(doc, KHMER_UNIVERSITY, size=16, font="Khmer OS Muol Light", space_after=2)
     centred(doc, "ROYAL UNIVERSITY OF PHNOM PENH", size=12, space_after=24)
     centred(doc, KHMER_TITLE_PLACEHOLDER, size=14, font="Khmer OS Muol Light", space_after=2)
@@ -356,6 +367,7 @@ def cover_pages(doc):
     centred(doc, DATE, size=20, bold=True, space_after=0)
 
     add_page_break(doc)
+    centred_logo(doc, width_cm=2.0, space_after=6)
     centred(doc, KHMER_UNIVERSITY, size=16, font="Khmer OS Muol Light", space_after=2)
     centred(doc, "ROYAL UNIVERSITY OF PHNOM PENH", size=12, space_after=24)
     centred(doc, TITLE, size=14, space_after=24)

@@ -16,6 +16,7 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
 
+  const imgUrl = (src) => /^(?:https?:)?\/\//.test(String(src || "")) ? src : IMG + (src || "");
   const usd = (cents) => "$" + (cents / 100).toFixed(2);
   const khr = (cents) => "KHR " + Math.round((cents / 100) * KHR_RATE).toLocaleString("en-US");
   const kcal = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " kcal";
@@ -52,8 +53,7 @@
   }
 
   function effectiveTheme() {
-    if (state.theme === "dark" || state.theme === "light") return state.theme;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return state.theme === "dark" ? "dark" : "light";
   }
 
   function applyTheme() {
@@ -273,7 +273,7 @@
     return `
       <article class="store-card">
         <a class="cover" href="#/store/${store.id}" aria-label="${esc(store.name)}">
-          <img src="${IMG}${store.cover}" alt="${esc(store.name)}" loading="lazy">
+          <img src="${imgUrl(store.cover)}" alt="${esc(store.name)}" loading="lazy">
         </a>
         <div class="store-body">
           <h3><a href="#/store/${store.id}">${esc(store.name)}</a></h3>
@@ -300,20 +300,20 @@
   }
 
   function bannerHTML(b) {
-    return `<a class="banner" href="#/store/${b.store}"><img src="${IMG}${b.img}" alt="${esc(b.title)}"></a>`;
+    return `<a class="banner" href="#/store/${b.store}"><img src="${imgUrl(b.img)}" alt="${esc(b.title)}"></a>`;
   }
 
   /* ---------------- views ---------------- */
   function homeView() {
     const categories = CATEGORY_SHORTCUTS.map((c) => `
       <button class="cat-tile" data-q="${esc(c.name)}">
-        <img src="${IMG}${c.img}" alt="" loading="lazy">
+        <img src="${imgUrl(c.img)}" alt="" loading="lazy">
         <span>${esc(c.name)}</span>
       </button>`).join("");
 
     const brands = BRANDS.map((b) => `
       <a class="brand-card" href="#/store/${b.store}">
-        <img src="${IMG}${b.img}" alt="" loading="lazy">
+        <img src="${imgUrl(b.img)}" alt="" loading="lazy">
         <strong>${esc(b.name)}</strong>
       </a>`).join("");
 
@@ -328,7 +328,7 @@
         </div>
         <div class="rail-row">${railItems.map((it) => `
           <a class="rail-card" href="#/product/${LIVE_RAIL.store}/${it.id}">
-            <img src="${IMG}${it.img}" alt="${esc(it.name)}" loading="lazy">
+            <img src="${imgUrl(it.img)}" alt="${esc(it.name)}" loading="lazy">
             <span class="rail-name">${esc(it.name)}</span>
             <span class="rail-price"><strong>${usd(it.price)}</strong>${it.original ? `<s>${usd(it.original)}</s>` : ""}</span>
           </a>`).join("")}</div>
@@ -336,7 +336,7 @@
 
     const banners = BANNERS.map((b) => `
       <a class="banner-card" href="#/store/${b.store}">
-        <img src="${IMG}${b.img}" alt="${esc(b.title)}" loading="lazy">
+        <img src="${imgUrl(b.img)}" alt="${esc(b.title)}" loading="lazy">
         <span class="banner-copy"><strong>${esc(b.title)}</strong><small>${esc(b.sub)}</small></span>
       </a>`).join("");
 
@@ -366,6 +366,7 @@
             <button data-filter="brand" role="tab">Brand</button>
             <button data-filter="new" role="tab">New Store</button>
             <button data-filter="free" role="tab">Free Delivery</button>
+            <button data-filter="dishes" role="tab">New</button>
           </div>
           <div class="section-bar">
             <button data-scroll="cats">Categories <svg class="ico"><use href="#i-chevron"/></svg></button>
@@ -377,13 +378,42 @@
       </div>`;
   }
 
+  function newDishCards() {
+    const cards = [];
+    STORES.forEach((store) => store.items.forEach((item) => {
+      if (item.isNew) cards.push({ store, item });
+    }));
+    if (!cards.length) {
+      return `<p class="mini-note">No new dishes yet. The admin can add one from the dashboard.</p>`;
+    }
+    return cards.map(({ store, item }) => `
+      <a class="new-dish-card" href="#/product/${store.id}/${item.id}">
+        <span class="new-dish-img">
+          <img src="${imgUrl(item.img)}" alt="${esc(item.name)}" loading="lazy">
+          <em class="new-flag">New</em>
+        </span>
+        <strong>${esc(item.name)}</strong>
+        <small>${esc(store.name)}</small>
+        <span class="new-dish-meta"><b>${usd(item.price)}</b><span>${kcalLabel(item)}</span></span>
+      </a>`).join("");
+  }
+
   function startCarousel() {
     const paint = (filter) => {
+      const grid = $("#homeStores");
+      if (!grid) return;
+      if (filter === "dishes") {
+        grid.className = "dish-grid";
+        grid.innerHTML = newDishCards();
+        bindView();
+        return;
+      }
+      grid.className = "store-grid";
       const list = filter === "free" ? STORES.filter((s) => s.freeDelivery)
         : filter === "brand" ? STORES.filter((s) => BRANDS.some((b) => b.store === s.id))
         : filter === "new" ? STORES.slice(-3)
         : STORES;
-      $("#homeStores").innerHTML = list.map(storeCard).join("");
+      grid.innerHTML = list.map(storeCard).join("");
       bindView();
     };
     paint("all");
@@ -460,7 +490,7 @@
       ${dishes.length ? `<section class="section"><div class="section-head"><h2>Dishes</h2><span class="chip" style="cursor:default">${dishes.length}</span></div>
         <div class="suggest">${dishes.slice(0, 8).map(({ store, item }) => `
           <a href="#/product/${store.id}/${item.id}">
-            <img src="${IMG}${item.img}" alt="">
+            <img src="${imgUrl(item.img)}" alt="">
             <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)} · ${kcalLabel(item)}</small></div>
             <span class="price">${usd(item.price)}</span>
           </a>`).join("")}</div></section>` : ""}
@@ -509,7 +539,7 @@
       : groupItems(store);
     const itemsHTML = (items) => items.filter(Boolean).map((item) => `
       <article class="item-card">
-        <img class="thumb" src="${IMG}${item.img}" alt="${esc(item.name)}" loading="lazy">
+        <img class="thumb" src="${imgUrl(item.img)}" alt="${esc(item.name)}" loading="lazy">
         <div class="body">
           <h3><a href="#/product/${store.id}/${item.id}">${esc(item.name)}</a></h3>
           <p class="desc">${esc(item.desc)}</p>
@@ -549,7 +579,7 @@
     return `
       <div class="wrap" data-page="store">
         <section class="store-hero">
-          <img class="cover" src="${IMG}${store.cover}" alt="">
+          <img class="cover" src="${imgUrl(store.cover)}" alt="">
           <button class="hero-back" onclick="history.back()" aria-label="Back">${ICON("back")}</button>
           <button class="hero-back hero-fav" data-fav="${store.id}" aria-label="Favourite">${ICON("heart")}</button>
         </section>
@@ -567,7 +597,7 @@
               <span class="tag grey">${esc(store.tag)}</span>
             </div>
           </div>
-          <img class="store-avatar" src="${IMG}${store.logo}" alt="">
+          <img class="store-avatar" src="${imgUrl(store.logo)}" alt="">
         </section>
 
         <div class="coupon-strip">
@@ -686,7 +716,7 @@
       <div class="wrap" data-page="product">
         <div class="product-layout">
           <div class="product-media">
-            <img src="${IMG}${item.img}" alt="${esc(item.name)}">
+            <img src="${imgUrl(item.img)}" alt="${esc(item.name)}">
             <button class="hero-back" onclick="history.back()" aria-label="Back">${ICON("back")}</button>
           </div>
 
@@ -762,7 +792,7 @@
       const opts = choiceList(item, line.choices).map((c) => c.name).join(" · ");
       return `
         <div class="cart-line" data-line="${index}">
-          <img src="${IMG}${item.img}" alt="">
+          <img src="${imgUrl(item.img)}" alt="">
           <div>
             <h3>${esc(item.name)}</h3>
             <div class="opts">${esc(store.name)}${opts ? " · " + esc(opts) : ""}</div>
@@ -890,13 +920,16 @@
       if (shotInput) shotInput.addEventListener("change", () => {
         const file = shotInput.files[0];
         const preview = $("#payShotPreview");
-        if (!file) { pendingScreenshot = null; preview.hidden = true; preview.removeAttribute("src"); return; }
+        const nameEl = $("#payShotName");
+        const setChosen = (text) => { if (nameEl) nameEl.textContent = text; };
+        if (!file) { pendingScreenshot = null; preview.hidden = true; preview.removeAttribute("src"); setChosen("Tap to upload your payment screenshot"); return; }
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-          toast("Upload a JPG, PNG or WEBP image"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; return;
+          toast("Upload a JPG, PNG or WEBP image"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; setChosen("Tap to upload your payment screenshot"); return;
         }
         if (file.size > 5 * 1024 * 1024) {
-          toast("The screenshot must be 5 MB or smaller"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; return;
+          toast("The screenshot must be 5 MB or smaller"); shotInput.value = ""; pendingScreenshot = null; preview.hidden = true; setChosen("Tap to upload your payment screenshot"); return;
         }
+        setChosen(file.name + " - tap to change");
         const reader = new FileReader();
         reader.onload = () => { pendingScreenshot = reader.result; preview.src = reader.result; preview.hidden = false; };
         reader.readAsDataURL(file);
@@ -938,18 +971,25 @@
               </div>
               <div class="qr-pay">
                 <span class="qr-box">
-                  <img src="${IMG}pay-qr.png" alt="Payment QR code" width="148" height="148">
+                  <img src="${imgUrl("pay-qr.png")}" alt="Payment QR code" width="148" height="148">
                 </span>
                 <div>
                   <strong>Scan to pay</strong>
                   <p>Scan the QR with your banking app, then upload your payment screenshot below.</p>
                 </div>
               </div>
-              <div class="field" style="margin-top:1rem">
+              <div class="field upload-field" style="margin-top:1rem">
                 <label for="payScreenshot">Payment screenshot <span class="req" aria-hidden="true">*</span></label>
-                <input id="payScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required>
-                <p class="mini-note">After you pay, upload a screenshot of the payment (JPG, PNG or WEBP, max 5 MB). Required to place the order.</p>
-                <img id="payShotPreview" alt="Payment screenshot preview" hidden style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);margin-top:.5rem">
+                <input id="payScreenshot" class="upload-input" type="file" accept="image/jpeg,image/png,image/webp" required>
+                <label class="upload-box" for="payScreenshot">
+                  <span class="upload-icon">${ICON("receipt")}</span>
+                  <span class="upload-copy">
+                    <strong id="payShotName">Tap to upload your payment screenshot</strong>
+                    <small>JPG, PNG or WEBP, up to 5 MB. Required to place the order.</small>
+                  </span>
+                  <span class="upload-cta">Choose file</span>
+                </label>
+                <img id="payShotPreview" class="upload-preview" alt="Payment screenshot preview" hidden>
               </div>
             </section>
 
@@ -1078,7 +1118,7 @@
                 <span class="status ${st.key}">${st.label}</span>
               </div>
               <div class="order-lines">
-                ${o.items.slice(0, 4).map((i) => `<span class="order-line"><img src="${IMG}${i.img}" alt="">${i.qty} × ${esc(i.name)}</span>`).join("")}
+                ${o.items.slice(0, 4).map((i) => `<span class="order-line"><img src="${imgUrl(i.img)}" alt="">${i.qty} × ${esc(i.name)}</span>`).join("")}
               </div>
               <div class="order-foot">
                 <span class="price">${usd(o.total)}</span>
@@ -1130,7 +1170,7 @@
           <h2>Items</h2>
           ${order.items.map((i) => `
             <div class="sum-row" style="align-items:center">
-              <span style="display:flex;gap:.6rem;align-items:center"><img src="${IMG}${i.img}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"> <span>${i.qty} × ${esc(i.name)}${i.options.length ? `<small style="display:block;color:var(--muted)">${esc(i.options.join(" · "))}</small>` : ""}</span></span>
+              <span style="display:flex;gap:.6rem;align-items:center"><img src="${imgUrl(i.img)}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"> <span>${i.qty} × ${esc(i.name)}${i.options.length ? `<small style="display:block;color:var(--muted)">${esc(i.options.join(" · "))}</small>` : ""}</span></span>
               <span>${usd(i.unit * i.qty)} · ${kcal(i.calories != null ? i.calories * i.qty : itemCalories((storeById(i.storeId) || { items: [] }).items.find((x) => x.name === i.name)) * i.qty)}</span>
             </div>`).join("")}
           <div class="sum-row"><span>Subtotal</span><span>${usd(order.subtotal)}</span></div>
@@ -1350,4 +1390,12 @@
   if (!location.hash) location.hash = "#/home";
   paintChrome();
   render();
+  fetch("/api/storefront/catalogue")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!data || !Array.isArray(data.stores) || !data.stores.length) return;
+      STORES.splice(0, STORES.length, ...data.stores);
+      render();
+    })
+    .catch(() => {});
 })();

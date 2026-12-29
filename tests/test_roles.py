@@ -76,7 +76,9 @@ def test_seeded_owner_and_delivery_accounts_and_restaurants():
         assert roles[config.owner_username()] == "owner"
         assert roles[config.delivery_username()] == "delivery"
         assert roles[config.admin_username()] == "admin"
-        restaurants = conn.execute("SELECT COUNT(*) AS n FROM restaurants").fetchone()["n"]
+        restaurants = conn.execute(
+            "SELECT COUNT(*) AS n FROM restaurants WHERE source = 'shop'"
+        ).fetchone()["n"]
         assert restaurants == 8
         unlinked = conn.execute(
             "SELECT COUNT(*) AS n FROM items WHERE restaurant_id IS NULL"
@@ -96,7 +98,8 @@ def test_migration_backfills_restaurant_links():
     db.init_db()
     with db.session() as conn:
         unlinked = conn.execute(
-            "SELECT COUNT(*) AS n FROM items WHERE restaurant_id IS NULL"
+            "SELECT COUNT(*) AS n FROM items"
+            " WHERE restaurant_id IS NULL AND source = 'shop'"
         ).fetchone()["n"]
     assert unlinked == 0
 
@@ -244,7 +247,9 @@ def test_owner_edits_restaurant_profile(owner_client):
     with db.session() as conn:
         names = [
             row["name"]
-            for row in conn.execute("SELECT name FROM restaurants ORDER BY id")
+            for row in conn.execute(
+                "SELECT name FROM restaurants WHERE source = 'shop' ORDER BY id"
+            )
         ]
     assert len(names) == 8
     assert "Khmer Garden" in names
