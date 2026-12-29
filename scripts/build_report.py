@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "report" / "Group06_Final_Report.docx"
 LOGO = ROOT / "docs" / "logo.png"
 SIGNATURE_KHON = ROOT / "docs" / "signatures" / "khon-sotheara.png"
+SIGN_DATE = "29 December 2026"
 
 TITLE = "Smart Food Ordering System: Personalised Recommendation and a Calorie Counter"
 KHMER_UNIVERSITY = "សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ"
@@ -478,10 +479,11 @@ def preliminary_pages(doc, figures, tables):
         p = doc.add_paragraph()
         set_font(p.add_run(f"Signed by {name}: "), size=12)
         if name == "Khon Sotheara" and SIGNATURE_KHON.exists():
-            p.add_run().add_picture(str(SIGNATURE_KHON), width=Cm(3.6))
+            p.add_run().add_picture(str(SIGNATURE_KHON), width=Cm(3.0))
         else:
             set_font(p.add_run("…………………………"), size=12)
-        set_font(p.add_run("     Date: ………………………"), size=12)
+        date = SIGN_DATE if name == "Khon Sotheara" else "………………………"
+        set_font(p.add_run("     Date: " + date), size=12)
 
     add_page_break(doc)
     centred(doc, "ACKNOWLEDGEMENTS", size=12, bold=True, space_after=12)
