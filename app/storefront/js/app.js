@@ -946,14 +946,36 @@
       </div>`;
   }
 
+  function checkoutRowsHTML() {
+    const fee = deliveryFee();
+    return `
+      ${state.cart.map((line) => {
+        const item = itemById(line.storeId, line.itemId);
+        if (!item) return "";
+        return `<div class="sum-row"><span>${line.qty} × ${esc(item.name)}</span><span>${usd(unitPrice(item, line.choices) * line.qty)}</span></div>`;
+      }).join("")}
+      <div class="sum-row" style="border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.5rem"><span>Delivery</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
+      <div class="sum-row kcal-row"><span>Calories</span><span>${kcal(cartCalories())} of ${kcal(state.calorieGoal)}</span></div>
+      ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
+      <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
+      <div class="sum-row"><span class="khr">${khr(cartTotal())}</span><span></span></div>`;
+  }
+
   function checkoutView() {
     if (!state.cart.length) return cartView();
     const user = state.user || {};
     setTimeout(() => {
       $("#voucherBtn").addEventListener("click", () => {
         const code = $("#voucherInput").value.trim().toUpperCase();
-        if (PROMOS[code]) { state.voucher = code; save(); toast("Voucher applied"); render(); }
-        else toast("That code is not valid");
+        if (PROMOS[code]) {
+          state.voucher = code;
+          save();
+          toast("Voucher applied");
+          const rows = $("#checkoutRows");
+          if (rows) rows.innerHTML = checkoutRowsHTML();
+        } else {
+          toast("That code is not valid");
+        }
       });
       $("#placeOrder").addEventListener("click", placeOrder);
       $("#voucherInput").value = state.voucher;
@@ -1045,16 +1067,7 @@
 
           <aside class="summary">
             <h2>Your order</h2>
-            ${state.cart.map((line) => {
-              const item = itemById(line.storeId, line.itemId);
-              if (!item) return "";
-              return `<div class="sum-row"><span>${line.qty} × ${esc(item.name)}</span><span>${usd(unitPrice(item, line.choices) * line.qty)}</span></div>`;
-            }).join("")}
-            <div class="sum-row" style="border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.5rem"><span>Delivery</span><span>${fee === 0 ? '<span class="free">Free</span>' : usd(fee)}</span></div>
-            <div class="sum-row kcal-row"><span>Calories</span><span>${kcal(cartCalories())} of ${kcal(state.calorieGoal)}</span></div>
-            ${discount() ? `<div class="sum-row"><span>Voucher ${esc(state.voucher)}</span><span class="free">-${usd(discount())}</span></div>` : ""}
-            <div class="sum-row total"><span>Total</span><span>${usd(cartTotal())}</span></div>
-            <div class="sum-row"><span class="khr">${khr(cartTotal())}</span><span></span></div>
+            <div id="checkoutRows">${checkoutRowsHTML()}</div>
             <button class="btn btn-primary btn-block btn-lg" id="placeOrder">Continue and place order</button>
           </aside>
         </div>
