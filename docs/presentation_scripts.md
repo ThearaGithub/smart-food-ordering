@@ -61,7 +61,7 @@ the right.
 **Show:** the eight-row objectives table.
 
 > "We set eight objectives. The first four cover requirements, the recommendation,
-> the calorie counter and trustworthy totals. O5 is automated verification: 83
+> the calorie counter and trustworthy totals. O5 is automated verification: 84
 > tests at 89 percent line coverage, with a gate at 80 percent in CI. O6 is
 > measured performance against the 200 ms target. O7 is a deployed UAT instance
 > accepted from outside. O8 is the SUS usability score, and that is the one
@@ -204,7 +204,7 @@ one reason aloud from the Recommended for you row.
 **Show:** the verification bullets and acceptance panel; switch to terminal if
 time permits.
 
-> "The suite is now 83 tests at 89 percent line coverage: 1,212 statements with
+> "The suite is now 84 tests at 89 percent line coverage: 1,212 statements with
 > 137 missed. That includes API and order tests, algorithm and config tests, and
 > tests for the storefront catalogue, admin dish CRUD, charts and permissions. CI runs the suite, fails below 80 percent coverage, then starts the
 > app and checks that `/` answers.

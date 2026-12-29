@@ -50,7 +50,7 @@ suggestion carries one readable reason, shown beside the dish in the cart, with
 explicit fallbacks so the area is never empty. The calorie counter reports per-dish kilocalories, the order total and
 the comparison against a customer-set daily target. Evaluation is by evidence
 rather than assertion: 45 functional and 10 non-functional requirements
-implemented and traced, 83 automated tests at 89% line coverage with a coverage
+implemented and traced, 84 automated tests at 89% line coverage with a coverage
 gate in continuous integration, a measured p95 response time of 2.8 ms or less on the public endpoints at rest
 against a 200 ms target, and a deployed instance accepted from outside by a script
 that places a real order. The System Usability Scale score remains the single

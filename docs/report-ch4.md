@@ -176,7 +176,7 @@ were removed together with the old menu page that loaded them.
 | NFR-03 mobile | usable below 560 px | single column, badges and nav intact at 390×844 in Chrome | met in an emulated viewport, not on a phone |
 | NFR-07 no secrets in repo | `SECRET_KEY` from environment | enforced in `config.secret_key()`; Prod refuses to start without it | met |
 
-Test suite: **83 tests, 83 passed** (`python -m pytest -o addopts=""`), about
+Test suite: **84 tests, 84 passed** (`python -m pytest -o addopts=""`), about
 8 seconds in the current Linux environment. CI runs the same suite, a coverage
 gate at 80 %, then starts the app and curls `/`, on every push and pull request.
 The suite includes `tests/test_storefront_api.py`, which checks that the old

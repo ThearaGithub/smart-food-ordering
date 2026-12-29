@@ -41,7 +41,7 @@ against a daily target).
 
 ```
 $ python -m pytest -o addopts=""
-83 passed
+84 passed
 
 $ python -m pytest -o addopts="" --cov=app
 89% line coverage (1212 statements, 137 missed)
@@ -121,7 +121,7 @@ connection string; see `.env.example`.
 Tests:
 
 ```bash
-python -m pytest                # 83 tests
+python -m pytest                # 84 tests
 python -m pytest --cov=app      # with coverage
 ```
 
@@ -197,7 +197,7 @@ python -m pytest --cov=app      # with coverage
 | Web | FastAPI 0.165, Jinja2 dashboards, static HTML/CSS/JS storefront |
 | Data | Supabase PostgreSQL through psycopg; SQLite for local development and tests; no ORM, integer cents and kcal |
 | Session | Starlette signed-cookie session (staff login) plus a `users` table with PBKDF2 passwords |
-| Tests | pytest + httpx TestClient, 83 tests at 89% coverage |
+| Tests | pytest + httpx TestClient, 84 tests at 89% coverage |
 | CI | GitHub Actions - tests, coverage gate at 80%, then a live health check |
 | Ops | `FOOD_ENV` stages, `/health`, probe + webhook alert, deployed UAT on Render |
 
@@ -234,7 +234,7 @@ scripts/
   sus_score.py       SUS scoring from a responses CSV
   fetch_dish_photos.py  one-off dish photo fetch from Wikimedia Commons (needs Pillow)
   build_slides.py    builds the presentation deck (needs python-pptx)
-tests/               83 tests over storefront catalogue and APIs, order API,
+tests/               84 tests over storefront catalogue and APIs, order API,
                      admin CRUD/charts, owner/delivery roles, config and the scripts
 docs/
   requirements.md    45 functional, 10 non-functional requirements, MoSCoW

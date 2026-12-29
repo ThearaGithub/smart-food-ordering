@@ -33,7 +33,7 @@ NOTES = {
             "Hand over to Theara for the problem."),
     2: (45, "Theara: three questions a paper menu cannot answer, then the two "
             "features the course fixes. Do not read the bullets."),
-    3: (40, "Theara: eight objectives; 83 tests at 89 percent, the SUS objective "
+    3: (40, "Theara: eight objectives; 84 tests at 89 percent, the SUS objective "
             "is the one that needs people and returns at the end."),
     4: (40, "Theara: 14 stores, 80 dishes and 20 category shortcuts in the "
             "database-backed storefront; light theme default; New tab right of Free "
@@ -59,7 +59,7 @@ NOTES = {
     11: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    12: (45, "Udomviak: 83 tests, 89 percent coverage, 1212 statements, 137 missed, "
+    12: (45, "Udomviak: 84 tests, 89 percent coverage, 1212 statements, 137 missed, "
              "gate at 80 percent, catalogue, order API, admin CRUD and role tests, "
              "smoke script ten checks."),
     13: (45, "Sela: server-side p50 0.7 ms and p95 1.8 ms, concurrency 20 p95 30.2 ms, "
@@ -256,7 +256,7 @@ def main() -> int:
         ["O2", "Personalised recommendation that explains itself", "3 signals, reason per item"],
         ["O3", "Calorie counter per item, cart and order", "500–6000 kcal target"],
         ["O4", "Totals that cannot be forged", "recomputed at checkout"],
-        ["O5", "Automated verification with a gate", "83 tests, 89%, CI gate 80%"],
+        ["O5", "Automated verification with a gate", "84 tests, 89%, CI gate 80%"],
         ["O6", "Measured performance, not asserted", "home p50 0.7 ms / p95 1.8 ms"],
         ["O7", "Deployed and accepted from outside", "UAT + smoke script"],
         ["O8", "SUS usability score", "instrument ready - sessions pending"],
@@ -385,14 +385,14 @@ def main() -> int:
     s = slide(prs)
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
-        ("83 tests, 89% line coverage",),
+        ("84 tests, 89% line coverage",),
         (15, "1212 statements, 137 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "new tests cover the catalogue, admin dish CRUD and charts"),
         ("CI gates",),
         (15, "tests → coverage below 80% fails → app must start and answer /"),
-        (15, "83 tests run in CI on every push"),
+        (15, "84 tests run in CI on every push"),
     ])
     text(s, Inches(7.0), Inches(1.7), Inches(5.4), Inches(4.6), [
         ("Acceptance, from outside the process",),
@@ -486,7 +486,7 @@ def main() -> int:
     text(s, Inches(0.9), Inches(3.5), Inches(11.5), Inches(1.6), [
         "Try it: smart-food-ordering-uat.onrender.com/#/home",
         "Menu → any dish → cart → calories → place order",
-        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 83 tests",
+        "Repository: ThearaGithub/smart-food-ordering - README, docs/, 84 tests",
     ], size=18, color=WARM)
     picture(s, LOGO, Inches(11.55), Inches(2.25), Inches(1.1), Inches(1.1))
     text(s, Inches(0.9), Inches(6.4), Inches(11.5), Inches(0.4),

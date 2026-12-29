@@ -57,7 +57,7 @@ check the automated part.
 | ID | Non-functional | Evidence | Status |
 |---|---|---|---|
 | NFR-01 | Fast pages | measured: storefront home p50 0.7 ms, p95 1.8 ms at rest, p95 30.2 ms at concurrency 20 (`docs/performance.md`) | Done |
-| NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`); current suite 83 tests, 89% | Done |
+| NFR-02 | CI with a coverage gate | `.github/workflows/ci.yml` (`--cov-fail-under=80`); current suite 84 tests, 89% | Done |
 | NFR-03 | Responsive | storefront CSS and `static/admin.css`, single column below 560 px; checked at 390×844 in Chrome | Done, not on a physical phone |
 | NFR-04 | Usable without training | three-step path store → dish → cart → checkout | Done, no user test yet |
 | NFR-05 | 3NF | `docs/erd.md` | Done |

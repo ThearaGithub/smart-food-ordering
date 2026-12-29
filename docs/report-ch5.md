@@ -10,7 +10,7 @@
 | O2 | Personalised, always-available, explained recommendation | **Met.** three signals with explicit fallbacks and tests; every suggestion carries a reason, shown in the cart |
 | O3 | Calorie counter for items, cart and order against a target | **Met.** per-item kcal, order total, two-way comparison with a clamped 500–6000 target |
 | O4 | Trustworthy totals | **Met.** the order API recomputes lines and options from the database; discount is clamped; asserted by test |
-| O5 | Automated verification with a gate in CI | **Met.** 83 tests, 89% line coverage, CI fails below 80% |
+| O5 | Automated verification with a gate in CI | **Met.** 84 tests, 89% line coverage, CI fails below 80% |
 | O6 | Measured, not asserted, performance | **Met.** storefront home p50 0.7 ms / p95 1.8 ms at rest; p95 30.2 ms at concurrency 20 - all under the 200 ms target |
 | O7 | Deployed and externally accepted | **Met.** UAT live on Render, `/health` reports `env: uat`, acceptance smoke script covers ten checks |
 | O8 | SUS usability score | **Not met.** Instrument, protocol and scorer are complete; the eight sessions have not been run, so no score is claimed |
