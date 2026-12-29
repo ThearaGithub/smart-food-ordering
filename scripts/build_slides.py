@@ -59,7 +59,7 @@ NOTES = {
     11: (40, "Sela: nine tables, integer money and calories, order-line snapshots, "
              "additive schema for the 14-store 80-dish storefront catalogue next to "
              "the 8-restaurant 16-dish shop seed."),
-    12: (45, "Udomviak: 84 tests, 89 percent coverage, 1212 statements, 137 missed, "
+    12: (45, "Udomviak: 84 tests, 89 percent coverage, 1212 statements, 130 missed, "
              "gate at 80 percent, catalogue, order API, admin CRUD and role tests, "
              "smoke script ten checks."),
     13: (45, "Sela: server-side p50 0.7 ms and p95 1.8 ms, concurrency 20 p95 30.2 ms, "
@@ -390,7 +390,7 @@ def main() -> int:
     header(s, "How we know it works", "VERIFICATION")
     text(s, Inches(0.9), Inches(1.7), Inches(5.6), Inches(4.6), [
         ("84 tests, 89% line coverage",),
-        (15, "1212 statements, 137 missed"),
+        (15, "1212 statements, 130 missed"),
         (15, "route tests prove each FR end to end"),
         (15, "algorithm tests prove each signal and its fallback"),
         (15, "new tests cover the catalogue, admin dish CRUD and charts"),

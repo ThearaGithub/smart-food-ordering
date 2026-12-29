@@ -85,7 +85,7 @@ whoever assesses the project and keeps every mechanism inside the report's scope
 | `app/recommend.py` | three scoring signals and their fallbacks | 59 statements |
 | `app/accounts.py` | username and email clean-up, delivery phone normalisation | 21 statements |
 | `app/config.py` | stage selection, database path, secret key, cookie policy | 49 statements |
-| `app/templates/` | 9 staff dashboard templates, one shared base, CSRF partial | - |
+| `app/templates/` | 8 template files: 6 staff pages, one shared base (`staff_base.html`), one CSRF partial (`_csrf.html`) | - |
 | `app/static/` | storefront-matched `admin.css`, dish photos, logo | - |
 | `app/storefront/` | public storefront served at `/` with its own CSS, JS and images; calls `/api/login`, `/api/payment-screenshots` and `/api/storefront/orders` | - |
 
@@ -289,7 +289,7 @@ Practical details that make the suite trustworthy:
   time. Each fixture re-seeds with `db.init_db(force=True)`, so tests never touch
   `data/*.db` and never depend on each other's leftovers.
 - 84 tests run in about 8 seconds in the current Linux environment; CI runs them on every push.
-- Coverage of `app/` is **89%** (1212 statements, 137 missed) and CI fails below 80%
+- Coverage of `app/` is **89%** (1212 statements, 130 missed) and CI fails below 80%
   (NFR-02). The uncovered lines are defensive branches and error paths, not the main flows.
 - CI (`.github/workflows/ci.yml`) runs the suite, the coverage gate, then starts the
   application and requests `/`, so an import-time error cannot merge.

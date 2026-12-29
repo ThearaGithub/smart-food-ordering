@@ -98,7 +98,7 @@ def main():
     box(d, (560, 320, 1240, 475), "FastAPI application - app/main.py",
         ["27 routes · storefront / · JSON APIs", "admin, owner and delivery dashboards"])
     box(d, (1330, 320, 1730, 470), "Jinja templates",
-        ["9 pages + staff_base.html", "admin.css + storefront css"])
+        ["6 pages + base + CSRF partial", "admin.css + storefront css"])
 
     # tier 3
     box(d, (70, 560, 470, 700), "/health",
