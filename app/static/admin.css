@@ -614,6 +614,7 @@ body { padding-bottom: 40px; }
 }
 @media (max-width: 560px) {
   .adm-tools-inner { padding: 8px 12px; }
+  .adm-search { min-width: 130px; }
   .adm-wrap .grid { grid-template-columns: 1fr; }
   .adm-wrap .table { display: block; overflow-x: auto; }
   .location { max-width: 140px; }
