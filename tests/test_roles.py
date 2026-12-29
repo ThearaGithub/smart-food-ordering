@@ -134,6 +134,28 @@ def test_owner_hides_and_shows_an_own_dish(owner_client, ids):
     ).status_code == 404
 
 
+def test_admin_changes_order_status(client, admin_client, ids):
+    place_order(client, ids("Fish Amok"))
+    order_id = latest_order_id()
+    page = admin_client.get("/admin")
+    assert f"#{order_id}" in page.text
+    done = admin_client.post(
+        f"/admin/orders/{order_id}/status",
+        data={"status": "delivering"},
+        follow_redirects=True,
+    )
+    assert done.status_code == 200
+    assert "Delivering" in done.text
+    with db.session() as conn:
+        assert db.order_status(conn, order_id) == "delivering"
+    bad = admin_client.post(
+        f"/admin/orders/{order_id}/status",
+        data={"status": "lost"},
+        follow_redirects=True,
+    )
+    assert bad.status_code == 400
+
+
 def test_owner_changes_status_of_an_order_with_own_dish(client, owner_client, ids):
     place_order(client, ids("Fish Amok"))
     order_id = latest_order_id()
