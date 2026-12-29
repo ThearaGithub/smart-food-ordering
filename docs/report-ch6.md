@@ -10,7 +10,7 @@ costs them in energy) and eight objectives; Chapter 2 established that the relev
 research is mature on recommendation and on calorie tracking, and that the gap is
 integration and evidence rather than algorithmic novelty; Chapter 3 described the
 design that follows from that - a FastAPI backend over PostgreSQL (Supabase) with SQLite for local development and tests, a plain JavaScript storefront that keeps the cart in the browser, integer money and calories, three explicit recommendation signals combined by a maximum over weighted scores and shown with their reasons in the cart, and a three-stage deployment pipeline; Chapter 4 reported what that produced: 45 functional and 10 non-functional
-requirements implemented and traced, 83 automated tests at 89% line coverage with a
+requirements implemented and traced, 84 automated tests at 89% line coverage with a
 coverage gate in CI, a measured p95 response time of 1.8 ms at rest against a 200 ms
 target, and a deployed instance that completes an order from outside the process.
 

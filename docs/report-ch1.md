@@ -72,7 +72,7 @@ the whole order, with evidence that it works.
 | O2 | Implement a recommendation feature that is personalised, always available, and explains itself | three signals with fallbacks, reason shown per suggestion (`app/recommend.py`, `tests/test_recommend.py`) |
 | O3 | Implement a calorie counter for items, carts and orders against a daily target | per-item kcal, cart total, target comparison (`app/storefront/js/app.js`; manual pass in Ch. 4) |
 | O4 | Make the totals trustworthy | prices and calories recomputed from the database at checkout (`tests/test_storefront_api.py`) |
-| O5 | Verify quality with automated tests and a coverage gate in CI | 83 tests, 89% line coverage, GitHub Actions gate at 80% |
+| O5 | Verify quality with automated tests and a coverage gate in CI | 84 tests, 89% line coverage, GitHub Actions gate at 80% |
 | O6 | Measure the non-functional targets rather than assert them | benchmark of the storefront home against the 200 ms target (`docs/performance.md`) |
 | O7 | Deploy to a UAT environment and accept it from the outside | Render deployment, `/health`, `scripts/smoke_uat.py` ten checks |
 | O8 | Evaluate usability with the System Usability Scale | instrument and scoring script prepared (`docs/usability/`); data collection outstanding |
