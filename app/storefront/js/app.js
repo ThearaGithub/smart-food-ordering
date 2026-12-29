@@ -488,7 +488,7 @@
         </label>
       </div>
       ${dishes.length ? `<section class="section"><div class="section-head"><h2>Dishes</h2><span class="chip" style="cursor:default">${dishes.length}</span></div>
-        <div class="suggest">${dishes.slice(0, 8).map(({ store, item }) => `
+        <div class="suggest">${dishes.map(({ store, item }) => `
           <a href="#/product/${store.id}/${item.id}">
             <img src="${imgUrl(item.img)}" alt="">
             <div class="s-copy"><strong>${esc(item.name)}</strong><small>${esc(store.name)} · ${kcalLabel(item)}</small></div>
@@ -539,23 +539,25 @@
       : groupItems(store);
     const itemsHTML = (items) => items.filter(Boolean).map((item) => `
       <article class="item-card">
-        <img class="thumb" src="${imgUrl(item.img)}" alt="${esc(item.name)}" loading="lazy">
-        <div class="body">
-          <h3><a href="#/product/${store.id}/${item.id}">${esc(item.name)}</a></h3>
-          <p class="desc">${esc(item.desc)}</p>
-          <div class="item-meta">
-            <span class="sold">${item.sold == null ? "" : item.sold + "+ sold"}</span>
-            <span class="kcal-tag">${ICON("flame")}${kcalLabel(item)}</span>
+        <a class="item-open" href="#/product/${store.id}/${item.id}" aria-label="View ${esc(item.name)} details">
+          <img class="thumb" src="${imgUrl(item.img)}" alt="" loading="lazy">
+          <div class="body">
+            <h3>${esc(item.name)}</h3>
+            <p class="desc">${esc(item.desc)}</p>
+            <div class="item-meta">
+              <span class="sold">${item.sold == null ? "" : item.sold + "+ sold"}</span>
+              <span class="kcal-tag">${ICON("flame")}${kcalLabel(item)}</span>
+            </div>
+            <div class="priceline">
+              <span class="price">${usd(item.price)}</span>
+              ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
+              <span class="khr">${khr(item.price)}</span>
+            </div>
           </div>
-          <div class="priceline">
-            <span class="price">${usd(item.price)}</span>
-            ${item.original ? `<span class="price-old">${usd(item.original)}</span>` : ""}
-            <span class="khr">${khr(item.price)}</span>
-          </div>
-        </div>
+        </a>
         ${item.options && item.options.length
-          ? `<button class="btn btn-primary custom-btn" data-custom="${item.id}">Customize</button>`
-          : `<button class="add-btn" data-add="${item.id}" aria-label="Add ${esc(item.name)}">${ICON("plus")}</button>`}
+          ? `<button type="button" class="btn btn-primary custom-btn" data-custom="${item.id}">Customize</button>`
+          : `<button type="button" class="add-btn" data-add="${item.id}" aria-label="Add ${esc(item.name)}">${ICON("plus")}</button>`}
       </article>`).join("");
 
     setTimeout(() => {

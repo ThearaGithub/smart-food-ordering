@@ -51,6 +51,8 @@ def test_storefront_shell_defaults_to_light_and_has_new_tab(guest):
     assert 'data-filter="dishes"' in js
     assert 'api/storefront/catalogue' in js
     assert 'class="upload-box"' in js
+    assert 'class="item-open" href="#/product/${store.id}/${item.id}"' in js
+    assert 'dishes.slice(0, 8)' not in js
 
 
 def test_admin_added_dish_appears_in_new_section(admin_client, conn):

@@ -424,10 +424,14 @@ main { display: block; min-height: 55vh; }
 .menu-section { margin: 10px 0 16px; scroll-margin-top: 140px; }
 .menu-section h2 { font-size: 15px; font-weight: 700; margin: 10px 0 6px; color: var(--ink-strong); }
 .item-card {
-  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px;
   background: var(--card); border-radius: 12px; padding: 8px; margin-bottom: 8px;
   position: relative;
 }
+.item-card .item-open {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px;
+  color: inherit; text-decoration: none; border-radius: 10px;
+}
+.item-card .item-open:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .item-card .thumb { width: 92px; height: 92px; border-radius: 10px; object-fit: cover; background: var(--surface-4); }
 .item-card .body { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
 .item-card h3 { font-size: 14px; line-height: 1.3; font-weight: 700; color: var(--ink-strong); }
@@ -441,13 +445,13 @@ main { display: block; min-height: 55vh; }
 .price-old { color: var(--muted-2); text-decoration: line-through; font-size: 11px; }
 .khr { color: var(--muted-2); font-size: 10px; }
 .item-card .add-btn {
-  position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px;
+  position: absolute; z-index: 2; right: 8px; bottom: 8px; width: 30px; height: 30px;
   border-radius: 50%; border: 0; background: var(--red); color: #fff;
   display: grid; place-items: center;
 }
 .item-card .add-btn .ico { width: 17px; height: 17px; }
 .item-card .custom-btn {
-  position: absolute; right: 8px; bottom: 8px; border-radius: 6px;
+  position: absolute; z-index: 2; right: 8px; bottom: 8px; border-radius: 6px;
   padding: 4px 9px; font-size: 12px; font-weight: 400;
 }
 
